@@ -47,9 +47,9 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 
 ## Trust boundaries
 
-1. **Shiva window** (Python, PySide6): holds the password and any unlocked key in memory until the run ends and, for a key, until
-   the window is closed or rebuilt; Python cannot wipe it. Destructive options are never remembered between runs; the interface
-   language is kept in a small settings file next to the program.
+1. **Shiva window** (Python, PySide6): can keep copies of a password and of an unlocked key in memory until Shiva is closed;
+   neither Python nor the Qt interface library can reliably wipe them (for the page file, see the traces listed below).
+   Destructive options are never remembered between runs; the interface language is kept in a small settings file next to the program.
 2. **Cleaning helper process**: reads one file, returns a cleaned copy and a report. Stopped on cancel or timeout and
    killed with Shiva (a job object with a memory limit). Same user rights as the window: it can read your files, use the network and start
    programs. Its answer is treated as untrusted (size-limited, checked, shown as plain text).

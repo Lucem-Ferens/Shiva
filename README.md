@@ -134,10 +134,10 @@ What Shiva protects against and what it does not: [`docs/threat-model.md`](docs/
   helper process that has a memory limit and is stopped on cancel or timeout. It is **not a sandbox**: the helper still has your
   Windows user's rights, so a flaw in a library that a crafted file triggers could read or change files you can, use the network
   or start other programs. Keep Windows and Shiva up to date.
-- **The password is visible to your own programs while age runs.** It reaches age through the child process environment,
-  so another program running as the same Windows user can read it during that time, as it could read Shiva's own memory.
-  The same holds for a key file password, and an unlocked private key stays in Shiva's memory while the run is going and
-  until the window closes or is rebuilt; Python cannot wipe it.
+- **Other programs on your account can read your password.** While age runs it is in age's environment. Copies of a
+  password (a key file password too) also stay in Shiva's memory until you close Shiva, and copies of an unlocked private
+  key can stay there; Python and the Qt interface library can't reliably wipe them. The page file or hibernation file can
+  keep them even after that. Another program running as the same Windows user can read all of this.
 - **A lost key file cannot be recovered.** Files encrypted to a key can be opened only with its key file (and its password,
   if it has one). Keep a backup copy away from the computer. Windows gives a key file no extra protection: a password on the
   key file is the protection, and a key file in a cloud-synced folder is uploaded.
