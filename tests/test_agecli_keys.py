@@ -282,3 +282,15 @@ def test_the_comment_of_an_ssh_key_never_reaches_age(tmp_path):
     dst = tmp_path / "p.txt.age"
     agecli.encrypt_recipients(src, dst, [r.text for r in rec])
     assert b"alice" not in dst.read_bytes() and rec[0].text == ed
+
+
+def test_ssh_private_key_is_recognised_and_never_read(tmp_path):
+    f = tmp_path / "id_ed25519"
+    f.write_text("""-----BEGIN OPENSSH PRIVATE KEY-----
+AAAAFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE
+-----END OPENSSH PRIVATE KEY-----
+""", encoding="utf-8")
+    assert agecli.classify_key_file(f) == "ssh"
+    with pytest.raises(agecli.AgeError) as e:
+        agecli.load_identity(f)
+    assert e.value.code == "key_unreadable"

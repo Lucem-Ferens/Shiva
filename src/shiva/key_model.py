@@ -14,8 +14,8 @@ from . import recipients as rcp
 MODE_PASSWORD, MODE_KEYS = "password", "keys"
 
 # Key file states (encrypt side: optional; decrypt side: required)
-KF_NONE, KF_CHOSEN, KF_LOCKED, KF_UNLOCKED, KF_NOT_A_KEY, KF_WRONG_PASSWORD = (
-    "none", "chosen", "locked", "unlocked", "not_a_key", "wrong_password")
+KF_NONE, KF_CHOSEN, KF_LOCKED, KF_UNLOCKED, KF_NOT_A_KEY, KF_WRONG_PASSWORD, KF_SSH_KEY = (
+    "none", "chosen", "locked", "unlocked", "not_a_key", "wrong_password", "ssh_key")
 
 
 @dataclass
@@ -56,6 +56,8 @@ def _key_file_reason(state: str) -> str | None:
     """The reason for a key file that is chosen but not usable, with the one next action."""
     if state == KF_NOT_A_KEY:
         return "This isn't a key file. Choose another one."
+    if state == KF_SSH_KEY:
+        return "Shiva can't decrypt with SSH keys. Choose an age key file."
     if state == KF_WRONG_PASSWORD:
         return "Enter the key file password again."
     if state == KF_LOCKED:

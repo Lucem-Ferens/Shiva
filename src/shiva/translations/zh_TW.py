@@ -785,6 +785,8 @@ _many({
         "錯誤：私鑰檔密碼不正確，或檔案已損毀。重新輸入密碼。",
     "Error: This isn't a key file (no AGE-SECRET-KEY- line). Choose another one.":
         "錯誤：這不是私鑰檔（沒有 AGE-SECRET-KEY- 開頭的行）。選擇另一個。",
+    "Error: Shiva can't decrypt with SSH keys. Choose an age key file, or use age in a terminal.":
+        "錯誤：Shiva 無法用 SSH 金鑰解密。選擇 age 私鑰檔，或在終端機使用 age。",
     "Error: Keys for plugins or hardware devices aren't supported yet. Use an age key (starts with age1).":
         "錯誤：尚不支援外掛或硬體裝置的金鑰。使用 age 金鑰（以 age1 開頭）。",
     "Choose your key file": "選擇您的私鑰檔", "Key files (*.agekey *.txt);;All files (*)": "私鑰檔 (*.agekey *.txt);;所有檔案 (*)",
@@ -794,6 +796,7 @@ _many({
     "Add at least one recipient key.": "至少加入一把收件人金鑰。",
     "A file can't use both post-quantum and standard keys. Remove one kind.": "同一個檔案不能同時使用後量子與標準金鑰。移除其中一種。",
     "Choose a key file.": "選擇私鑰檔。", "This isn't a key file. Choose another one.": "這不是私鑰檔。選擇另一個。",
+    "Shiva can't decrypt with SSH keys. Choose an age key file.": "Shiva 無法用 SSH 金鑰解密。選擇 age 私鑰檔。",
     "Enter the key file password, then press Unlock.": "輸入私鑰檔密碼，再按「解鎖」。",
     "Enter the key file password again.": "再輸入一次私鑰檔密碼。",
     "Shredding needs it to verify each encrypted copy.": "銷毀需要用它驗證每個加密後的複本。",

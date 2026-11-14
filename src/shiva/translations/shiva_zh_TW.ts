@@ -783,6 +783,7 @@
     <message><source>Error: A file can't use both post-quantum and standard keys. Remove one kind.</source><translation>錯誤：同一個檔案不能同時使用後量子與標準金鑰。移除其中一種。</translation></message>
     <message><source>Error: The key file password is wrong, or the file is damaged. Enter it again.</source><translation>錯誤：私鑰檔密碼不正確，或檔案已損毀。重新輸入密碼。</translation></message>
     <message><source>Error: This isn't a key file (no AGE-SECRET-KEY- line). Choose another one.</source><translation>錯誤：這不是私鑰檔（沒有 AGE-SECRET-KEY- 開頭的行）。選擇另一個。</translation></message>
+    <message><source>Error: Shiva can't decrypt with SSH keys. Choose an age key file, or use age in a terminal.</source><translation>錯誤：Shiva 無法用 SSH 金鑰解密。選擇 age 私鑰檔，或在終端機使用 age。</translation></message>
     <message><source>Error: Keys for plugins or hardware devices aren't supported yet. Use an age key (starts with age1).</source><translation>錯誤：尚不支援外掛或硬體裝置的金鑰。使用 age 金鑰（以 age1 開頭）。</translation></message>
     <message><source>Choose your key file</source><translation>選擇您的私鑰檔</translation></message>
     <message><source>Key files (*.agekey *.txt);;All files (*)</source><translation>私鑰檔 (*.agekey *.txt);;所有檔案 (*)</translation></message>
@@ -793,6 +794,7 @@
     <message><source>A file can't use both post-quantum and standard keys. Remove one kind.</source><translation>同一個檔案不能同時使用後量子與標準金鑰。移除其中一種。</translation></message>
     <message><source>Choose a key file.</source><translation>選擇私鑰檔。</translation></message>
     <message><source>This isn't a key file. Choose another one.</source><translation>這不是私鑰檔。選擇另一個。</translation></message>
+    <message><source>Shiva can't decrypt with SSH keys. Choose an age key file.</source><translation>Shiva 無法用 SSH 金鑰解密。選擇 age 私鑰檔。</translation></message>
     <message><source>Enter the key file password, then press Unlock.</source><translation>輸入私鑰檔密碼，再按「解鎖」。</translation></message>
     <message><source>Enter the key file password again.</source><translation>再輸入一次私鑰檔密碼。</translation></message>
     <message><source>Shredding needs it to verify each encrypted copy.</source><translation>銷毀需要用它驗證每個加密後的複本。</translation></message>

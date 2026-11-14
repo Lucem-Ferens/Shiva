@@ -156,6 +156,10 @@ def test_key_file_row_states(win, tmp_path):
     assert QApplication.clipboard().text() == pub
     row.set_path(junk)
     assert row.state == K.KF_NOT_A_KEY and "isn't a key file" in row.keyFileStatus.text()
+    ssh = tmp_path / "id_ed25519"
+    ssh.write_text("-----BEGIN OPENSSH PRIVATE KEY-----\nAAAAFAKEFAKEFAKE\n-----END OPENSSH PRIVATE KEY-----\n", encoding="utf-8")
+    row.set_path(ssh)
+    assert row.state == K.KF_SSH_KEY and "SSH keys" in row.keyFileStatus.text() and "age key file" in row.keyFileStatus.text()
     row.set_path(prot)
     assert row.state == K.KF_LOCKED and row.pwBox.isVisibleTo(p) and not row.unlockBtn.isEnabled()
     row.keyPwEdit.setText("nope"); row.unlockBtn.click()

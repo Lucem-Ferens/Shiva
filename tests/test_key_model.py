@@ -148,3 +148,8 @@ def test_too_many_keys_for_one_command_line_is_a_reason():
     big = [R.Recipient(R.POST_QUANTUM, "age1pq1" + "q" * 1950 + str(i)) for i in range(16)]
     assert K.cred_reason(S(recipients=big[:14]), False) is None
     assert K.cred_reason(S(recipients=big), False) == K.TOO_MANY_REASON
+
+
+def test_ssh_key_file_reason_names_what_is_true():
+    r = K.cred_reason(S(key_file=K.KF_SSH_KEY), True)
+    assert r == "Shiva can't decrypt with SSH keys. Choose an age key file."

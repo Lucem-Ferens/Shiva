@@ -122,6 +122,8 @@ class KeyFileRow(QWidget):
         kind = self._classify(self._path)
         if kind == "protected":
             return self._set_state(K.KF_LOCKED)
+        if kind == "ssh":
+            return self._set_state(K.KF_SSH_KEY)
         if kind != "plain":
             return self._set_state(K.KF_NOT_A_KEY)
         self._read(None)
@@ -224,10 +226,11 @@ class KeyFileRow(QWidget):
                             if self._public else ""),
             K.KF_WRONG_PASSWORD: "✗ " + tr("Error: The key file password is wrong, or the file is damaged. Enter it again."),
             K.KF_NOT_A_KEY: "✗ " + tr("Error: This isn't a key file (no AGE-SECRET-KEY- line). Choose another one."),
+            K.KF_SSH_KEY: "✗ " + tr("Error: Shiva can't decrypt with SSH keys. Choose an age key file, or use age in a terminal."),
         }.get(s, "")
         self.removeKeyFileBtn.setVisible(self._path is not None)
         self.keyFileStatus.setText(text); self.keyFileStatus.setVisible(bool(text))
-        self.keyFileStatus.setObjectName("statusError" if s in (K.KF_WRONG_PASSWORD, K.KF_NOT_A_KEY) else "")
+        self.keyFileStatus.setObjectName("statusError" if s in (K.KF_WRONG_PASSWORD, K.KF_NOT_A_KEY, K.KF_SSH_KEY) else "")
         self.keyFileStatus.style().unpolish(self.keyFileStatus); self.keyFileStatus.style().polish(self.keyFileStatus)
 
 

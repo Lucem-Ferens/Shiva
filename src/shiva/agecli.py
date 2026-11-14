@@ -423,7 +423,8 @@ def _plain_text_bytes(data: bytes) -> bytes:
 
 
 def classify_key_file(path: Path) -> str:
-    """'plain' (private key text), 'protected' (password-protected key file), 'other', or 'unreadable'."""
+    """'plain' (private key text), 'protected' (password-protected key file), 'ssh' (a PEM private key such as an
+    SSH key), 'other', or 'unreadable'."""
     try:
         with open(path, "rb") as f:
             head = f.read(_MAX_KEY_FILE + 1)
@@ -437,6 +438,8 @@ def classify_key_file(path: Path) -> str:
         return "protected"
     if any(ln.strip().startswith(_SECRET_MARKERS) for ln in head.splitlines()):
         return "plain"
+    if any(ln.strip().startswith(b"-----BEGIN ") and ln.strip().endswith(b"PRIVATE KEY-----") for ln in head.splitlines()):
+        return "ssh"                    # an SSH or other PEM private key: age can use it, Shiva does not offer that
     return "other"
 
 
