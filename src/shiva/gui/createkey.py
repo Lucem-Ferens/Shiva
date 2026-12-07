@@ -90,6 +90,8 @@ class CreateKeyDialog(QDialog):
                                 "2,000 characters). Anyone opening the files needs age 1.3.0 or later.")))
         lay.addWidget(self.typeStdRadio)
         lay.addWidget(_label(tr("A short public key. Works with every version of age.")))
+        self.stdWarning = _label("⚠ " + tr("Warning: files encrypted with a standard key could be opened by a future quantum computer."))
+        self.stdWarning.setObjectName("warningNote"); lay.addWidget(self.stdWarning)
         lay.addWidget(QLabel(tr("Save the key file as")))
         srow = QHBoxLayout()
         self.savePathEdit = QLineEdit(); self.savePathEdit.setAccessibleName(tr("Save the key file as"))

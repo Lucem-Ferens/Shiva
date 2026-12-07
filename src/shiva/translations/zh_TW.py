@@ -849,6 +849,8 @@ _many({
     "Designed to resist attacks by future quantum computers. The public key is very long (about 2,000 characters). Anyone opening the files needs age 1.3.0 or later.":
         "設計用來抵抗未來量子電腦的攻擊。公開金鑰很長（約 2,000 個字元）。開啟檔案的人需要 age 1.3.0 或更新版本。",
     "A short public key. Works with every version of age.": "公開金鑰很短。適用於所有版本的 age。",
+    "Warning: files encrypted with a standard key could be opened by a future quantum computer.":
+        "警告：用標準金鑰加密的檔案，未來可能被量子電腦開啟。",
     "Save the key file as": "私鑰檔儲存為", "Choose...": "選擇...", "Choose where to save the key file": "選擇私鑰檔的儲存位置",
     "Save the key file": "儲存私鑰檔",
     "Protect the key file with a password": "用密碼保護私鑰檔", "Repeat password": "再次輸入密碼",

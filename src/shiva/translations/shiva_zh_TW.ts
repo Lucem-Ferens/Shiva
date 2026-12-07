@@ -842,6 +842,7 @@
     <message><source>Post-quantum (recommended)</source><translation>後量子（建議）</translation></message>
     <message><source>Designed to resist attacks by future quantum computers. The public key is very long (about 2,000 characters). Anyone opening the files needs age 1.3.0 or later.</source><translation>設計用來抵抗未來量子電腦的攻擊。公開金鑰很長（約 2,000 個字元）。開啟檔案的人需要 age 1.3.0 或更新版本。</translation></message>
     <message><source>A short public key. Works with every version of age.</source><translation>公開金鑰很短。適用於所有版本的 age。</translation></message>
+    <message><source>Warning: files encrypted with a standard key could be opened by a future quantum computer.</source><translation>警告：用標準金鑰加密的檔案，未來可能被量子電腦開啟。</translation></message>
     <message><source>Save the key file as</source><translation>私鑰檔儲存為</translation></message>
     <message><source>Choose...</source><translation>選擇...</translation></message>
     <message><source>Choose where to save the key file</source><translation>選擇私鑰檔的儲存位置</translation></message>
