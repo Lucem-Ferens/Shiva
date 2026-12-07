@@ -190,7 +190,7 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
                         raise ce
                     t_err.join(2)
                     if code != 0:
-                        msg = b"".join(err_buf).decode("utf-8", "replace").strip()
+                        msg = _age_message(b"".join(err_buf))
                         raise AgeError(msg or f"age exited with {code}", "age_failed") from ce
                     raise
                 reader.drain()  # an undrained pipe would block age forever
@@ -252,7 +252,7 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
                     except OSError:
                         pass
         if rc != 0:
-            msg = b"".join(err_buf).decode("utf-8", "replace").strip()
+            msg = _age_message(b"".join(err_buf))
             raise AgeError(msg or f"age exited with {rc}", "age_failed")
         if hash_input:
             return h_in.hexdigest()
@@ -360,8 +360,15 @@ def _tool(name: str, args: list[str], stdin: bytes = b"", passphrase: str | None
     return proc.returncode, out, err
 
 
+def _age_message(err: bytes) -> str:
+    """age's error text without its `age: warning:` lines: since 1.4.0 age warns about quantum-unsafe keys on every
+    run, and that line would otherwise head the reason shown for an unrelated failure."""
+    lines = err.decode("utf-8", "replace").splitlines()
+    return "\n".join(ln for ln in lines if not ln.startswith("age: warning:")).strip()
+
+
 def _fail(err: bytes, rc: int, code: str = "age_failed") -> AgeError:
-    return AgeError(err.decode("utf-8", "replace").strip() or f"age exited with {rc}", code)
+    return AgeError(_age_message(err) or f"age exited with {rc}", code)
 
 
 def generate_identity(post_quantum: bool) -> bytes:

@@ -294,3 +294,18 @@ AAAAFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE
     with pytest.raises(agecli.AgeError) as e:
         agecli.load_identity(f)
     assert e.value.code == "key_unreadable"
+
+
+def test_age_message_drops_warning_lines_only():
+    raw = b"age: warning: the encrypted file could be decrypted by a future quantum computer\nage: error: bad header\n"
+    assert agecli._age_message(raw) == "age: error: bad header"
+    assert agecli._age_message(b"age: warning: only a warning\n") == ""
+
+
+def test_failed_decrypt_with_a_standard_key_does_not_lead_with_the_quantum_warning(tmp_path):
+    ident = agecli.generate_identity(False)
+    _, enc = _encrypt(tmp_path, ident)
+    enc.write_bytes(enc.read_bytes()[:-20])      # cut the last chunk: decryption fails after the key was accepted
+    with pytest.raises(agecli.AgeError) as e:
+        agecli.decrypt_identity(enc, tmp_path / "out.txt", ident)
+    assert "warning" not in str(e.value).lower() and str(e.value)
