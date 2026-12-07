@@ -12,7 +12,7 @@ needs_age = pytest.mark.skipif(not (_KEYGEN.exists() and _AGE.exists()), reason=
 
 def _pair(pq: bool, tmp_path):
     f = tmp_path / ("pq.key" if pq else "std.key")
-    subprocess.run([str(_KEYGEN), *(["-pq"] if pq else []), "-o", str(f)], capture_output=True, check=True)
+    subprocess.run([str(_KEYGEN), "-pq" if pq else "-pq=false", "-o", str(f)], capture_output=True, check=True)
     pub = subprocess.run([str(_KEYGEN), "-y", str(f)], capture_output=True, check=True, text=True).stdout.strip()
     return f, pub
 

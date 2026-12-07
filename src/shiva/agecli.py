@@ -366,7 +366,7 @@ def _fail(err: bytes, rc: int, code: str = "age_failed") -> AgeError:
 
 def generate_identity(post_quantum: bool) -> bytes:
     """A new private key as the text of an identity file, kept in memory (never written here)."""
-    rc, out, err = _tool("age-keygen.exe", ["-pq"] if post_quantum else [])
+    rc, out, err = _tool("age-keygen.exe", ["-pq"] if post_quantum else ["-pq=false"])
     if rc != 0 or b"AGE-SECRET-KEY-" not in out:
         raise _fail(err, rc)
     return out

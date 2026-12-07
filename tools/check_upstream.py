@@ -42,14 +42,20 @@ def main() -> int:
     manifest = tomllib.loads((ROOT / "third_party" / "MANIFEST.toml").read_text(encoding="utf-8"))
     rows, newer, errors = [], False, False
     for name, c in manifest.items():
-        if "repo" not in c:
+        if "repo" not in c and "pypi" not in c:
             continue
         row = {"name": name, "kind": c["kind"], "ours": c["version"], "last_reviewed": c.get("last_reviewed")}
         try:
-            rel = _get(f"https://api.github.com/repos/{c['repo']}/releases/latest")
-            row["latest"] = rel["tag_name"].lstrip("vV")
-            row["published"] = rel.get("published_at")
-            row["url"] = rel.get("html_url")
+            if "pypi" in c:
+                info = _get(f"https://pypi.org/pypi/{c['pypi']}/json")
+                row["latest"] = info["info"]["version"]
+                row["published"] = (info["urls"] or [{}])[0].get("upload_time_iso_8601")
+                row["url"] = f"https://pypi.org/project/{c['pypi']}/{row['latest']}/"
+            else:
+                rel = _get(f"https://api.github.com/repos/{c['repo']}/releases/latest")
+                row["latest"] = rel["tag_name"].lstrip("vV")
+                row["published"] = rel.get("published_at")
+                row["url"] = rel.get("html_url")
             row["newer"] = _vtuple(row["latest"]) > _vtuple(c["version"])
             newer |= row["newer"]
         except (urllib.error.URLError, KeyError, ValueError) as e:
