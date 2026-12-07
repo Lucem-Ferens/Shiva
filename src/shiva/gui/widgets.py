@@ -6,7 +6,7 @@ import html
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QRect, QSize, Signal, QPointF, QRectF
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QRect, QSize, Signal, QPointF, QRectF, QVariantAnimation
 from PySide6.QtGui import (QAction, QBrush, QColor, QIcon, QKeySequence, QPainter, QPainterPath, QPalette, QPen, QPixmap,
                            QRadialGradient)
 from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel as _QLabel, QLineEdit, QProxyStyle, QPushButton, QStyle, QStyleOptionButton,
@@ -570,6 +570,34 @@ class _Table(QTableWidget):
             super().keyPressEvent(e)
 
 
+class _CheckAnim(QObject):
+    """Animates a check box between unchecked (0) and checked (1): the box opens a gap and the mark is drawn in, 150 ms.
+    The style reads `progress`; with the Windows animation effects off, or while the box is hidden, it jumps."""
+    MS = 150
+
+    def __init__(self, box: QCheckBox):
+        super().__init__(box)
+        self.box = box
+        self.progress = 1.0 if box.isChecked() else 0.0
+        self._anim = QVariantAnimation(self, duration=self.MS)
+        self._anim.valueChanged.connect(self._step)
+        box.toggled.connect(self._toggled)
+
+    def _step(self, v) -> None:
+        self.progress = float(v)
+        self.box.update()
+
+    def _toggled(self, on: bool) -> None:
+        target = 1.0 if on else 0.0
+        self._anim.stop()
+        if not self.box.isVisible() or not animations_enabled():
+            self._step(target)
+            return
+        self._anim.setStartValue(self.progress); self._anim.setEndValue(target)
+        self._anim.setDuration(int(self.MS * abs(target - self.progress)))
+        self._anim.start()
+
+
 class _TokenStyle(QProxyStyle):
     """Fusion with check boxes and radio buttons drawn in the token colours (border, accent fill, check mark)."""
 
@@ -582,6 +610,8 @@ class _TokenStyle(QProxyStyle):
         if isinstance(arg, QPushButton) and not getattr(arg, "_focus_visible_hooked", False):
             arg._focus_visible_hooked = True
             arg.installEventFilter(FOCUS_VISIBLE)      # only the buttons are watched, not every event of the application
+        if isinstance(arg, QCheckBox) and not hasattr(arg, "_check_anim"):
+            arg._check_anim = _CheckAnim(arg)
 
     def drawPrimitive(self, element, option, painter, widget=None):
         if element == QStyle.PE_FrameFocusRect and not isinstance(widget, (QPushButton, QToolButton)):
@@ -600,26 +630,69 @@ class _TokenStyle(QProxyStyle):
         on = bool(option.state & QStyle.State_On)
         enabled = bool(option.state & QStyle.State_Enabled)
         radio = element == QStyle.PE_IndicatorRadioButton
+        if not radio:
+            self._draw_check_box(painter, option, on, enabled, widget)
+            return
         r = QRectF(option.rect).adjusted(1.5, 1.5, -1.5, -1.5)
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         border = QColor(c["accent"] if on and enabled else c["border"] if enabled else c["line"])
         painter.setPen(QPen(border, 1.5))
         painter.setBrush(QColor(c["accent"] if on and enabled else c["surface"] if enabled else c["surface-strong"]))
-        if radio:
-            painter.drawEllipse(r)
-        else:
-            painter.drawRoundedRect(r, 2.5, 2.5)
+        painter.drawEllipse(r)
         if on:
-            mark = QColor(c["on-accent"] if enabled else c["disabled-text"])
-            if radio:
-                painter.setPen(Qt.NoPen); painter.setBrush(mark)
-                painter.drawEllipse(r.center(), r.width() / 6, r.width() / 6)
-            else:
-                painter.setPen(QPen(mark, 2, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-                x, y, w, h = r.x(), r.y(), r.width(), r.height()
-                painter.drawLine(QPointF(x + w * .25, y + h * .52), QPointF(x + w * .43, y + h * .70))
-                painter.drawLine(QPointF(x + w * .43, y + h * .70), QPointF(x + w * .76, y + h * .30))
+            painter.setPen(Qt.NoPen); painter.setBrush(QColor(c["on-accent"] if enabled else c["disabled-text"]))
+            painter.drawEllipse(r.center(), r.width() / 6, r.width() / 6)
+        painter.restore()
+
+    def _draw_check_box(self, painter, option, on: bool, enabled: bool, widget=None) -> None:
+        """An outlined rounded square and a bold check mark that leaves the top-right corner, drawn on a 24 x 24 grid.
+        While the box changes state the gap in the outline opens and the mark is drawn in (dash lengths of the 24-unit
+        outline: 88 solid -> 80 on / 18 off; the mark: 0 -> its full length); an unchecked box is dimmed."""
+        c = self._c
+        anim = getattr(widget, "_check_anim", None)
+        t = anim.progress if anim else (1.0 if on else 0.0)
+        base = QColor(c["border"] if enabled else c["disabled-text"])
+        if enabled:
+            top = QColor(c["accent"])
+            base = QColor(round(base.red() + (top.red() - base.red()) * t), round(base.green() + (top.green() - base.green()) * t),
+                          round(base.blue() + (top.blue() - base.blue()) * t))
+            base.setAlphaF(0.7 + 0.3 * t if t < 1 or not on else 1.0)
+            if t == 0 and option.state & QStyle.State_MouseOver:
+                base.setAlphaF(0.85)
+        r = QRectF(option.rect)
+        side = min(r.width(), r.height())
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.translate(r.center().x() - side / 2, r.center().y() - side / 2)
+        painter.scale(side / 24, side / 24)
+        painter.setBrush(Qt.NoBrush)
+        box = QPainterPath()
+        box.moveTo(6.5, 1.5); box.lineTo(17.5, 1.5); box.arcTo(12.5, 1.5, 10, 10, 90, -90)
+        box.lineTo(22.5, 17.5); box.arcTo(12.5, 12.5, 10, 10, 0, -90)
+        box.lineTo(6.5, 22.5); box.arcTo(1.5, 12.5, 10, 10, -90, -90)
+        box.lineTo(1.5, 6.5); box.arcTo(1.5, 1.5, 10, 10, 180, -90)
+        box.closeSubpath()
+        pen = QPen(base, 3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+        k = min(1.0, t / 0.667)                       # the outline takes 100 ms of the 150 ms
+        if k > 0:
+            pen.setDashPattern([(88 - 8 * k) / 3, 18 * k / 3]); pen.setDashOffset(73 / 3)
+        painter.setPen(pen)
+        painter.drawPath(box)
+        shown = 30 * t - 1                            # length of the mark drawn so far (grid units)
+        if shown > 0:
+            pts = [QPointF(7, 10), QPointF(12, 16), QPointF(22, 2)]
+            mark = QPainterPath(pts[0])
+            left = shown
+            for a, b in zip(pts, pts[1:]):
+                seg = ((b.x() - a.x()) ** 2 + (b.y() - a.y()) ** 2) ** 0.5
+                f = min(1.0, left / seg)
+                mark.lineTo(a + (b - a) * f)
+                left -= seg
+                if left <= 0:
+                    break
+            painter.setPen(QPen(base, 4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.drawPath(mark)
         painter.restore()
 
 
