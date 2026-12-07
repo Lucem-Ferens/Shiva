@@ -13,7 +13,7 @@ Shiva is **not** one mandatory workflow. Each function works on its own; the com
 Status legend: **done** = in the current code, **later** = needs a bundled tool
 or further work first, **no** = deliberately not supported (the file is refused or reported "not cleaned").
 
-## Encryption (age 1.3.2, bundled)
+## Encryption (age 1.4.0, bundled)
 Format-independent: age encrypts a byte stream, so any file type works.
 | Input | Status |
 |---|---|
