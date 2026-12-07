@@ -47,7 +47,7 @@ Always reported: SSD wear levelling, NTFS journal, shadow copies, cloud sync can
 ## Metadata cleaning
 Never copies an unsupported file through silently. Unsupported = refused or reported "not cleaned".
 A file is read into memory whole, so a file larger than 256 MB is reported "not cleaned". Parsing runs in a
-helper process with a memory limit; it is not a security sandbox (see the README, Honest limits).
+helper process with a memory limit; it is not a security sandbox (see the README, Limits).
 | Format | Status | Method |
 |---|---|---|
 | JPEG | done | default: decoded and saved again (quality 90, Exif rotation applied to the pixels, full colour detail kept when the original was 4:4:4 or CMYK, otherwise 4:2:0); this removes the unseen edge blocks, the compression tables and bytes inserted between or after the coded image data; the check compares size, colour mode and similarity, so the pixels are not identical to the original. Option "keep the image data as it is": lossless segment strip with a pixel-equality check, which also keeps those unseen parts (bytes after the last block, before restart markers, unused tables). In both modes data hidden inside the image coefficients (steganography) is not reliably destroyed |
@@ -65,3 +65,21 @@ helper process with a memory limit; it is not a security sandbox (see the README
 | Anything else | no | reported "not cleaned" |
 What cleaning does not cover (shown in the result): pixel-noise fingerprints, watermarks, visible text, file name, size,
 and the new file's timestamps.
+
+## Differences from MAT2
+The Office, OpenDocument and ZIP cleaners are ported from MAT2; the other formats are Shiva's own code. MAT2 does not run
+on Windows (it needs GTK and Poppler). MAT2 behaviour as read in its source, November 2026:
+| Format | MAT2 | Shiva |
+|---|---|---|
+| JPEG | Decodes and saves again at the encoder's default quality; lightweight mode only strips tags with ExifTool | See the JPEG row above; the "keep the image data" option is the closest to MAT2's lightweight mode |
+| PNG, GIF | PNG decoded and written again; GIF cleaned with ExifTool only | Metadata chunks and blocks removed, image data copied unchanged |
+| WEBP | Decoded and saved again | See the WEBP row above |
+| PDF | Draws every page as a picture by default | You choose what to remove and the text stays searchable; flattening is an option |
+| Video, TIFF, HEIC, SVG, WAV | Supported | Not supported yet |
+
+## Generated passwords
+The optional Generate window makes random words (EFF large word list) or random characters from the operating system's
+random source, shows the bits of randomness, and does not keep the password. Pasting into the repeat field is allowed
+(Settings can turn it off for a generated password). Copying asks Windows not to keep the password in clipboard history;
+Shiva removes it from the clipboard after 30 seconds, or when it closes normally, if it is still there. A password file is
+not labelled post-quantum: its resistance to guessing depends on the password. Opening a post-quantum file needs age 1.3.0 or later.

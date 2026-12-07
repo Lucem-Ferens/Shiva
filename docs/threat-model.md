@@ -2,7 +2,7 @@
 
 What Shiva protects against, what it does not, and what it assumes. Shiva is an early version (before 1.0): this
 document is a statement of intent and of known limits, not a guarantee, and it has not been audited by a third party.
-Per-format details are in [`formats.md`](formats.md); user-facing limits are in the README under "Honest limits".
+Per-format details are in [`formats.md`](formats.md); user-facing limits are in the README under "Limits".
 
 ## Who and what we protect against
 
