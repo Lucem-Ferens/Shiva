@@ -9,14 +9,17 @@ from string import Template
 
 SPACE = {1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32}
 RADIUS = {"control": 4, "card": 8}
-TARGET = {"button_h": 32, "check_h": 24, "radio_h": 28, "menu_btn": 32, "nav_h": 36}
+TARGET = {"button_h": 32, "check_h": 24, "radio_h": 28, "menu_btn": 32, "nav_h": 34}
 SCROLLBAR_W = 12          # width of the thin scroll bar (handle only, no arrow buttons)
 CONTROL_CONTENT_H = 22   # content height inside the 1 px border and 4 px padding: buttons and one-line fields are 32 px tall
 FOCUS = {"width": 2, "gap": 2}
 BAR_W = 4               # thickness of every coloured bar: result banner edge, progress bar
 PROGRESS_TRACK = "rgba(0, 0, 0, 51)"  # progress bar track (20 % black)
-SIDEBAR_W = 184
-NARROW_W = 640          # content width below which the Type and Size columns are hidden
+SIDEBAR_W = 220
+SIDEBAR_ICON_W = 60      # sidebar width when the window is narrow: icons only
+SIDEBAR_COLLAPSE_W = 760  # window width below which the sidebar shows icons only
+HATCH = {"step": 8, "width": 1}   # diagonal hatch for idle / unavailable areas (logical px)
+NARROW_W = 700          # content width below which the Type and Size columns are hidden
 COMPACT_H = 520         # content height below which the scope line and the step lists are left out
 
 # name: (px, line px, weight)
@@ -28,6 +31,7 @@ TYPE = {
     "title": (20, 28, 600),
 }
 FONT_FAMILY = '"Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif'
+FONT_MONO = '"Cascadia Mono", Consolas, "Microsoft JhengHei UI", monospace'   # figures only, never sentences
 
 FEEDBACK_MS = 100       # a visible reaction to a click
 BUSY_AFTER_MS = 1000    # show a working indicator after this
@@ -43,7 +47,7 @@ COLORS = {
         "side": "#EDEDED", "surface-strong": "#E8E8E8", "selected": "#E4E4E4", "line": "#D4D4D4", "warning-bg": "#FFFBEB",
         "accent-hover": "#0C4A6E", "accent-press": "#082F49", "error-hover": "#991B1B", "surface-hover": "#D9D9D9",
         "primary": "#171717", "on-primary": "#FFFFFF", "primary-hover": "#333333", "primary-press": "#4D4D4D",
-        "sunken": "#EFEFEF", "progress": "#0071E2",
+        "sunken": "#EFEFEF", "progress": "#0071E2", "hatch": "#D0D0D0",
         # decoration only (never for text that carries meaning)
         "disabled-text": "#5E5E5E",
     },
@@ -54,15 +58,13 @@ COLORS = {
         "side": "#121212", "surface-strong": "#242424", "selected": "#2C2C2C", "line": "#2E2E2E", "warning-bg": "#1F1D17",
         "accent-hover": "#7DD3FC", "accent-press": "#0EA5E9", "error-hover": "#FECACA", "surface-hover": "#333333",
         "primary": "#F0F0F0", "on-primary": "#111111", "primary-hover": "#D6D6D6", "primary-press": "#B8B8B8",
-        "sunken": "#101010", "progress": "#0071E2",
+        "sunken": "#101010", "progress": "#0071E2", "hatch": "#303030",
         "disabled-text": "#909090",
     },
 }
 
 # Black layer drawn over the window behind a modal dialog (opacity per theme); not a colour token because it has alpha.
 SCRIM_ALPHA = {"light": 0.40, "dark": 0.55}
-# Cursor glow on the empty drop card: (rgb, opacity, radius px). Decoration only; text stays above 4.5:1 under it.
-SPOTLIGHT = {"light": ((3, 105, 161), 0.06, 200), "dark": ((255, 255, 255), 0.06, 200)}
 
 
 def _lin(c: int) -> float:
@@ -90,46 +92,57 @@ def theme_from_palette(palette) -> str:
 
 _QSS = Template("""
 QWidget#side { background: $side; border-right: 1px solid $line; }
-QToolButton#nav { border: 1px solid transparent; border-radius: ${r_control}px; padding: 0 ${s3}px; background: transparent; }
+QToolButton#nav { border: 1px solid transparent; border-radius: ${r_nav}px; padding: 0 ${s3}px; background: transparent; }
 QToolButton#nav:hover { background: $surface; }
 QToolButton#nav:checked { background: $surface; border: 1px solid $border; }
 QToolButton#nav QLabel { color: $text_secondary; background: transparent; }
 QToolButton#nav:checked QLabel { color: $text; font-weight: 600; }
 QToolButton#nav:focus { border: ${f_width}px solid $accent; }
-QLabel#brand { font-size: ${t_section}px; font-weight: 600; padding: ${s1}px ${s3}px ${s4}px ${s3}px; }
+QLabel#brand { font-size: ${t_section}px; font-weight: 600; }
+QFrame#sideRule { background: $line; border: 0; max-height: 1px; min-height: 1px; }
+QLabel#navCaption { color: $text_secondary; padding: ${s2}px ${s3}px 0 ${s3}px; }
 QPushButton { border: 1px solid $line; border-radius: ${r_control}px; padding: ${s1}px ${s4}px; background: $surface_strong; color: $text; }
 QPushButton:hover { background: $surface_hover; }
 QPushButton:pressed { background: $selected; }
 QPushButton[kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
-QPushButton:disabled { color: $disabled_text; border-color: $line; background: $bg; }
+QPushButton:disabled { color: $disabled_text; border: 1px dashed $line; background: $bg; }
 QPushButton[primary="true"] { background: $primary; color: $on_primary; border-color: $primary; font-weight: 600; }
 QPushButton[primary="true"]:hover { background: $primary_hover; border-color: $primary_hover; }
 QPushButton[primary="true"]:pressed { background: $primary_press; border-color: $primary_press; }
-QPushButton[primary="true"]:disabled { background: $surface_strong; color: $disabled_text; border-color: $line; }
+QPushButton[primary="true"]:disabled { background: $surface_strong; color: $disabled_text; border: 1px dashed $line; }
 QPushButton[danger="true"] { background: $error; color: $on_error; border-color: $error; font-weight: 600; }
 QPushButton[danger="true"]:hover, QPushButton[danger="true"]:pressed { background: $error_hover; border-color: $error_hover; }
-QPushButton[danger="true"]:disabled { background: $surface_strong; color: $disabled_text; border-color: $line; }
+QPushButton[danger="true"]:disabled { background: $surface_strong; color: $disabled_text; border: 1px dashed $line; }
 QPushButton[primary="true"][kbFocus="true"]:focus { border: ${f_width}px solid $on_primary; }
 QPushButton[danger="true"][kbFocus="true"]:focus { border: ${f_width}px solid $on_error; }
 QPushButton:flat { border: 0; background: transparent; padding: 0; }
 QPushButton, QLineEdit, QSpinBox, QComboBox { min-height: ${ctl_h}px; }
 QLineEdit, QSpinBox, QComboBox, QPlainTextEdit { border: 1px solid $border; border-radius: ${r_control}px; padding: ${s1}px ${s2}px; background: $sunken; color: $text; }
+QLineEdit:hover, QSpinBox:hover, QComboBox:hover, QPlainTextEdit:hover { border-color: $text_secondary; }
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus { border: ${f_width}px solid $accent; }
+QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled, QPlainTextEdit:disabled { background: $bg; border: 1px dashed $line; color: $disabled_text; }
+QLineEdit[invalid="true"] { border: 1px solid $error; }
+QLineEdit[invalid="true"]:focus { border: ${f_width}px solid $error; }
 QTableWidget { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; gridline-color: $line; selection-background-color: $selected; selection-color: $text; }
+QTableWidget::item { border-bottom: 1px solid $line; }
+QTableWidget::item:hover { background: $surface_strong; }
 QHeaderView::section { background: $sunken; color: $text_secondary; border: 0; border-bottom: 1px solid $line; padding: ${s1}px ${s2}px; font-weight: 600; }
 QLabel#keepQualityHint, QLabel#keepPartsHint, QLabel#uncleanHint, QLabel#warningNote { background: $warning_bg; color: $text; border: 1px solid $warning; border-radius: ${r_control}px; padding: ${s2}px ${s3}px; }
 QGroupBox { border: 0; margin-top: ${s4}px; padding: 0; font-weight: 600; }
+QGroupBox#settingsCard { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; margin-top: ${s5}px; padding: ${s3}px; }
+QGroupBox#settingsCard::title { subcontrol-origin: margin; subcontrol-position: top left; left: 0; padding: 0; font-size: ${t_section}px; font-weight: 600; }
 QGroupBox#nextStepsGroup { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; margin-top: ${s5}px; padding: ${s3}px; }
 QFrame#optionCard { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 0; padding: 0; }
 QLabel#confirmTitle { font-size: ${t_section}px; font-weight: 600; }
-QListWidget#confirmItems { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; padding: ${s1}px; }
+QListWidget#confirmItems { border: 1px solid $line; border-radius: ${r_card}px; background: $sunken; padding: ${s1}px; }
 QListWidget#confirmItems:focus { border: ${f_width}px solid $accent; }
 QPushButton#learnLink { color: $accent; text-decoration: underline; border: ${f_width}px solid transparent; background: transparent; padding: 0; min-height: 0; text-align: left; }
 QPushButton#learnLink[kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
 QPushButton#learnLink[indent="true"] { padding-left: ${s5}px; }
 QFrame#emptyDrop { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; }
 QFrame#emptyDrop QLabel { background: transparent; }
+QFrame#emptyPlate { background: $surface; border: 0; border-radius: ${r_card}px; }
 QLabel#emptyHead { font-size: ${t_section}px; font-weight: 600; }
 QLabel#emptySub { color: $text_secondary; }
 QTableWidget[dropState="ok"], QFrame#emptyDrop[dropState="ok"] { border: 2px dashed $accent; border-radius: ${r_card}px; background: $selected; }
@@ -142,6 +155,12 @@ QLabel#resultBanner[level="warning"] { border-left-color: $warning; background: 
 QLabel#resultBanner[level="error"] { border-left-color: $error; }
 QProgressBar { border: 0; background: $progress_track; max-height: ${bar_w}px; min-height: ${bar_w}px; border-radius: ${bar_r}px; text-align: center; }
 QProgressBar::chunk { background: $progress; border-radius: ${bar_r}px; }
+QLabel#progressPct { background: $surface; color: $text; border: 1px solid $line; border-radius: ${r_control}px; padding: 0 ${s1}px; font-size: 11px; font-weight: 600; }
+QRadioButton[segment="true"] { border: 1px solid $line; border-radius: ${r_control}px; padding: 0 ${s3}px; min-height: ${seg_h}px; max-height: ${seg_h}px; color: $text_secondary; background: transparent; }
+QRadioButton[segment="true"]:hover { background: $surface_strong; }
+QRadioButton[segment="true"]:checked { background: $selected; border: 1px solid $border; color: $text; font-weight: 600; }
+QRadioButton[segment="true"][kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
+QRadioButton[segment="true"]::indicator { width: 0; height: 0; }
 QLabel#pageTitle { font-size: ${t_title}px; font-weight: 600; }
 QLabel#pageScope, QLabel#shredAfterReason { color: $text_secondary; }
 QLabel#statusWarning { color: $warning; }
@@ -171,4 +190,4 @@ def stylesheet(theme: str) -> str:
     """Style sheet text for one theme, built only from the tokens above."""
     c = {k.replace("-", "_"): v for k, v in COLORS[theme].items()}
     return _QSS.substitute(c, r_control=RADIUS["control"], r_card=RADIUS["card"], s1=SPACE[1], s2=SPACE[2], s3=SPACE[3],
-                           s4=SPACE[4], s5=SPACE[5], f_width=FOCUS["width"], bar_w=BAR_W, bar_r=BAR_W // 2, progress_track=PROGRESS_TRACK, ctl_h=CONTROL_CONTENT_H, sb=SCROLLBAR_W, t_section=TYPE["section"][0], t_title=TYPE["title"][0])
+                           s4=SPACE[4], s5=SPACE[5], f_width=FOCUS["width"], bar_w=BAR_W, bar_r=BAR_W // 2, r_nav=6, seg_h=TARGET["button_h"], progress_track=PROGRESS_TRACK, ctl_h=CONTROL_CONTENT_H, sb=SCROLLBAR_W, t_section=TYPE["section"][0], t_title=TYPE["title"][0])

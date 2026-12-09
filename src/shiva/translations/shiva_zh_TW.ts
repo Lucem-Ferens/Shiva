@@ -14,6 +14,7 @@
     <message><source>Shred</source><translation>銷毀</translation></message>
     <message><source>Overwrite and delete</source><translation>覆寫並刪除</translation></message>
     <message><source>Settings</source><translation>設定</translation></message>
+    <message><source>Tools</source><translation>功能</translation></message>
     <message><source>Language and saved choices</source><translation>語言與已儲存的選擇</translation></message>
     <message><source>About</source><translation>關於</translation></message>
     <message><source>Version and licence</source><translation>版本與授權</translation></message>

@@ -116,15 +116,19 @@ def test_borders_stay_visible_on_selected_and_hover_fills():
             assert t.contrast(c["border"], c[ground]) >= 3.0, (theme, ground)
 
 
-def test_text_stays_readable_under_the_strongest_cursor_glow():
+def test_only_text_roles_sit_on_the_hatch():
     for theme, c in t.COLORS.items():
-        rgb, alpha, radius = t.SPOTLIGHT[theme]
-        glow = "#%02X%02X%02X" % rgb
-        card = _blend(glow, c["surface"], alpha)           # worst case: full opacity under the pointer
-        for role in ("text", "text-secondary", "accent"):
-            assert t.contrast(c[role], card) >= 4.5, (theme, role)
-        assert t.contrast(c["border"], card) >= 3.0, (theme, "border")
-        assert 0 < alpha <= 0.16 and radius > 0
+        for role in ("text", "text-secondary"):
+            assert t.contrast(c[role], c["hatch"]) >= 4.5, (theme, role)
+        assert t.HATCH["step"] > t.HATCH["width"] > 0
+
+
+def test_primary_button_pairs():
+    for theme, c in t.COLORS.items():
+        for fill in ("primary", "primary-hover", "primary-press"):
+            assert t.contrast(c["on-primary"], c[fill]) >= 4.5, (theme, fill)
+        for ground in ("bg", "surface"):
+            assert t.contrast(c["primary"], c[ground]) >= 3.0, (theme, ground)
 
 
 def test_scrim_is_a_dark_layer_with_a_sane_opacity():

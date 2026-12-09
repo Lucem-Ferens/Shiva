@@ -6,10 +6,9 @@ import html
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QRect, QSize, Signal, QPointF, QRectF, QVariantAnimation
-from PySide6.QtGui import (QAction, QBrush, QColor, QIcon, QKeySequence, QPainter, QPainterPath, QPalette, QPen, QPixmap,
-                           QRadialGradient)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel as _QLabel, QLineEdit, QProxyStyle, QPushButton, QStyle, QStyleOptionButton,
+from PySide6.QtCore import QEvent, QObject, Qt, QRect, QSize, Signal, QPointF, QRectF, QVariantAnimation
+from PySide6.QtGui import (QAction, QBrush, QColor, QIcon, QKeySequence, QPainter, QPainterPath, QPalette, QPen, QPixmap)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel as _QLabel, QLineEdit, QProxyStyle, QPushButton, QRadioButton, QStyle, QStyledItemDelegate, QStyleOptionButton,
                                QStyleOptionFocusRect, QSizePolicy, QTableWidget, QToolButton, QVBoxLayout, QWidget)
 
 from .. import tokens
@@ -164,6 +163,31 @@ class _NavIcon(QWidget):
         p.end()
 
 
+class LogoMark(QWidget):
+    """The Shiva mark (three flat faces on a near-black tile), drawn from its polygons so no image file or SVG module is
+    needed. The same colours in both themes: the tile carries its own ground."""
+
+    def __init__(self, size: int = 26):
+        super().__init__()
+        self.setFixedSize(size, size)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        k = self.width() / 1024
+        p.scale(k, k)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#0A0A0A")); p.drawRoundedRect(QRectF(0, 0, 1024, 1024), 232, 232)
+        p.translate(0, 40)
+        for pts, col in (([(512, 140), (150, 800), (512, 604)], "#FFFFFF"), ([(512, 140), (874, 800), (512, 604)], "#8A8A8A"),
+                         ([(150, 800), (874, 800), (512, 604)], "#3A3A3A")):
+            p.setBrush(QColor(col)); p.drawPolygon([QPointF(x, y) for x, y in pts])
+        p.setBrush(Qt.NoBrush); p.setPen(QPen(QColor("#0A0A0A"), 22, Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin))
+        p.drawPolyline([QPointF(512, 140), QPointF(512, 604), QPointF(150, 800)]); p.drawLine(QPointF(512, 604), QPointF(874, 800))
+        p.end()
+
+
 class DimLayer(QWidget):
     """A translucent black layer over a window while a modal dialog is open (so the page behind recedes). It never takes
     focus or mouse input, follows the window size, and is not drawn in Windows High Contrast (the user's colours stay)."""
@@ -293,25 +317,71 @@ class DisclosureRow(QPushButton):
         p.end()
 
 
-class EmptyCard(QFrame):
-    """The empty-list drop surface: a file icon, a heading, one sentence, and the "Add files" / "Add folder" buttons side
-    by side. It is the drag target (`dropState` property, styled by the token sheet as QFrame#emptyDrop).
+def paint_hatch(painter: QPainter, rect: QRectF, theme: str, radius: float = 0.0) -> None:
+    """Diagonal lines (45 degrees) in the `hatch` colour over `rect`, clipped to its rounded corners. Idle / unavailable
+    areas only; nothing is drawn in Windows High Contrast. Step and width are logical px, so they scale with the display."""
+    if high_contrast_active():
+        return
+    step, width = tokens.HATCH["step"], tokens.HATCH["width"]
+    path = QPainterPath()
+    path.addRoundedRect(rect, radius, radius)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setClipPath(path)
+    painter.setPen(QPen(QColor(tokens.COLORS[theme]["hatch"]), width))
+    x0, y0, w, h = rect.x(), rect.y(), rect.width(), rect.height()
+    k = -h
+    while k < w:
+        painter.drawLine(QPointF(x0 + k, y0 + h), QPointF(x0 + k + h, y0))
+        k += step
+    painter.restore()
 
-    While the pointer is over it (and nothing is dragged, the system animation setting is on and High Contrast is off) a
-    faint radial glow follows the pointer. The glow is decoration only: it carries no information and no control depends on it.
-    """
+
+class HatchFrame(QFrame):
+    """A frame whose background is hatched (the style sheet gives it the border and the fill underneath)."""
+
+    def paintEvent(self, e) -> None:
+        super().paintEvent(e)
+        if self.property("dropState"):
+            return
+        p = QPainter(self)
+        paint_hatch(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), tokens.theme_from_palette(self.palette()), tokens.RADIUS["card"] - 1)
+        p.end()
+
+
+class StatusDelegate(QStyledItemDelegate):
+    """Status column: a 6 px hatched tape at the left edge of a row that is skipped or not supported. The status word and
+    icon stay on a plain fill; the tape only repeats the meaning."""
+    TAPE = 6
+    ROLE = Qt.UserRole + 7
+
+    def paint(self, painter, option, index) -> None:
+        super().paint(painter, option, index)
+        if index.data(self.ROLE):
+            r = QRectF(option.rect.left(), option.rect.top() + 1, self.TAPE, option.rect.height() - 2)
+            paint_hatch(painter, r, tokens.theme_from_palette(option.palette))
+
+
+class EmptyCard(HatchFrame):
+    """The empty-list drop surface: a hatched card with an opaque plate that holds a file icon, a heading, one sentence, and
+    the "Add files" / "Add folder" buttons side by side. The text never sits on the hatch lines. It is the drag target
+    (`dropState` property, styled by the token sheet as QFrame#emptyDrop)."""
 
     def __init__(self):
         super().__init__()
         self.setObjectName("emptyDrop")
         self.setAttribute(Qt.WA_StyledBackground, True)
-        self.setMouseTracking(True)
         self._head, self._sub = "", ""
-        self._glow: QPoint | None = None
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(tokens.SPACE[5], tokens.SPACE[5], tokens.SPACE[5], tokens.SPACE[5])
+        outerLay = QVBoxLayout(self)
+        outerLay.setContentsMargins(tokens.SPACE[5], tokens.SPACE[5], tokens.SPACE[5], tokens.SPACE[5])
+        outerLay.addStretch(1)
+        self.plate = QFrame(); self.plate.setObjectName("emptyPlate"); self.plate.setAttribute(Qt.WA_StyledBackground, True)
+        self.plate.setMinimumWidth(420)
+        outerLay.addWidget(self.plate, 0, Qt.AlignHCenter)
+        outerLay.addStretch(1)
+        lay = QVBoxLayout(self.plate)
+        lay.setContentsMargins(tokens.SPACE[5], tokens.SPACE[4], tokens.SPACE[5], tokens.SPACE[4])
         lay.setSpacing(tokens.SPACE[1])
-        lay.addStretch(1)
         self.iconLabel = QLabel(); self.iconLabel.setAlignment(Qt.AlignCenter)
         self.headLabel = QLabel(); self.headLabel.setObjectName("emptyHead"); self.headLabel.setAlignment(Qt.AlignCenter)
         self.headLabel.setWordWrap(True)
@@ -325,11 +395,8 @@ class EmptyCard(QFrame):
         row = QHBoxLayout(); row.setSpacing(tokens.SPACE[2])
         row.addStretch(1); row.addWidget(self.addBtn); row.addWidget(self.folderBtn); row.addStretch(1)
         lay.addSpacing(tokens.SPACE[3]); lay.addLayout(row)
-        lay.addStretch(1)
         for b in (self.addBtn, self.folderBtn):
             b.setMinimumHeight(tokens.TARGET["button_h"])
-        for w in (self.iconLabel, self.headLabel, self.subLabel, self.addBtn, self.folderBtn):
-            w.setMouseTracking(True); w.installEventFilter(self)
         self._paint_icon()
 
     # -- texts: the heading and the sentence (the accessible name is both)
@@ -360,55 +427,6 @@ class EmptyCard(QFrame):
             self._paint_icon()
         super().changeEvent(e)
 
-    # -- cursor glow
-    def glow_allowed(self) -> bool:
-        return (not self.property("dropState") and self.isEnabled() and not high_contrast_active()
-                and animations_enabled())
-
-    def glow_pos(self) -> QPoint | None:
-        return self._glow if self.glow_allowed() else None
-
-    def _track(self, pos: QPoint) -> None:
-        self._glow = pos if self.glow_allowed() else None
-        self.update()
-
-    def mouseMoveEvent(self, e) -> None:
-        self._track(e.position().toPoint())
-        super().mouseMoveEvent(e)
-
-    def eventFilter(self, obj, e) -> bool:
-        if e.type() == QEvent.MouseMove and isinstance(obj, QWidget):
-            self._track(obj.mapTo(self, e.position().toPoint()))
-        return False
-
-    def enterEvent(self, e) -> None:
-        self._track(self.mapFromGlobal(self.cursor().pos()))
-        super().enterEvent(e)
-
-    def leaveEvent(self, e) -> None:
-        # the pointer may only have moved onto a child; leave the glow while it is still inside this card
-        if not self.rect().contains(self.mapFromGlobal(self.cursor().pos())):
-            self._glow = None; self.update()
-        super().leaveEvent(e)
-
-    def paintEvent(self, e) -> None:
-        super().paintEvent(e)
-        pos = self.glow_pos()
-        if pos is None:
-            return
-        theme = tokens.theme_from_palette(self.palette())
-        (r, g, b), alpha, radius = tokens.SPOTLIGHT[theme]
-        grad = QRadialGradient(QPointF(pos), radius)
-        grad.setColorAt(0.0, QColor(r, g, b, round(255 * alpha)))
-        grad.setColorAt(1.0, QColor(r, g, b, 0))
-        path = QPainterPath()
-        path.addRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), tokens.RADIUS["card"], tokens.RADIUS["card"])
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.setClipPath(path)
-        p.fillRect(self.rect(), QBrush(grad))
-        p.end()
-
 
 class NavButton(QToolButton):
     """Checkable sidebar item: a drawn icon and the title; the scope line is the tooltip and part of the accessible
@@ -429,10 +447,18 @@ class NavButton(QToolButton):
         self.setAcceptDrops(True)
         lay = QHBoxLayout(self); lay.setContentsMargins(tokens.SPACE[3], 0, tokens.SPACE[3], 0); lay.setSpacing(tokens.SPACE[3])
         icon = self.icon_widget = _NavIcon(tab)
-        a = QLabel(dyn(title))
+        a = self.label = QLabel(dyn(title))
+        self._title, self._sub = dyn(title), dyn(sub)
         for w in (icon, a):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
         lay.addWidget(icon); lay.addWidget(a, 1)
+
+    def set_compact(self, on: bool) -> None:
+        """Icon only (narrow window): the name stays as the accessible name and shows as the tooltip."""
+        self.label.setVisible(not on)
+        self.setToolTip(f"{self._title}\n{self._sub}" if on else self._sub)
+        lay = self.layout(); m = tokens.SPACE[3] if not on else (tokens.SIDEBAR_ICON_W - 16) // 2 - tokens.SPACE[2] - 1
+        lay.setContentsMargins(m, 0, m, 0)
 
     def _roving(self, on: bool) -> None:
         """Only the selected item takes Tab (focus ring only for keyboard users); the arrow keys still move between the
@@ -607,13 +633,15 @@ class _TokenStyle(QProxyStyle):
 
     def polish(self, arg):
         super().polish(arg)
-        if isinstance(arg, QPushButton) and not getattr(arg, "_focus_visible_hooked", False):
+        if isinstance(arg, (QPushButton, QRadioButton)) and not getattr(arg, "_focus_visible_hooked", False):
             arg._focus_visible_hooked = True
             arg.installEventFilter(FOCUS_VISIBLE)      # only the buttons are watched, not every event of the application
         if isinstance(arg, QCheckBox) and not hasattr(arg, "_check_anim"):
             arg._check_anim = _CheckAnim(arg)
 
     def drawPrimitive(self, element, option, painter, widget=None):
+        if element == QStyle.PE_FrameFocusRect and widget is not None and widget.property("segment"):
+            return      # a segment draws its own focus border (style sheet, kbFocus)
         if element == QStyle.PE_FrameFocusRect and not isinstance(widget, (QPushButton, QToolButton)):
             # check boxes, radios, table cells: the buttons' ring (accent, focus width); shown for keyboard focus only
             if option.state & QStyle.State_KeyboardFocusChange:
@@ -624,6 +652,8 @@ class _TokenStyle(QProxyStyle):
                 painter.drawRoundedRect(QRectF(option.rect).adjusted(1, 1, -1, -1), 3, 3)
                 painter.restore()
             return
+        if element == QStyle.PE_IndicatorRadioButton and widget is not None and widget.property("segment"):
+            return      # a segment has no indicator
         if element not in (QStyle.PE_IndicatorCheckBox, QStyle.PE_IndicatorRadioButton):
             return super().drawPrimitive(element, option, painter, widget)
         c = self._c
@@ -636,12 +666,12 @@ class _TokenStyle(QProxyStyle):
         r = QRectF(option.rect).adjusted(1.5, 1.5, -1.5, -1.5)
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
-        border = QColor(c["accent"] if on and enabled else c["border"] if enabled else c["line"])
+        border = QColor(c["primary"] if on and enabled else c["border"] if enabled else c["line"])
         painter.setPen(QPen(border, 1.5))
-        painter.setBrush(QColor(c["accent"] if on and enabled else c["surface"] if enabled else c["surface-strong"]))
+        painter.setBrush(QColor(c["primary"] if on and enabled else c["sunken"] if enabled else c["surface-strong"]))
         painter.drawEllipse(r)
         if on:
-            painter.setPen(Qt.NoPen); painter.setBrush(QColor(c["on-accent"] if enabled else c["disabled-text"]))
+            painter.setPen(Qt.NoPen); painter.setBrush(QColor(c["on-primary"] if enabled else c["disabled-text"]))
             painter.drawEllipse(r.center(), r.width() / 6, r.width() / 6)
         painter.restore()
 
@@ -654,7 +684,7 @@ class _TokenStyle(QProxyStyle):
         t = anim.progress if anim else (1.0 if on else 0.0)
         base = QColor(c["border"] if enabled else c["disabled-text"])
         if enabled:
-            top = QColor(c["accent"])
+            top = QColor(c["primary"])
             base = QColor(round(base.red() + (top.red() - base.red()) * t), round(base.green() + (top.green() - base.green()) * t),
                           round(base.blue() + (top.blue() - base.blue()) * t))
             base.setAlphaF(0.7 + 0.3 * t if t < 1 or not on else 1.0)
@@ -756,7 +786,7 @@ class _FocusVisible(QObject):
             self.keyboard = True
         elif t in (QEvent.MouseButtonPress, QEvent.MouseButtonDblClick):
             self.keyboard = False
-        if isinstance(obj, QPushButton) and t in (QEvent.FocusIn, QEvent.FocusOut):
+        if isinstance(obj, (QPushButton, QRadioButton)) and t in (QEvent.FocusIn, QEvent.FocusOut):
             r = ev.reason()
             kb = t == QEvent.FocusIn and (r in (Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.ShortcutFocusReason)
                                           or (self.keyboard and r in (Qt.ActiveWindowFocusReason, Qt.PopupFocusReason,
@@ -785,7 +815,7 @@ def apply_theme(app: QApplication) -> str:
         pal.setColor(QPalette.Disabled, role, off)
     app.setPalette(pal)
     app.setStyleSheet(tokens.stylesheet(theme))
-    font = app.font(); font.setFamilies(["Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI"]); app.setFont(font)
+    font = app.font(); font.setFamilies([f.strip().strip('"') for f in tokens.FONT_FAMILY.split(",") if "sans-serif" not in f]); app.setFont(font)
     return theme
 
 
@@ -868,3 +898,38 @@ def status_item(item, status: str, theme: str) -> None:
     kind = m.STATUS_KIND.get(status)
     if kind:
         item.setIcon(status_icon(kind, 16, theme))
+    item.setData(StatusDelegate.ROLE, status in ("Not supported", "Skipped"))
+
+
+class PercentBar(QWidget):
+    """A thin progress bar with a small pill at the filled edge that shows the percent. `bar` is the QProgressBar,
+    `pct` the pill. The pill is hidden in busy mode (range 0..0) because there is no percent to show."""
+    PILL_H = 20
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QProgressBar
+        self.bar = QProgressBar(self); self.bar.setTextVisible(False)
+        self.pct = QLabel("", self); self.pct.setObjectName("progressPct")
+        self.pct.setAlignment(Qt.AlignmentFlag.AlignCenter); self.pct.setVisible(False)
+        self.setFixedHeight(self.PILL_H + 2)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def set_progress(self, done: int, total: int) -> None:
+        self.bar.setValue(done)
+        self.pct.setText(f"{done * 100 // total}%" if total else "")
+        self.pct.setVisible(total > 0)
+        self._place()
+
+    def resizeEvent(self, e) -> None:
+        super().resizeEvent(e); self._place()
+
+    def _place(self) -> None:
+        w, h = self.width(), self.height()
+        bh = self.bar.maximumHeight() if self.bar.maximumHeight() < 100 else tokens.BAR_W
+        self.bar.setGeometry(0, (h - bh) // 2, w, bh)
+        self.pct.setFixedSize(max(self.pct.sizeHint().width(), 40), self.PILL_H)
+        rng = self.bar.maximum() - self.bar.minimum()
+        frac = (self.bar.value() - self.bar.minimum()) / rng if rng else 0.0
+        x = int(w * frac) - self.pct.width() // 2
+        self.pct.move(min(max(0, x), w - self.pct.width()), (h - self.PILL_H) // 2)

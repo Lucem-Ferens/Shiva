@@ -9,7 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPalette
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QFileDialog, QGroupBox, QHBoxLayout, QHeaderView,
-                               QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QMessageBox, QProgressBar, QPushButton,
+                               QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QMessageBox, QPushButton,
                                QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem,
                                QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
@@ -20,7 +20,7 @@ from ..i18n import dyn, tr, trf
 from .keypanel import KeyPanel
 from .clipboard import SecretFieldGuard, guard
 from .passgen import PasswordGeneratorDialog
-from .widgets import QLabel, safe_tip, DisclosureRow, EmptyCard, OptionCard, Reveal, WrapCheckBox, _Table, _announce, high_contrast_active, link_button, status_icon, status_item
+from .widgets import PercentBar, QLabel, StatusDelegate, safe_tip, DisclosureRow, EmptyCard, OptionCard, Reveal, WrapCheckBox, _Table, _announce, high_contrast_active, link_button, status_icon, status_item
 
 _EMPTY = {
     "clean": ("Add files to clean", "Drop files here.\n"
@@ -142,7 +142,7 @@ class TabPage(QWidget):
         # body: toolbar and file table keep their height; only the options below them scroll
         # The options scroll bar always has its own gutter on the right (empty while nothing scrolls), and the toolbar and the file
         # table keep the same gutter, so every right edge on the page lines up and nothing jumps when the bar appears.
-        self.body = QWidget(); body_lay = QVBoxLayout(self.body); body_lay.setContentsMargins(0, 0, 0, 0)
+        self.body = QWidget(); body_lay = self._body_lay = QVBoxLayout(self.body); body_lay.setContentsMargins(0, 0, 0, 0)
         self.listPane = QWidget(); bl = QVBoxLayout(self.listPane); bl.setContentsMargins(0, 0, tokens.SCROLLBAR_W, 0)
         body_lay.addWidget(self.listPane, 100)
         tools = QHBoxLayout()
@@ -161,8 +161,10 @@ class TabPage(QWidget):
         self.cryptMode = "encrypt"
         self.modeBox = QWidget(); mbl = QHBoxLayout(self.modeBox); mbl.setContentsMargins(0, 0, 0, 0)
         self.modeEncBtn = QRadioButton(tr("Encrypt")); self.modeDecBtn = QRadioButton(tr("Decrypt"))
+        mbl.setSpacing(tokens.SPACE[1])
         for b, nm in ((self.modeEncBtn, "Encrypt files"), (self.modeDecBtn, "Decrypt .age files")):
-            b.setCheckable(True); b.setAutoExclusive(True); b.setMinimumHeight(tokens.TARGET["radio_h"]); b.setAccessibleName(tr(nm))
+            b.setCheckable(True); b.setAutoExclusive(True); b.setAccessibleName(tr(nm))
+            b.setProperty("segment", True); b.setMinimumHeight(tokens.TARGET["button_h"])
             mbl.addWidget(b)
         mbl.addStretch(1)
         self.modeEncBtn.setChecked(True)
@@ -195,7 +197,7 @@ class TabPage(QWidget):
         self.fileTable = _Table(0, 5)
         self.fileTable.setHorizontalHeaderLabels([tr(x) for x in ("Status", "Name", "Type", "Size", "Note")])
         self.fileTable.setAccessibleName(tr("Files in this list: status, name, type, size, note"))
-        self._style_table(self.fileTable)
+        self._style_table(self.fileTable); self.fileTable.setItemDelegateForColumn(0, StatusDelegate(self.fileTable))
         results = QWidget(); rl = QVBoxLayout(results); rl.setContentsMargins(0, 0, 0, 0)
         self.resultTable = _Table(0, 4)
         self.resultTable.setHorizontalHeaderLabels([tr(x) for x in ("Status", "Name", "Result", "Size")])
@@ -207,7 +209,7 @@ class TabPage(QWidget):
         for c, mode in ((0, QHeaderView.Fixed), (1, QHeaderView.Interactive), (2, QHeaderView.Stretch), (3, QHeaderView.Fixed)):
             rh.setSectionResizeMode(c, mode)
         self.resultTable.setColumnWidth(0, 164); self.resultTable.setColumnWidth(1, 200); self.resultTable.setColumnWidth(3, 80)
-        self.resultTable.setItemDelegateForColumn(1, _NameDelegate(self.resultTable))
+        self.resultTable.setItemDelegateForColumn(1, _NameDelegate(self.resultTable)); self.resultTable.setItemDelegateForColumn(0, StatusDelegate(self.resultTable))
         self._fitting = False
         rh.sectionResized.connect(self._fit_result_rows)
         self.detailPane = QPlainTextEdit(); self.detailPane.setReadOnly(True); self.detailPane.setMaximumHeight(110)
@@ -405,14 +407,15 @@ class TabPage(QWidget):
         # results show (what an option does comes from ui_model.option_view, never from this container's visibility)
         self.optionsScroll = _FitScroll(opts_pane)
         self.body.layout().addWidget(self.optionsScroll, 0)
+        self._body_lay.addStretch(0)          # takes the spare height while a short list is capped (see _cap_view)
         outer.addWidget(self.body, 1)
 
         # --- reason line, progress, buttons
         self.reasonLabel = QLabel(""); self.reasonLabel.setWordWrap(True)
         self.reasonLabel.setAccessibleName(tr("Why the button is disabled"))
-        self.progressLabel = QLabel(""); self.progressBar = QProgressBar()
-        self.progressBar.setTextVisible(False)        # the 4 px bar has no room for a percent; progressLabel carries N/M
-        self.progressLabel.setVisible(False); self.progressBar.setVisible(False)
+        self.progressLabel = QLabel(""); self.progressWrap = PercentBar(); self.progressBar = self.progressWrap.bar
+        # the percent sits in a pill at the filled edge (PercentBar); progressLabel carries N/M
+        self.progressLabel.setVisible(False); self.progressWrap.setVisible(False)
         self.primaryBtn = QPushButton(""); self.primaryBtn.setMinimumHeight(32); self.primaryBtn.setMinimumWidth(160)
         self.primaryBtn.setProperty("primary", True)
         self.primaryBtn.setToolTip(tr("Shortcut: Ctrl+Enter"))
@@ -421,7 +424,7 @@ class TabPage(QWidget):
         self.cancelBtn.setAccessibleName(tr("Cancel the run"))
         # read-only list of the steps of one item (two or more steps only); not a tab stop
         outer.addWidget(self.runStages)
-        outer.addWidget(self.progressLabel); outer.addWidget(self.progressBar)
+        outer.addWidget(self.progressLabel); outer.addWidget(self.progressWrap)
         self.statusSlot = QVBoxLayout(); self.statusSlot.setContentsMargins(0, 0, 0, 0)    # the window's status line sits here while this page shows
         outer.addLayout(self.statusSlot)
         brow = QHBoxLayout(); brow.setContentsMargins(0, 0, tokens.SCROLLBAR_W, 0); brow.addWidget(self.reasonLabel, 1)     # same right edge as the table
@@ -566,7 +569,8 @@ class TabPage(QWidget):
         self.pwGeneratedLabel.setVisible(on and self.confirmBox.isVisibleTo(self.pwBlock))
         off = self._paste_off()
         self.pwConfirmEdit.setPlaceholderText(tr("Type the password. Pasting is off.") if off else "")
-        self.pwConfirmEdit.setAccessibleDescription(tr("Type the password. Pasting is off.") if off else "")
+        # a mismatch message (set by update_controls) wins over the paste note
+        self.pwConfirmEdit.setAccessibleDescription(getattr(self, "_match_desc", "") or (tr("Type the password. Pasting is off.") if off else ""))
 
     def _generated_active(self) -> bool:
         """True while the password field still holds exactly the generated text."""
@@ -864,10 +868,13 @@ class TabPage(QWidget):
 
     def _cap_view(self) -> None:
         """A short list is only as tall as its rows; the rest of the height goes to the options."""
-        if self.mode == "list" and self.rows:
+        capped = self.mode == "list" and bool(self.rows)
+        if capped:
             self.view.setMaximumHeight(max(self._VIEW_MIN_H, self.fileTable.contentHeight()))
         else:
             self.view.setMaximumHeight(16777215)
+        # capped: the options follow the table directly and the spare height goes to the bottom spacer
+        self._body_lay.setStretch(0, 0 if capped else 100); self._body_lay.setStretch(2, 1 if capped else 0)
 
     def _type_text(self, f: m.Facts) -> str:
         if not f.probed:
@@ -971,6 +978,12 @@ class TabPage(QWidget):
         self.strengthLabel.setText(dyn(ps.strength_text)); self.strengthLabel.setVisible(bool(ps.strength_text))
         self.pwWarnLabel.setText(dyn(ps.warning)); self.pwWarnLabel.setVisible(bool(ps.warning))
         self.matchLabel.setText(dyn(ps.match_text)); self.matchLabel.setVisible(bool(ps.match_text))
+        bad = ps.match_text.startswith("✗")      # a mismatch: red edge on the repeat field, the message is its description
+        if bool(self.pwConfirmEdit.property("invalid")) != bad:
+            self.pwConfirmEdit.setProperty("invalid", bad)
+            self.pwConfirmEdit.style().unpolish(self.pwConfirmEdit); self.pwConfirmEdit.style().polish(self.pwConfirmEdit)
+        self._match_desc = dyn(ps.match_text).lstrip("✗ ") if bad else ""
+        self.pwConfirmEdit.setAccessibleDescription(self._match_desc)
         self.pwGenerateBtn.setVisible(ps.show_confirm)
         self.pwGenerateBtn.setEnabled(not self.win.busy)
         self.pwGenerateBtn.setAccessibleDescription(tr("Wait for the run to finish.") if self.win.busy else
@@ -1021,8 +1034,9 @@ class TabPage(QWidget):
         self.credHeading = QLabel(tr("Encrypt with"))      # one row with the radios: the required input stays compact
         row.addWidget(self.credHeading)
         self.credPasswordRadio = QRadioButton(tr("Password")); self.credKeysRadio = QRadioButton(tr("Recipient keys"))
+        row.setSpacing(tokens.SPACE[1])
         for b in (self.credPasswordRadio, self.credKeysRadio):
-            b.setAutoExclusive(True); b.setMinimumHeight(tokens.TARGET["radio_h"]); row.addWidget(b)
+            b.setAutoExclusive(True); b.setProperty("segment", True); b.setMinimumHeight(tokens.TARGET["button_h"]); row.addWidget(b)
         row.addStretch(1)
         self.credPasswordRadio.setChecked(True)
         self.credHelper = QLabel(""); self.credHelper.setWordWrap(True)
@@ -1123,7 +1137,7 @@ class TabPage(QWidget):
         self.reasonLabel.setVisible(False)
         # one item: a busy bar (no byte progress is reported); several: N of M. Elapsed seconds show after 1 s.
         self.progressBar.setRange(0, len(run_rows) if len(run_rows) > 1 else 0); self.progressBar.setValue(0)
-        self.progressBar.setVisible(True); self.progressLabel.setVisible(True)
+        self.progressWrap.setVisible(True); self.progressLabel.setVisible(True)
         self.cancelBtn.setToolTip(tr("Stops after the current item. Finished items are kept."))
         self.restore_focus()      # the primary button that had focus is hidden now
         self._run_opts, self._run_steps = self.build_options(), self.steps()
@@ -1134,7 +1148,7 @@ class TabPage(QWidget):
         self.mark_progress(0, len(run_rows))
 
     def mark_progress(self, done: int, total: int) -> None:
-        self.progressBar.setValue(done)
+        self.progressWrap.set_progress(done, total if self.progressBar.maximum() else 0)
         for i, r in enumerate(self._run_rows):
             word = tr("Processed") if i < done else tr("Working...") if i == done else tr("Waiting")
             for j, row in enumerate(self.rows):
@@ -1212,7 +1226,7 @@ class TabPage(QWidget):
         self._set_mode("results"); self._cap_view()
         self._show_view(2)
         self._stop_ticker()
-        self.progressBar.setVisible(False); self.progressLabel.setVisible(False)
+        self.progressWrap.setVisible(False); self.progressLabel.setVisible(False)
         self.cancelBtn.setVisible(False); self.primaryBtn.setVisible(True)
         self.primaryBtn.setText(tr("Back to list")); self.primaryBtn.setEnabled(True)
         self.reasonLabel.setVisible(False)
@@ -1277,5 +1291,5 @@ class TabPage(QWidget):
 
     def finish_run_ui(self) -> None:
         self._stop_ticker()
-        self.progressBar.setVisible(False); self.progressLabel.setVisible(False)
+        self.progressWrap.setVisible(False); self.progressLabel.setVisible(False)
         self.cancelBtn.setVisible(False); self.primaryBtn.setVisible(True)

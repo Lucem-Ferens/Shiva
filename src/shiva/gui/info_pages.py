@@ -48,7 +48,8 @@ class SettingsPage(QWidget):
         _header(self, "settings", outer)
 
         self.languageGroup = QGroupBox(tr("Language")); self.languageGroup.setAccessibleName(tr("Language"))
-        gl = QVBoxLayout(self.languageGroup); gl.setContentsMargins(0, 0, 0, tokens.SPACE[3])
+        self.languageGroup.setObjectName("settingsCard")
+        gl = QVBoxLayout(self.languageGroup); gl.setContentsMargins(0, 0, 0, 0)
         gl.setSpacing(tokens.SPACE[2])
         self.languageRadios: dict[str, QRadioButton] = {}
         saved = settings.load().get("language", "system")
@@ -69,7 +70,8 @@ class SettingsPage(QWidget):
         outer.addWidget(self.languageGroup)
 
         self.generatorGroup = QGroupBox(tr("Password generator")); self.generatorGroup.setAccessibleName(tr("Password generator"))
-        gg = QVBoxLayout(self.generatorGroup); gg.setContentsMargins(0, 0, 0, tokens.SPACE[3]); gg.setSpacing(tokens.SPACE[2])
+        self.generatorGroup.setObjectName("settingsCard")
+        gg = QVBoxLayout(self.generatorGroup); gg.setContentsMargins(0, 0, 0, 0); gg.setSpacing(tokens.SPACE[2])
         self.pasteBlockCheck = WrapCheckBox(tr("Type a generated password again instead of pasting it"))
         self.pasteBlockCheck.setObjectName("pasteBlockCheck")
         self.pasteBlockCheck.setChecked(settings.current().get("generated_paste") == "block")
@@ -79,6 +81,7 @@ class SettingsPage(QWidget):
         outer.addWidget(self.generatorGroup)
 
         self.choicesGroup = QGroupBox(tr("Saved choices")); self.choicesGroup.setAccessibleName(tr("Saved choices"))
+        self.choicesGroup.setObjectName("settingsCard")
         cl = QHBoxLayout(self.choicesGroup); cl.setContentsMargins(0, 0, 0, 0)
         self.resetBtn = QPushButton(tr("Reset saved choices"))
         self.resetBtn.clicked.connect(win.reset_saved_choices)

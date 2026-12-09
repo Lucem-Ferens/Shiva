@@ -75,13 +75,15 @@ def test_the_two_create_key_password_fields_line_up(w):
     d.close()
 
 
-def test_settings_content_starts_at_the_page_edge(w):
+def test_settings_cards_start_at_the_page_edge_and_their_content_is_padded(w):
     w.nav["settings"].setChecked(True); QApplication.processEvents()
 
     page = next(c for c in w.findChildren(QWidget) if c.objectName() == "page_settings")
     title = page.pageTitle.mapTo(page, QPoint(0, 0)).x()
     radio = next(iter(page.languageRadios.values())).mapTo(page, QPoint(0, 0)).x()
-    assert radio == title
+    card = page.languageGroup.mapTo(page, QPoint(0, 0)).x()
+    assert card == title                                   # the card edge lines up with the title
+    assert radio == title + 1 + tokens.SPACE[3]             # 1 px border and the card padding
 
 
 def test_a_wrapped_check_box_grows_and_keeps_its_box_on_the_first_line(w):

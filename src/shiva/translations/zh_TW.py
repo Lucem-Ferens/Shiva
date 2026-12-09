@@ -48,7 +48,7 @@ _many({
     "Clean metadata": "清理中繼資料", "Images, PDF, Office, audio, ZIP": "圖片、PDF、Office、音訊、ZIP",
     "Encrypt": "加密", "Files and folders": "檔案與資料夾",
     "Shred": "銷毀", "Overwrite and delete": "覆寫並刪除",
-    "Settings": "設定", "Language and saved choices": "語言與已儲存的選擇", "About": "關於", "Version and licence": "版本與授權",
+    "Settings": "設定", "Tools": "功能", "Language and saved choices": "語言與已儲存的選擇", "About": "關於", "Version and licence": "版本與授權",
     "Apply": "套用", "Choose another language.": "選擇其他語言。", "Saved choices": "已儲存的選擇",
     "File lists are kept.": "檔案清單會保留。", "Results, options, passwords and keys are reset.": "結果、選項、密碼與金鑰都會重設。",
     "Version %1": "版本 %1", "(early version)": "（早期版本）", "Show third-party notices": "顯示第三方聲明",

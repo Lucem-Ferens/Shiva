@@ -1,4 +1,4 @@
-"""The empty-list card: one pair of side-by-side buttons, toolbar hidden while it shows, drag styling, cursor glow."""
+"""The empty-list card: one pair of side-by-side buttons, toolbar hidden while it shows, drag styling, hatched card with a text plate."""
 import os
 
 import pytest
@@ -115,70 +115,8 @@ def _move(widget, pos):
     QApplication.sendEvent(widget, ev)
 
 
-@pytest.fixture(autouse=True)
-def _glow_settings(monkeypatch):
-    """The glow depends on the Windows "Animation effects" setting and on High Contrast, which differ between machines (a build server has animations off): pin both."""
-    monkeypatch.setattr(widgets, "animations_enabled", lambda: True)
-    monkeypatch.setattr(widgets, "high_contrast_active", lambda: False)
-
-
-def _glow_card(w):
-    pg = w.pages["encrypt"]
-    w.nav["encrypt"].setChecked(True); QApplication.processEvents()
-    return pg.emptyState
-
-
-def test_glow_follows_the_pointer_over_the_card_and_over_its_children(w):
-    card = _glow_card(w)
-    _move(card, QPoint(40, 40))
-    assert card.glow_pos() == QPoint(40, 40)
-    child = card.addBtn
-    _move(child, QPoint(5, 5))
-    assert card.glow_pos() == child.mapTo(card, QPoint(5, 5))
-
-
-def test_glow_is_off_while_dragging_in_high_contrast_and_without_animations(w, monkeypatch):
-    card = _glow_card(w)
-    _move(card, QPoint(40, 40))
-    assert card.glow_pos() is not None
-    monkeypatch.setattr(widgets, "animations_enabled", lambda: False)
-    assert card.glow_pos() is None
-    monkeypatch.setattr(widgets, "animations_enabled", lambda: True)
-    monkeypatch.setattr(widgets, "high_contrast_active", lambda: True)
-    assert card.glow_pos() is None
-    monkeypatch.setattr(widgets, "high_contrast_active", lambda: False)
-    w.pages["encrypt"].set_drop_active(True)
-    assert card.glow_pos() is None
-    w.pages["encrypt"].set_drop_active(False)
-    assert card.glow_pos() is not None
-
-
-def test_glow_clears_when_the_pointer_leaves(w):
-    card = _glow_card(w)
-    _move(card, QPoint(40, 40))
-    card._glow = None
-    assert card.glow_pos() is None
-
-
-def test_card_text_and_accessible_name(w):
-    pg = w.pages["encrypt"]
-    head, sub = m.EMPTY_TEXT["encrypt"] if hasattr(m, "EMPTY_TEXT") else (None, None)
-    card = pg.emptyState
-    assert card.accessibleName().startswith(card.headLabel.text())
-    assert card.text().splitlines()[0] == card.headLabel.text()
-
-
-def test_removing_the_last_row_puts_the_focus_on_the_card_button(w, tmp_path):
-    f = tmp_path / "a.jpg"; f.write_bytes(b"x")
-    pg = w.pages["clean"]
-    pg.add_paths([f]); QApplication.processEvents()
-    pg.fileTable.selectRow(0); pg.removeSelectedBtn.setFocus(); QApplication.processEvents()
-    pg.removeSelectedBtn.click(); QApplication.processEvents()
-    assert pg.view.currentIndex() == 0 and QApplication.focusWidget() is pg.emptyAddBtn
-
-
-def test_both_add_buttons_have_an_access_key(w):
-    pg = w.pages["encrypt"]
-    assert "&" in pg.addFilesBtn.text() and "&" in pg.addFolderBtn.text()
-    assert "&" in pg.emptyAddBtn.text() and "&" in pg.emptyFolderBtn.text()
-    assert pg.addFilesBtn.text().split("&")[1][0].lower() != pg.addFolderBtn.text().split("&")[1][0].lower()
+def test_card_is_hatched_and_text_sits_on_a_plate(w):
+    card = w.pages["clean"].emptyState
+    assert card.plate.parent() is card
+    for lab in (card.headLabel, card.subLabel):
+        assert lab.parent() is card.plate

@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from shiva import agecli, jobs, steps, tokens  # noqa: E402
 from shiva import ui_model as m  # noqa: E402
-from shiva.gui import ConfirmDialog, MainWindow, PdfDialog  # noqa: E402
+from shiva.gui import ConfirmDialog, MainWindow, PdfDialog, widgets  # noqa: E402
 
 needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
 QApplication.instance() or QApplication([])
@@ -802,3 +802,25 @@ def test_toolbar_table_options_and_buttons_share_the_right_edge(w):
     def right(x):
         return x.mapTo(w, QPoint(x.width(), 0)).x()
     assert right(p.view) == right(p.optionsScroll.viewport()) == right(p.primaryBtn)
+
+
+def test_unsupported_row_gets_the_hatch_tape_flag(w, tmp_path):
+    a = tmp_path / "a.txt"; a.write_bytes(b"x")
+    b = tmp_path / "b.age"; b.write_bytes(b"x")
+    w.add_paths([a, b], "encrypt"); w.wait_for_probes(); QApplication.processEvents()
+    t = w.pages["encrypt"].fileTable
+    assert t.item(0, 0).data(widgets.StatusDelegate.ROLE) is False       # a.txt is ready
+    assert t.item(1, 0).data(widgets.StatusDelegate.ROLE) is True        # b.age is not supported when encrypting
+
+
+def test_password_mismatch_marks_the_repeat_field_invalid(w, tmp_path):
+    f = tmp_path / "a.txt"; f.write_bytes(b"x")
+    w.add_paths([f], "encrypt"); w.wait_for_probes()
+    pg = w.pages["encrypt"]
+    pg.pwEdit.setText("abcdefgh1234"); pg.pwConfirmEdit.setText("abcdefgh12")
+    QApplication.processEvents()
+    assert pg.pwConfirmEdit.property("invalid") is True
+    assert pg.pwConfirmEdit.accessibleDescription() == pg.matchLabel.text().lstrip("✗ ")
+    pg.pwConfirmEdit.setText("abcdefgh1234")
+    QApplication.processEvents()
+    assert not pg.pwConfirmEdit.property("invalid") and pg.pwConfirmEdit.accessibleDescription() == ""

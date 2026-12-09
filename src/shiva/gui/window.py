@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QHBoxLayout, QMainWindow,
+from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QMainWindow,
                                QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import output, settings, shred, steps, storage, tokens
@@ -23,7 +23,7 @@ from ..i18n import dyn, tr
 from .dialogs import AboutShreddingDialog, ConfirmDialog, PdfDialog
 from .info_pages import AboutPage, SettingsPage
 from .page import _Row, TabPage
-from .widgets import QLabel, DimLayer, NavButton, _announce, _urls, apply_theme
+from .widgets import QLabel, DimLayer, LogoMark, NavButton, _announce, _urls, apply_theme
 
 _OFFICE_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp")   # formats with an Office category dialog
 
@@ -82,7 +82,12 @@ class MainWindow(QMainWindow):
         self.tabBar = QWidget(); self.tabBar.setObjectName("side"); self.tabBar.setFixedWidth(tokens.SIDEBAR_W)
         nl = QVBoxLayout(self.tabBar); nl.setContentsMargins(tokens.SPACE[2], tokens.SPACE[4], tokens.SPACE[2], tokens.SPACE[2])
         nl.setSpacing(tokens.SPACE[1])
-        brand = QLabel("Shiva"); brand.setObjectName("brand"); nl.addWidget(brand)
+        brandRow = QHBoxLayout(); brandRow.setContentsMargins(tokens.SPACE[2], 0, tokens.SPACE[2], 0); brandRow.setSpacing(tokens.SPACE[2])
+        self.logo = LogoMark(26)
+        self.brand = brand = QLabel("Shiva"); brand.setObjectName("brand")
+        brandRow.addWidget(self.logo); brandRow.addWidget(brand, 1); nl.addLayout(brandRow)
+        self.sideRuleTop = self._rule(); nl.addWidget(self.sideRuleTop)
+        self.navCaption = QLabel(tr("Tools")); self.navCaption.setObjectName("navCaption"); nl.addWidget(self.navCaption)
         self.nav: dict[str, NavButton] = {}
         for t in m.TABS:
             b = NavButton(t); self.nav[t] = b
@@ -90,6 +95,7 @@ class MainWindow(QMainWindow):
             b.toggled.connect(lambda on, tab=t: on and self._select(tab))
             b.dropped.connect(lambda paths, tab=t: self.nav_drop(tab, paths))
         nl.addStretch(1)
+        self.sideRuleBottom = self._rule(); nl.addWidget(self.sideRuleBottom)
         for t in m.INFO_KEYS:       # Settings and About: same exclusive group, so the sidebar stays one tab stop
             b = NavButton(t); self.nav[t] = b
             nl.addWidget(b)
@@ -107,6 +113,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
         # one status line for the window; it moves into the page that is showing, next to that page's action button
         self.statusLine = QLabel(tr("Ready")); self.statusLine.setAccessibleName(tr("Status")); self.statusLine.setWordWrap(True)
+        self.statusLine.setContentsMargins(tokens.SPACE[3], 0, 0, 0)
         self._status_slot = None
         self._move_status(m.TABS[0])
         QWidget.setTabOrder(self.nav["clean"], self.nav["encrypt"])
@@ -122,6 +129,26 @@ class MainWindow(QMainWindow):
         for k in ("Ctrl+Return", "Ctrl+Enter"):
             QShortcut(QKeySequence(k), self, activated=self._press_primary)
         self.nav["clean"].setChecked(True)
+
+    @staticmethod
+    def _rule() -> QFrame:
+        f = QFrame(); f.setObjectName("sideRule"); f.setFrameShape(QFrame.NoFrame); f.setFixedHeight(1)
+        return f
+
+    def resizeEvent(self, e) -> None:
+        super().resizeEvent(e)
+        self._compact_sidebar(self.width() < tokens.SIDEBAR_COLLAPSE_W)
+
+    def _compact_sidebar(self, on: bool) -> None:
+        """Narrow window: the sidebar shows icons only (names stay as accessible names and tooltips)."""
+        if getattr(self, "_side_compact", None) == on:
+            return
+        self._side_compact = on
+        self.tabBar.setFixedWidth(tokens.SIDEBAR_ICON_W if on else tokens.SIDEBAR_W)
+        for w in (self.brand, self.navCaption):
+            w.setVisible(not on)
+        for b in self.nav.values():
+            b.set_compact(on)
 
     # ---- language, saved choices
     def switch_language(self, code: str) -> None:
