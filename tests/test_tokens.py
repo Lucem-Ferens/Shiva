@@ -87,9 +87,9 @@ def test_layout_roles_have_readable_text_and_visible_controls():
 def test_focus_ring_differs_from_the_fill_of_filled_buttons():
     for theme, c in t.COLORS.items():
         qss = t.stylesheet(theme)
-        assert 'QPushButton[primary="true"][kbFocus="true"]:focus { border: 2px solid ' + c["on-accent"] in qss
+        assert 'QPushButton[primary="true"][kbFocus="true"]:focus { border: 2px solid ' + c["on-primary"] in qss
         assert 'QPushButton[danger="true"][kbFocus="true"]:focus { border: 2px solid ' + c["on-error"] in qss
-        assert t.contrast(c["on-accent"], c["accent"]) >= 3.0 and t.contrast(c["on-error"], c["error"]) >= 3.0, theme
+        assert t.contrast(c["on-primary"], c["primary"]) >= 3.0 and t.contrast(c["on-error"], c["error"]) >= 3.0, theme
 
 
 def _blend(fg: str, bg: str, alpha: float) -> str:
@@ -133,15 +133,24 @@ def test_scrim_is_a_dark_layer_with_a_sane_opacity():
 
 
 def test_navigation_bar_width_and_radii():
-    assert t.NAV_BAR == 3
+    assert t.BAR_W == 4
+    for theme, c in t.COLORS.items():
+        qss = t.stylesheet(theme)
+        assert "max-height: 4px" in qss and f"QProgressBar::chunk {{ background: {c['progress']}" in qss
+        assert "border-left: 4px solid" in qss                       # result banner edge has the same thickness
+        assert t.contrast(c["progress"], c["bg"]) >= 3.0 and t.contrast(c["progress"], c["surface"]) >= 3.0, theme
+        for fill in ("primary", "primary-hover", "primary-press"):
+            assert t.contrast(c["on-primary"], c[fill]) >= 4.5, (theme, fill)
+        for role in ("text", "text-secondary", "error"):
+            assert t.contrast(c[role], c["sunken"]) >= 4.5, (theme, role)
     assert t.RADIUS == {"control": 4, "card": 8}
 
 
 def test_stylesheet_has_hover_and_pressed_steps():
     for theme, c in t.COLORS.items():
         qss = t.stylesheet(theme)
-        assert 'QPushButton[primary="true"]:hover { background: ' + c["accent-hover"] in qss
-        assert 'QPushButton[primary="true"]:pressed { background: ' + c["accent-press"] in qss
+        assert 'QPushButton[primary="true"]:hover { background: ' + c["primary-hover"] in qss
+        assert 'QPushButton[primary="true"]:pressed { background: ' + c["primary-press"] in qss
         assert 'QPushButton[danger="true"]:hover' in qss and c["error-hover"] in qss
         assert "QPushButton:hover { background: " + c["surface-hover"] in qss
 

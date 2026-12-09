@@ -411,6 +411,7 @@ class TabPage(QWidget):
         self.reasonLabel = QLabel(""); self.reasonLabel.setWordWrap(True)
         self.reasonLabel.setAccessibleName(tr("Why the button is disabled"))
         self.progressLabel = QLabel(""); self.progressBar = QProgressBar()
+        self.progressBar.setTextVisible(False)        # the 4 px bar has no room for a percent; progressLabel carries N/M
         self.progressLabel.setVisible(False); self.progressBar.setVisible(False)
         self.primaryBtn = QPushButton(""); self.primaryBtn.setMinimumHeight(32); self.primaryBtn.setMinimumWidth(160)
         self.primaryBtn.setProperty("primary", True)

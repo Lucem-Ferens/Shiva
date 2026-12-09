@@ -13,7 +13,8 @@ TARGET = {"button_h": 32, "check_h": 24, "radio_h": 28, "menu_btn": 32, "nav_h":
 SCROLLBAR_W = 12          # width of the thin scroll bar (handle only, no arrow buttons)
 CONTROL_CONTENT_H = 22   # content height inside the 1 px border and 4 px padding: buttons and one-line fields are 32 px tall
 FOCUS = {"width": 2, "gap": 2}
-NAV_BAR = 3             # width of the accent bar on the selected navigation row
+BAR_W = 4               # thickness of every coloured bar: result banner edge, progress bar
+PROGRESS_TRACK = "rgba(0, 0, 0, 51)"  # progress bar track (20 % black)
 SIDEBAR_W = 184
 NARROW_W = 640          # content width below which the Type and Size columns are hidden
 COMPACT_H = 520         # content height below which the scope line and the step lists are left out
@@ -36,21 +37,25 @@ CONFIRM_DELAY_MS = 500  # the destructive button of a confirmation stays disable
 
 COLORS = {
     "light": {
-        "text": "#0F172A", "text-secondary": "#475569", "accent": "#0369A1", "success": "#166534",
-        "warning": "#92400E", "error": "#B91C1C", "border": "#64748B", "bg": "#F7F8FA", "surface": "#FFFFFF",
+        "text": "#111111", "text-secondary": "#555555", "accent": "#075985", "success": "#166534",
+        "warning": "#92400E", "error": "#B91C1C", "border": "#767676", "bg": "#F5F5F5", "surface": "#FFFFFF",
         "on-accent": "#FFFFFF", "on-error": "#FFFFFF",
-        "side": "#EEF1F6", "surface-strong": "#E8ECF2", "selected": "#DCEBF8", "line": "#E2E8F0", "warning-bg": "#FFFBEB",
-        "accent-hover": "#075985", "accent-press": "#0C4A6E", "error-hover": "#991B1B", "surface-hover": "#DDE3EC",
+        "side": "#EDEDED", "surface-strong": "#E8E8E8", "selected": "#E4E4E4", "line": "#D4D4D4", "warning-bg": "#FFFBEB",
+        "accent-hover": "#0C4A6E", "accent-press": "#082F49", "error-hover": "#991B1B", "surface-hover": "#D9D9D9",
+        "primary": "#171717", "on-primary": "#FFFFFF", "primary-hover": "#333333", "primary-press": "#4D4D4D",
+        "sunken": "#EFEFEF", "progress": "#0071E2",
         # decoration only (never for text that carries meaning)
-        "disabled-text": "#5F6672",
+        "disabled-text": "#5E5E5E",
     },
     "dark": {
-        "text": "#E8EDF5", "text-secondary": "#A3B1C6", "accent": "#38BDF8", "success": "#4ADE80",
-        "warning": "#FCD34D", "error": "#FCA5A5", "border": "#6B7FA3", "bg": "#0E1420", "surface": "#151D2C",
-        "on-accent": "#06223A", "on-error": "#0F172A",
-        "side": "#0A0F19", "surface-strong": "#1E2839", "selected": "#1C3350", "line": "#243044", "warning-bg": "#2A2410",
-        "accent-hover": "#7DD3FC", "accent-press": "#0EA5E9", "error-hover": "#FECACA", "surface-hover": "#26334A",
-        "disabled-text": "#8896AD",
+        "text": "#EDEDED", "text-secondary": "#A0A0A0", "accent": "#38BDF8", "success": "#4ADE80",
+        "warning": "#FCD34D", "error": "#F87171", "border": "#808080", "bg": "#161616", "surface": "#1C1C1C",
+        "on-accent": "#06223A", "on-error": "#111111",
+        "side": "#121212", "surface-strong": "#242424", "selected": "#2C2C2C", "line": "#2E2E2E", "warning-bg": "#1F1D17",
+        "accent-hover": "#7DD3FC", "accent-press": "#0EA5E9", "error-hover": "#FECACA", "surface-hover": "#333333",
+        "primary": "#F0F0F0", "on-primary": "#111111", "primary-hover": "#D6D6D6", "primary-press": "#B8B8B8",
+        "sunken": "#101010", "progress": "#0071E2",
+        "disabled-text": "#909090",
     },
 }
 
@@ -85,33 +90,33 @@ def theme_from_palette(palette) -> str:
 
 _QSS = Template("""
 QWidget#side { background: $side; border-right: 1px solid $line; }
-QToolButton#nav { border: 2px solid transparent; border-left: ${nav_bar}px solid transparent; border-radius: ${r_control}px; padding: 0 ${s3}px; background: transparent; }
-QToolButton#nav:hover { background: $surface_strong; }
-QToolButton#nav:checked { background: $selected; border-left: ${nav_bar}px solid $accent; }
+QToolButton#nav { border: 1px solid transparent; border-radius: ${r_control}px; padding: 0 ${s3}px; background: transparent; }
+QToolButton#nav:hover { background: $surface; }
+QToolButton#nav:checked { background: $surface; border: 1px solid $border; }
 QToolButton#nav QLabel { color: $text_secondary; background: transparent; }
 QToolButton#nav:checked QLabel { color: $text; font-weight: 600; }
-QToolButton#nav:focus { border: ${f_width}px solid $accent; border-left: ${nav_bar}px solid $accent; }
+QToolButton#nav:focus { border: ${f_width}px solid $accent; }
 QLabel#brand { font-size: ${t_section}px; font-weight: 600; padding: ${s1}px ${s3}px ${s4}px ${s3}px; }
 QPushButton { border: 1px solid $line; border-radius: ${r_control}px; padding: ${s1}px ${s4}px; background: $surface_strong; color: $text; }
 QPushButton:hover { background: $surface_hover; }
 QPushButton:pressed { background: $selected; }
 QPushButton[kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
 QPushButton:disabled { color: $disabled_text; border-color: $line; background: $bg; }
-QPushButton[primary="true"] { background: $accent; color: $on_accent; border-color: $accent; font-weight: 600; }
-QPushButton[primary="true"]:hover { background: $accent_hover; border-color: $accent_hover; }
-QPushButton[primary="true"]:pressed { background: $accent_press; border-color: $accent_press; }
+QPushButton[primary="true"] { background: $primary; color: $on_primary; border-color: $primary; font-weight: 600; }
+QPushButton[primary="true"]:hover { background: $primary_hover; border-color: $primary_hover; }
+QPushButton[primary="true"]:pressed { background: $primary_press; border-color: $primary_press; }
 QPushButton[primary="true"]:disabled { background: $surface_strong; color: $disabled_text; border-color: $line; }
 QPushButton[danger="true"] { background: $error; color: $on_error; border-color: $error; font-weight: 600; }
 QPushButton[danger="true"]:hover, QPushButton[danger="true"]:pressed { background: $error_hover; border-color: $error_hover; }
 QPushButton[danger="true"]:disabled { background: $surface_strong; color: $disabled_text; border-color: $line; }
-QPushButton[primary="true"][kbFocus="true"]:focus { border: ${f_width}px solid $on_accent; }
+QPushButton[primary="true"][kbFocus="true"]:focus { border: ${f_width}px solid $on_primary; }
 QPushButton[danger="true"][kbFocus="true"]:focus { border: ${f_width}px solid $on_error; }
 QPushButton:flat { border: 0; background: transparent; padding: 0; }
 QPushButton, QLineEdit, QSpinBox, QComboBox { min-height: ${ctl_h}px; }
-QLineEdit, QSpinBox, QComboBox, QPlainTextEdit { border: 1px solid $border; border-radius: ${r_control}px; padding: ${s1}px ${s2}px; background: $surface; color: $text; }
+QLineEdit, QSpinBox, QComboBox, QPlainTextEdit { border: 1px solid $border; border-radius: ${r_control}px; padding: ${s1}px ${s2}px; background: $sunken; color: $text; }
 QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus { border: ${f_width}px solid $accent; }
 QTableWidget { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; gridline-color: $line; selection-background-color: $selected; selection-color: $text; }
-QHeaderView::section { background: $surface_strong; color: $text_secondary; border: 0; border-bottom: 1px solid $line; padding: ${s1}px ${s2}px; font-weight: 600; }
+QHeaderView::section { background: $sunken; color: $text_secondary; border: 0; border-bottom: 1px solid $line; padding: ${s1}px ${s2}px; font-weight: 600; }
 QLabel#keepQualityHint, QLabel#keepPartsHint, QLabel#uncleanHint, QLabel#warningNote { background: $warning_bg; color: $text; border: 1px solid $warning; border-radius: ${r_control}px; padding: ${s2}px ${s3}px; }
 QGroupBox { border: 0; margin-top: ${s4}px; padding: 0; font-weight: 600; }
 QGroupBox#nextStepsGroup { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; margin-top: ${s5}px; padding: ${s3}px; }
@@ -131,10 +136,12 @@ QTableWidget[dropState="ok"], QFrame#emptyDrop[dropState="ok"] { border: 2px das
 QTableWidget[dropState="refused"], QFrame#emptyDrop[dropState="refused"] { border: 2px dashed $error; border-radius: ${r_card}px; background: $warning_bg; }
 QLabel#dropCue { color: $text; font-weight: 600; padding: ${s1}px; }
 QToolButton#nav[dropTarget="true"] { background: $surface_strong; border: 2px dashed $accent; }
-QLabel#resultBanner { background: $surface; border: 1px solid $line; border-left: ${s1}px solid $border; border-radius: ${r_control}px; padding: ${s2}px ${s3}px; }
+QLabel#resultBanner { background: $surface; border: 1px solid $line; border-left: ${bar_w}px solid $border; border-radius: ${r_control}px; padding: ${s2}px ${s3}px; }
 QLabel#resultBanner[level="success"] { border-left-color: $success; }
 QLabel#resultBanner[level="warning"] { border-left-color: $warning; background: $warning_bg; }
 QLabel#resultBanner[level="error"] { border-left-color: $error; }
+QProgressBar { border: 0; background: $progress_track; max-height: ${bar_w}px; min-height: ${bar_w}px; border-radius: ${bar_r}px; text-align: center; }
+QProgressBar::chunk { background: $progress; border-radius: ${bar_r}px; }
 QLabel#pageTitle { font-size: ${t_title}px; font-weight: 600; }
 QLabel#pageScope, QLabel#shredAfterReason { color: $text_secondary; }
 QLabel#statusWarning { color: $warning; }
@@ -164,4 +171,4 @@ def stylesheet(theme: str) -> str:
     """Style sheet text for one theme, built only from the tokens above."""
     c = {k.replace("-", "_"): v for k, v in COLORS[theme].items()}
     return _QSS.substitute(c, r_control=RADIUS["control"], r_card=RADIUS["card"], s1=SPACE[1], s2=SPACE[2], s3=SPACE[3],
-                           s4=SPACE[4], s5=SPACE[5], f_width=FOCUS["width"], nav_bar=NAV_BAR, ctl_h=CONTROL_CONTENT_H, sb=SCROLLBAR_W, t_section=TYPE["section"][0], t_title=TYPE["title"][0])
+                           s4=SPACE[4], s5=SPACE[5], f_width=FOCUS["width"], bar_w=BAR_W, bar_r=BAR_W // 2, progress_track=PROGRESS_TRACK, ctl_h=CONTROL_CONTENT_H, sb=SCROLLBAR_W, t_section=TYPE["section"][0], t_title=TYPE["title"][0])
