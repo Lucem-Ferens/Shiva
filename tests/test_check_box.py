@@ -1,4 +1,5 @@
 """Check box drawing: the animation progress follows the checked state, and drawing without a widget does not fail."""
+import gc
 import os
 
 import pytest
@@ -18,9 +19,13 @@ app = QApplication.instance() or QApplication([])
 
 @pytest.fixture(autouse=True)
 def token_style():
+    # setStyle re-polishes every live widget, calling the Python polish; collect leftover windows of earlier test files
+    # first, or the garbage collector can free one in the middle of that walk (access violation).
     style = _TokenStyle("light")
+    gc.collect()
     app.setStyle(style)
     yield style
+    gc.collect()
     app.setStyle("Fusion")
 
 
