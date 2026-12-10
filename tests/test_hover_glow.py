@@ -97,3 +97,17 @@ def test_links_and_segments_paint_nothing(app):
 def test_overlay_follows_the_button_size(app):
     b = _button(app); _send(b, QEvent.Enter); b.resize(200, 40); QApplication.processEvents()
     assert widgets.glow_of(b).size() == b.size()
+
+
+def _blend(fg: str, bg: str, a: float) -> str:
+    f = [int(fg[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x * a + y * (1 - a)):02X}" for x, y in zip(f, b))
+
+
+def test_label_stays_readable_at_the_centre_of_the_glow():
+    """Hover fill plus the glow at full strength (25 % of the text colour) under the label."""
+    from shiva import tokens
+    for theme, c in tokens.COLORS.items():
+        for text, fill in (("text", "surface-hover"), ("on-primary", "primary-hover"), ("on-error", "error-hover")):
+            assert tokens.contrast(c[text], _blend(c[text], c[fill], 0.25)) >= 4.5, (theme, text)

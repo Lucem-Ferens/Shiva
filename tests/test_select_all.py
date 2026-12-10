@@ -85,3 +85,10 @@ def test_empty_list_box_does_nothing(w):
     h = pg.fileTable.horizontalHeader()
     h.toggle()
     assert h.state() == Qt.Unchecked
+
+
+def test_label_indent_does_not_depend_on_the_token_sheet(w):
+    """In Windows High Contrast no token sheet is applied: the header keeps the label clear of the box by itself."""
+    h = w.pages["encrypt"].fileTable.horizontalHeader()
+    assert f"padding-left: {h.PAD}px" in h.styleSheet()
+    assert h.box_rect().right() < h.sectionViewportPosition(0) + h.PAD

@@ -575,6 +575,9 @@ class SelectAllHeader(QHeaderView):
         super().__init__(Qt.Horizontal, table)
         self._table, self._skip = table, skip_role
         self.setObjectName("selectAllHeader")
+        # its own rule, not the token sheet: in Windows High Contrast no token sheet is applied and the box would cover
+        # the label
+        self.setStyleSheet(f"QHeaderView#selectAllHeader::section:first {{ padding-left: {self.PAD}px; }}")
 
     def connect_selection(self) -> None:
         """Call after the table has its model and header: repaint the box whenever the selection or the rows change."""
