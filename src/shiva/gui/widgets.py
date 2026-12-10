@@ -645,6 +645,95 @@ class SelectAllHeader(QHeaderView):
         super().mouseReleaseEvent(e)
 
 
+class _HoverGlow(QWidget):
+    """Hover effect of a push button: a soft radial glow in the button's text colour grows from the centre while the
+    pointer is over the button and shrinks when it leaves (500 ms). A child drawn over the button that ignores the mouse,
+    created on the first hover by `_GlowHub` (never inside the style's polish, which also runs while widgets are being
+    set up or torn down). Not on links, segments, disabled buttons or in Windows High Contrast; with the animation
+    effects off it jumps."""
+    MS = 500
+    SCALE = 4.0         # the glow grows to 4x the button's half diagonal; transparent from 70 % of its radius
+
+    def __init__(self, button: QPushButton):
+        super().__init__(button)
+
+        self.progress = 0.0
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WA_NoSystemBackground)
+        self.setFocusPolicy(Qt.NoFocus)
+        self._anim = QVariantAnimation(self)
+        self._anim.valueChanged.connect(self._step)
+        self.resize(button.size())
+
+    @staticmethod
+    def applies(b: QPushButton) -> bool:
+        return b.objectName() != "learnLink" and not b.property("segment")
+
+    def _step(self, v) -> None:
+        self.progress = float(v)
+        self.update()
+
+    def _go(self, target: float) -> None:
+        self._anim.stop()
+        if not animations_enabled() or not self.parentWidget().isVisible():
+            self._step(target)
+            return
+        self._anim.setStartValue(self.progress); self._anim.setEndValue(target)
+        self._anim.setDuration(max(1, int(self.MS * abs(target - self.progress))))
+        self._anim.start()
+
+    def paintEvent(self, _e) -> None:
+        if self.progress <= 0 or not self.parentWidget().isEnabled() or not self.applies(self.parentWidget()) or high_contrast_active():
+            return
+        from PySide6.QtGui import QRadialGradient
+        r = QRectF(self.rect())
+        radius = self.SCALE * self.progress * ((r.width() ** 2 + r.height() ** 2) ** 0.5) / 2
+        if radius < 1:
+            return
+        col = QColor(self.parentWidget().palette().color(QPalette.ButtonText))
+        g = QRadialGradient(r.center(), radius)
+        inner = QColor(col); inner.setAlphaF(0.25)
+        outer = QColor(col); outer.setAlphaF(0.0)
+        g.setColorAt(0.0, inner); g.setColorAt(0.7, outer); g.setColorAt(1.0, outer)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        path = QPainterPath(); path.addRoundedRect(r.adjusted(1, 1, -1, -1), tokens.RADIUS["control"], tokens.RADIUS["control"])
+        p.setClipPath(path)
+        p.fillRect(r, QBrush(g))
+        p.end()
+
+
+class _GlowHub(QObject):
+    """One event filter for every push button: makes the button's `_HoverGlow` on its first hover and drives it."""
+
+    def eventFilter(self, obj, e) -> bool:
+        t = e.type()
+        if not isinstance(obj, QPushButton) or t not in (QEvent.Enter, QEvent.Leave, QEvent.Hide, QEvent.Resize, QEvent.EnabledChange):
+            return False
+        g = glow_of(obj)
+        if t == QEvent.Enter and obj.isEnabled() and _HoverGlow.applies(obj):
+            if g is None:
+                g = _HoverGlow(obj)
+                g.show()
+            g.resize(obj.size()); g.raise_(); g._go(1.0)
+        elif g is None:
+            return False
+        elif t == QEvent.Resize:
+            g.resize(obj.size())
+        elif t in (QEvent.Leave, QEvent.Hide) or (t == QEvent.EnabledChange and not obj.isEnabled()):
+            g._go(0.0)
+        return False
+
+
+GLOW_HUB = _GlowHub()
+
+
+def glow_of(b: QPushButton):
+    """The button's hover glow, or None before its first hover (looked up, not stored, so no Python reference ties the
+    two wrappers together)."""
+    return b.findChild(_HoverGlow, options=Qt.FindDirectChildrenOnly)
+
+
 class _CheckAnim(QObject):
     """Animates a check box between unchecked (0) and checked (1): the box opens a gap and the mark is drawn in, 150 ms.
     The style reads `progress`; with the Windows animation effects off, or while the box is hidden, it jumps."""
@@ -685,6 +774,9 @@ class _TokenStyle(QProxyStyle):
         if isinstance(arg, (QPushButton, QRadioButton)) and not getattr(arg, "_focus_visible_hooked", False):
             arg._focus_visible_hooked = True
             arg.installEventFilter(FOCUS_VISIBLE)      # only the buttons are watched, not every event of the application
+        if isinstance(arg, QPushButton) and not getattr(arg, "_glow_hooked", False):
+            arg._glow_hooked = True
+            arg.installEventFilter(GLOW_HUB)
         if isinstance(arg, QCheckBox) and not hasattr(arg, "_check_anim"):
             arg._check_anim = _CheckAnim(arg)
 
