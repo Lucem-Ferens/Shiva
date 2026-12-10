@@ -29,5 +29,7 @@ release was built from, and the release notes name that commit.
 ## Version 1.0.0
 
 Candidate conditions, to be revised when it is near: the list of what counts as a break (above) is stable; no open data-loss or leak
-defect, and the safety paths are reviewed; a candidate, or two releases in a row, without a break; bundled components are reviewed; the
-early-version warnings are removed; the upgrade path from pre-release files and settings is documented.
+defect, and the safety paths are reviewed; property tests with malformed input pass in CI for every format Shiva parses itself, each
+input ending in a checked clean result or a refusal, never a crash, a hang or an unchecked output; a candidate, or two releases in a
+row, without a break; bundled components are reviewed; the early-version warnings are removed; the upgrade path from pre-release
+files and settings is documented.
