@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QPushButton, QRadioButton,
 from .. import settings, tokens
 from .. import ui_model as m
 from ..i18n import dyn, tr, trf
-from .widgets import QLabel, WrapCheckBox, link_button
+from .widgets import LogoMark, QLabel, WrapCheckBox, link_button
 
 LANGUAGES = (("system", "System default"), ("en", "English"), ("zh_TW", "繁體中文"))
 NOTICES_NAME = "THIRD_PARTY_NOTICES.md"
@@ -132,7 +132,10 @@ class AboutPage(QWidget):
             text += " " + tr("(early version)")
         self.versionLabel = QLabel(text)
         self.versionLabel.setObjectName("aboutVersion")
-        outer.addWidget(self.versionLabel)
+        self.logo = LogoMark(64)
+        brand = QHBoxLayout(); brand.setSpacing(tokens.SPACE[4])
+        brand.addWidget(self.logo, 0, Qt.AlignVCenter); brand.addWidget(self.versionLabel, 1, Qt.AlignVCenter)
+        outer.addSpacing(tokens.SPACE[2]); outer.addLayout(brand); outer.addSpacing(tokens.SPACE[3])
         for text in (tr("Clean file metadata, encrypt and decrypt with age, and shred files (best effort)."),
                      tr("Free software, licence GPL-3.0-or-later.")):
             lab = QLabel(text); lab.setWordWrap(True)

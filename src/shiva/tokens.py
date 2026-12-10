@@ -137,6 +137,7 @@ QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; lef
 QLabel#confirmTitle { font-size: ${t_section}px; font-weight: 600; }
 QListWidget#confirmItems { border: 1px solid $line; border-radius: ${r_card}px; background: $sunken; padding: ${s1}px; }
 QListWidget#confirmItems:focus { border: ${f_width}px solid $accent; }
+QListWidget#confirmItems::item { padding: ${s1}px 0; border-bottom: 1px solid $line; }
 QPushButton#learnLink { color: $accent; text-decoration: underline; border: ${f_width}px solid transparent; background: transparent; padding: 0; min-height: 0; text-align: left; }
 QPushButton#learnLink[kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
 QPushButton#learnLink[indent="true"] { padding-left: ${s5}px; }
