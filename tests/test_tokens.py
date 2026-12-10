@@ -116,11 +116,10 @@ def test_borders_stay_visible_on_selected_and_hover_fills():
             assert t.contrast(c["border"], c[ground]) >= 3.0, (theme, ground)
 
 
-def test_only_text_roles_sit_on_the_hatch():
+def test_tape_bar_differs_from_the_row_fill_and_no_hatch_remains():
     for theme, c in t.COLORS.items():
-        for role in ("text", "text-secondary"):
-            assert t.contrast(c[role], c["hatch"]) >= 4.5, (theme, role)
-        assert t.HATCH["step"] > t.HATCH["width"] > 0
+        assert c["tape"].lower() != c["surface"].lower(), theme
+    assert not hasattr(t, "HATCH")
 
 
 def test_primary_button_pairs():

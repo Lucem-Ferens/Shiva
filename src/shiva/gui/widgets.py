@@ -317,54 +317,21 @@ class DisclosureRow(QPushButton):
         p.end()
 
 
-def paint_hatch(painter: QPainter, rect: QRectF, theme: str, radius: float = 0.0) -> None:
-    """Diagonal lines (45 degrees) in the `hatch` colour over `rect`, clipped to its rounded corners. Idle / unavailable
-    areas only; nothing is drawn in Windows High Contrast. Step and width are logical px, so they scale with the display."""
-    if high_contrast_active():
-        return
-    step, width = tokens.HATCH["step"], tokens.HATCH["width"]
-    path = QPainterPath()
-    path.addRoundedRect(rect, radius, radius)
-    painter.save()
-    painter.setRenderHint(QPainter.Antialiasing)
-    painter.setClipPath(path)
-    painter.setPen(QPen(QColor(tokens.COLORS[theme]["hatch"]), width))
-    x0, y0, w, h = rect.x(), rect.y(), rect.width(), rect.height()
-    k = -h
-    while k < w:
-        painter.drawLine(QPointF(x0 + k, y0 + h), QPointF(x0 + k + h, y0))
-        k += step
-    painter.restore()
-
-
-class HatchFrame(QFrame):
-    """A frame whose background is hatched (the style sheet gives it the border and the fill underneath)."""
-
-    def paintEvent(self, e) -> None:
-        super().paintEvent(e)
-        if self.property("dropState"):
-            return
-        p = QPainter(self)
-        paint_hatch(p, QRectF(self.rect()).adjusted(1, 1, -1, -1), tokens.theme_from_palette(self.palette()), tokens.RADIUS["card"] - 1)
-        p.end()
-
-
 class StatusDelegate(QStyledItemDelegate):
-    """Status column: a 6 px hatched tape at the left edge of a row that is skipped or not supported. The status word and
-    icon stay on a plain fill; the tape only repeats the meaning."""
-    TAPE = 6
+    """Status column: a solid bar (`BAR_W` px, `tape` colour) at the left edge of a row that is skipped or not supported.
+    The status word and icon carry the meaning; the bar only repeats it. Not drawn in Windows High Contrast."""
     ROLE = Qt.UserRole + 7
 
     def paint(self, painter, option, index) -> None:
         super().paint(painter, option, index)
-        if index.data(self.ROLE):
-            r = QRectF(option.rect.left(), option.rect.top() + 1, self.TAPE, option.rect.height() - 2)
-            paint_hatch(painter, r, tokens.theme_from_palette(option.palette))
+        if index.data(self.ROLE) and not high_contrast_active():
+            r = QRectF(option.rect.left(), option.rect.top() + 1, tokens.BAR_W, option.rect.height() - 2)
+            painter.fillRect(r, QColor(tokens.COLORS[tokens.theme_from_palette(option.palette)]["tape"]))
 
 
-class EmptyCard(HatchFrame):
-    """The empty-list drop surface: a hatched card with an opaque plate that holds a file icon, a heading, one sentence, and
-    the "Add files" / "Add folder" buttons side by side. The text never sits on the hatch lines. It is the drag target
+class EmptyCard(QFrame):
+    """The empty-list drop surface: a card on the flat `sunken` fill with an opaque plate that holds a file icon, a heading,
+    one sentence, and the "Add files" / "Add folder" buttons side by side. It is the drag target
     (`dropState` property, styled by the token sheet as QFrame#emptyDrop)."""
 
     def __init__(self):

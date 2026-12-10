@@ -18,7 +18,6 @@ PROGRESS_TRACK = "rgba(0, 0, 0, 51)"  # progress bar track (20 % black)
 SIDEBAR_W = 220
 SIDEBAR_ICON_W = 60      # sidebar width when the window is narrow: icons only
 SIDEBAR_COLLAPSE_W = 760  # window width below which the sidebar shows icons only
-HATCH = {"step": 8, "width": 1}   # diagonal hatch for idle / unavailable areas (logical px)
 NARROW_W = 700          # content width below which the Type and Size columns are hidden
 COMPACT_H = 520         # content height below which the scope line and the step lists are left out
 
@@ -47,7 +46,7 @@ COLORS = {
         "side": "#EDEDED", "surface-strong": "#E8E8E8", "selected": "#E4E4E4", "line": "#D4D4D4", "warning-bg": "#FFFBEB",
         "accent-hover": "#0C4A6E", "accent-press": "#082F49", "error-hover": "#991B1B", "surface-hover": "#D9D9D9",
         "primary": "#171717", "on-primary": "#FFFFFF", "primary-hover": "#333333", "primary-press": "#4D4D4D",
-        "sunken": "#EFEFEF", "progress": "#0071E2", "hatch": "#D0D0D0",
+        "sunken": "#EFEFEF", "progress": "#0071E2", "tape": "#D0D0D0",
         # decoration only (never for text that carries meaning)
         "disabled-text": "#5E5E5E",
     },
@@ -58,7 +57,7 @@ COLORS = {
         "side": "#121212", "surface-strong": "#242424", "selected": "#2C2C2C", "line": "#2E2E2E", "warning-bg": "#1F1D17",
         "accent-hover": "#7DD3FC", "accent-press": "#0EA5E9", "error-hover": "#FECACA", "surface-hover": "#333333",
         "primary": "#F0F0F0", "on-primary": "#111111", "primary-hover": "#D6D6D6", "primary-press": "#B8B8B8",
-        "sunken": "#101010", "progress": "#0071E2", "hatch": "#303030",
+        "sunken": "#101010", "progress": "#0071E2", "tape": "#303030",
         "disabled-text": "#909090",
     },
 }
@@ -140,7 +139,7 @@ QListWidget#confirmItems:focus { border: ${f_width}px solid $accent; }
 QPushButton#learnLink { color: $accent; text-decoration: underline; border: ${f_width}px solid transparent; background: transparent; padding: 0; min-height: 0; text-align: left; }
 QPushButton#learnLink[kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
 QPushButton#learnLink[indent="true"] { padding-left: ${s5}px; }
-QFrame#emptyDrop { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; }
+QFrame#emptyDrop { border: 1px solid $line; border-radius: ${r_card}px; background: $sunken; }
 QFrame#emptyDrop QLabel { background: transparent; }
 QFrame#emptyPlate { background: $surface; border: 0; border-radius: ${r_card}px; }
 QLabel#emptyHead { font-size: ${t_section}px; font-weight: 600; }

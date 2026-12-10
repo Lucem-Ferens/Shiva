@@ -804,7 +804,7 @@ def test_toolbar_table_options_and_buttons_share_the_right_edge(w):
     assert right(p.view) == right(p.optionsScroll.viewport()) == right(p.primaryBtn)
 
 
-def test_unsupported_row_gets_the_hatch_tape_flag(w, tmp_path):
+def test_unsupported_row_gets_the_tape_flag(w, tmp_path):
     a = tmp_path / "a.txt"; a.write_bytes(b"x")
     b = tmp_path / "b.age"; b.write_bytes(b"x")
     w.add_paths([a, b], "encrypt"); w.wait_for_probes(); QApplication.processEvents()

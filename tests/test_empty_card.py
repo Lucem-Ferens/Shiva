@@ -1,4 +1,4 @@
-"""The empty-list card: one pair of side-by-side buttons, toolbar hidden while it shows, drag styling, hatched card with a text plate."""
+"""The empty-list card: one pair of side-by-side buttons, toolbar hidden while it shows, drag styling, flat sunken card with a text plate."""
 import os
 
 import pytest
@@ -89,7 +89,7 @@ def test_card_is_the_drag_target_and_its_state_colours_still_render(w):
     for theme in ("light", "dark"):
         c = tokens.COLORS[theme]
         QApplication.instance().setStyleSheet(tokens.stylesheet(theme))
-        for state, key in (("", "surface"), ("ok", "selected"), ("refused", "warning-bg")):
+        for state, key in (("", "sunken"), ("ok", "selected"), ("refused", "warning-bg")):
             pg.set_drop_active(False)
             if state:
                 pg.set_drop_active(True, refused=state == "refused")
@@ -115,7 +115,7 @@ def _move(widget, pos):
     QApplication.sendEvent(widget, ev)
 
 
-def test_card_is_hatched_and_text_sits_on_a_plate(w):
+def test_card_is_flat_and_text_sits_on_a_plate(w):
     card = w.pages["clean"].emptyState
     assert card.plate.parent() is card
     for lab in (card.headLabel, card.subLabel):
