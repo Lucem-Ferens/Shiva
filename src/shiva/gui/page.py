@@ -20,7 +20,7 @@ from ..i18n import dyn, tr, trf
 from .keypanel import KeyPanel
 from .clipboard import SecretFieldGuard, guard
 from .passgen import PasswordGeneratorDialog
-from .widgets import PercentBar, QLabel, StatusDelegate, safe_tip, DisclosureRow, EmptyCard, OptionCard, Reveal, WrapCheckBox, _Table, _announce, high_contrast_active, link_button, status_icon, status_item
+from .widgets import PercentBar, QLabel, SelectAllHeader, StatusDelegate, safe_tip, DisclosureRow, EmptyCard, OptionCard, Reveal, WrapCheckBox, _Table, _announce, high_contrast_active, link_button, status_icon, status_item
 
 _EMPTY = {
     "clean": ("Add files to clean", "Drop files here.\n"
@@ -195,9 +195,12 @@ class TabPage(QWidget):
         self.emptyAddBtn, self.emptyFolderBtn = self.emptyState.addBtn, self.emptyState.folderBtn
         self.emptyFolderBtn.setVisible(tab != "clean")        # shown only where it can be used
         self.fileTable = _Table(0, 5)
+        self.fileTable.setObjectName("fileTable")
+        self.fileTable.setHorizontalHeader(SelectAllHeader(self.fileTable, StatusDelegate.ROLE))
         self.fileTable.setHorizontalHeaderLabels([tr(x) for x in ("Status", "Name", "Type", "Size", "Note")])
         self.fileTable.setAccessibleName(tr("Files in this list: status, name, type, size, note"))
         self._style_table(self.fileTable); self.fileTable.setItemDelegateForColumn(0, StatusDelegate(self.fileTable))
+        self.fileTable.horizontalHeader().connect_selection()
         results = QWidget(); rl = QVBoxLayout(results); rl.setContentsMargins(0, 0, 0, 0)
         self.resultTable = _Table(0, 4)
         self.resultTable.setHorizontalHeaderLabels([tr(x) for x in ("Status", "Name", "Result", "Size")])

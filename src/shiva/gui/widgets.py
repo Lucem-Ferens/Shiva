@@ -6,9 +6,9 @@ import html
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, Qt, QRect, QSize, Signal, QPointF, QRectF, QVariantAnimation
+from PySide6.QtCore import QEvent, QItemSelection, QItemSelectionModel, QObject, Qt, QRect, QSize, Signal, QPointF, QRectF, QVariantAnimation
 from PySide6.QtGui import (QAction, QBrush, QColor, QIcon, QKeySequence, QPainter, QPainterPath, QPalette, QPen, QPixmap)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QLabel as _QLabel, QLineEdit, QProxyStyle, QPushButton, QRadioButton, QStyle, QStyledItemDelegate, QStyleOptionButton,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QHeaderView, QLabel as _QLabel, QLineEdit, QProxyStyle, QPushButton, QRadioButton, QStyle, QStyledItemDelegate, QStyleOptionButton,
                                QStyleOptionFocusRect, QSizePolicy, QTableWidget, QToolButton, QVBoxLayout, QWidget)
 
 from .. import tokens
@@ -563,6 +563,88 @@ class _Table(QTableWidget):
             super().keyPressEvent(e)
 
 
+class SelectAllHeader(QHeaderView):
+    """Horizontal header with a select-all box at the left of the first section. The box mirrors the table's row
+    selection: off (no row), dash (some), on (every row that can be chosen). A click selects those rows, or clears the
+    selection when all are already selected. Rows whose first cell carries `skip_role` (not supported) are left out,
+    as Ctrl+A in the table still selects every row. Keyboard users have Ctrl+A and the row selection itself."""
+    BOX = 16
+    PAD = 34            # room for the box before the section label (matches the style sheet padding of section:first)
+
+    def __init__(self, table: QTableWidget, skip_role):
+        super().__init__(Qt.Horizontal, table)
+        self._table, self._skip = table, skip_role
+        self.setObjectName("selectAllHeader")
+
+    def connect_selection(self) -> None:
+        """Call after the table has its model and header: repaint the box whenever the selection or the rows change."""
+        self._table.selectionModel().selectionChanged.connect(lambda *_: self.viewport().update())
+        self._table.model().rowsInserted.connect(lambda *_: self.viewport().update())
+        self._table.model().rowsRemoved.connect(lambda *_: self.viewport().update())
+        self._table.model().dataChanged.connect(lambda *_: self.viewport().update())   # a row can turn "not supported"
+
+    def _choosable(self) -> list[int]:
+        t = self._table
+        return [i for i in range(t.rowCount()) if not (t.item(i, 0) and t.item(i, 0).data(self._skip))]
+
+    def state(self) -> Qt.CheckState:
+        rows = self._choosable()
+        chosen = {i.row() for i in self._table.selectionModel().selectedRows()} if self._table.selectionModel() else set()
+        n = sum(1 for i in rows if i in chosen)
+        if not rows or n == 0:
+            return Qt.Unchecked
+        return Qt.Checked if n == len(rows) else Qt.PartiallyChecked
+
+    def box_rect(self) -> QRect:
+        x = self.sectionViewportPosition(0) + (self.PAD - self.BOX) // 2
+        return QRect(x, (self.height() - self.BOX) // 2, self.BOX, self.BOX)
+
+    def paintSection(self, painter, rect, index) -> None:
+        super().paintSection(painter, rect, index)
+        if index != 0:
+            return
+        st = self.state()
+        opt = QStyleOptionButton()
+        opt.rect = self.box_rect()
+        opt.state = QStyle.State_Enabled if self._table.isEnabled() and self._choosable() else QStyle.State_None
+        opt.state |= {Qt.Checked: QStyle.State_On, Qt.PartiallyChecked: QStyle.State_NoChange}.get(st, QStyle.State_Off)
+        painter.save()
+        self.style().drawPrimitive(QStyle.PE_IndicatorCheckBox, opt, painter, None)
+        painter.restore()
+
+    def toggle(self) -> None:
+        t = self._table
+        rows = self._choosable()
+        if not rows or not t.isEnabled():
+            return
+        sm = t.selectionModel()
+        if self.state() == Qt.Checked:
+            t.clearSelection()
+        else:
+            sel = QItemSelection()
+            for i in rows:
+                sel.select(t.model().index(i, 0), t.model().index(i, t.columnCount() - 1))
+            sm.select(sel, QItemSelectionModel.ClearAndSelect)
+        self.viewport().update()
+
+    def mousePressEvent(self, e) -> None:
+        if e.button() == Qt.LeftButton and self.box_rect().adjusted(-4, -4, 4, 4).contains(e.position().toPoint()):
+            self._pressed_box = True
+            e.accept()
+            return
+        self._pressed_box = False
+        super().mousePressEvent(e)
+
+    def mouseReleaseEvent(self, e) -> None:
+        if getattr(self, "_pressed_box", False):
+            self._pressed_box = False
+            if self.box_rect().adjusted(-4, -4, 4, 4).contains(e.position().toPoint()):
+                self.toggle()
+            e.accept()
+            return
+        super().mouseReleaseEvent(e)
+
+
 class _CheckAnim(QObject):
     """Animates a check box between unchecked (0) and checked (1): the box opens a gap and the mark is drawn in, 150 ms.
     The style reads `progress`; with the Windows animation effects off, or while the box is hidden, it jumps."""
@@ -628,7 +710,7 @@ class _TokenStyle(QProxyStyle):
         enabled = bool(option.state & QStyle.State_Enabled)
         radio = element == QStyle.PE_IndicatorRadioButton
         if not radio:
-            self._draw_check_box(painter, option, on, enabled, widget)
+            self._draw_check_box(painter, option, on, enabled, widget, partial=bool(option.state & QStyle.State_NoChange))
             return
         r = QRectF(option.rect).adjusted(1.5, 1.5, -1.5, -1.5)
         painter.save()
@@ -642,13 +724,29 @@ class _TokenStyle(QProxyStyle):
             painter.drawEllipse(r.center(), r.width() / 6, r.width() / 6)
         painter.restore()
 
-    def _draw_check_box(self, painter, option, on: bool, enabled: bool, widget=None) -> None:
+    def _draw_check_box(self, painter, option, on: bool, enabled: bool, widget=None, partial: bool = False) -> None:
         """An outlined rounded square and a bold check mark that leaves the top-right corner, drawn on a 24 x 24 grid.
         While the box changes state the gap in the outline opens and the mark is drawn in (dash lengths of the 24-unit
-        outline: 88 solid -> 80 on / 18 off; the mark: 0 -> its full length); an unchecked box is dimmed."""
+        outline: 88 solid -> 80 on / 18 off; the mark: 0 -> its full length); an unchecked box is dimmed. `partial`
+        (some but not all rows chosen) draws the full-strength closed outline with a short dash and no mark."""
         c = self._c
         anim = getattr(widget, "_check_anim", None)
         t = anim.progress if anim else (1.0 if on else 0.0)
+        if partial:
+            base = QColor(c["primary"] if enabled else c["disabled-text"])
+            r = QRectF(option.rect)
+            side = min(r.width(), r.height())
+            painter.save()
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.translate(r.center().x() - side / 2, r.center().y() - side / 2)
+            painter.scale(side / 24, side / 24)
+            painter.setBrush(Qt.NoBrush)
+            painter.setPen(QPen(base, 3, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.drawRoundedRect(QRectF(1.5, 1.5, 21, 21), 5, 5)
+            painter.setPen(QPen(base, 4, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            painter.drawLine(QPointF(7.5, 12), QPointF(16.5, 12))
+            painter.restore()
+            return
         base = QColor(c["border"] if enabled else c["disabled-text"])
         if enabled:
             top = QColor(c["primary"])
