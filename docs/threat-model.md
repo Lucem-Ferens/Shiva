@@ -39,7 +39,9 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 
 - A `.age` file shows its size and the number and type of its recipients.
 - Cleaned-only and decrypted outputs are plaintext copies that Shiva writes and does not shred; remove them yourself when done.
-- The page file, the hibernation file and crash dumps can hold a password, an unlocked key or file contents.
+- The page file, the hibernation file and crash dumps can hold a password, an unlocked key or file contents. Full-disk
+  encryption of the drive they are on (usually the Windows drive) protects them only while that drive is locked, such as when
+  the computer is off; a locked screen or sleep does not count.
 - Shiva can copy public keys and the results table (which lists file names) to the clipboard; clipboard history (Win+V) and
   clipboard sync can keep or upload them.
 - Windows Defender and other security software may send file names, sizes and hashes to their vendors, and may upload files.
