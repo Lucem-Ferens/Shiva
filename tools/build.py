@@ -164,6 +164,24 @@ def compile_app(build_dir: Path) -> Path:
     return build_dir / "shiva_launcher.dist"
 
 
+def toolchain_lines(build_dir: Path, env: dict) -> list[str]:
+    """The C compiler Nuitka used (name and MSVC version only, never a path) and the CI runner image."""
+    report = build_dir / "shiva_launcher.build" / "scons-report.txt"
+    values = {}
+    if report.is_file():
+        for line in report.read_text(encoding="utf-8", errors="replace").splitlines():
+            key, sep, value = line.partition("=")
+            if sep:
+                values[key] = value
+    name = values.get("the_cc_name", "unknown")
+    version = re.search(r"[\\/]MSVC[\\/](\d+(?:\.\d+)+)[\\/]", values.get("the_compiler", ""))
+    msvc = version.group(1) if version else values.get("MSVC_VERSION", "")    # MSVC mode may report a bare "cl"
+    lines = [f"compiler: {name}" + (f" (MSVC {msvc})" if msvc else "")]
+    if env.get("ImageOS"):
+        lines.append(f"runner image: {env['ImageOS']} {env.get('ImageVersion', 'unknown')}")
+    return lines
+
+
 def selftest(folder: Path) -> None:
     sysroot = os.environ.get("SystemRoot", r"C:\Windows")
     scratch = tempfile.mkdtemp(prefix="shiva-selftest-")   # the self-test shreds a file: keep it out of C:\Windows\Temp (protected)
@@ -258,7 +276,7 @@ def main() -> int:
     info = [f"Shiva {version}", f"commit: {source_commit()}", f"built (UTC): {datetime.now(timezone.utc):%Y-%m-%d %H:%M}",
             f"python: {sys.version.split()[0]}" + ("  (older than the recommended minimum)" if sys.version_info < MIN_PYTHON else ""),
             f"lock: requirements/lock.txt sha256 {sha256(LOCK)[:16]}...", f"nuitka: {md.version('nuitka')}",
-            f"age: {manifest['age']['version']}", "", "Python packages (direct and pulled in):",
+            f"age: {manifest['age']['version']}", *toolchain_lines(build_dir, os.environ), "", "Python packages (direct and pulled in):",
             *[f"  {k}=={v}" for k, v in sorted(dependency_versions(
                 tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]).items())],
             "", "Reproducibility: same source + the versions above + pinned age (third_party/MANIFEST.toml)",

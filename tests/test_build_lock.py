@@ -90,3 +90,23 @@ def test_build_stops_when_a_locked_package_is_installed_twice(monkeypatch, capsy
     with pytest.raises(SystemExit):
         build.check_environment(DEPS)
     assert "pillow is installed more than once" in capsys.readouterr().err
+
+
+def test_build_info_names_the_compiler_and_runner_without_paths(tmp_path):
+    report = tmp_path / "shiva_launcher.build" / "scons-report.txt"
+    report.parent.mkdir()
+    cl = r"C:\Tools Files\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe"
+    report.write_text(f"msvc_mode=True\nthe_cc_name=cl.exe\nthe_compiler={cl}\n", encoding="utf-8")
+    lines = build.toolchain_lines(tmp_path, {"ImageOS": "win25", "ImageVersion": "20261201.1"})
+    assert lines == ["compiler: cl.exe (MSVC 14.44.35207)", "runner image: win25 20261201.1"]
+
+
+def test_build_info_takes_the_msvc_version_key_when_the_compiler_has_no_path(tmp_path):
+    report = tmp_path / "shiva_launcher.build" / "scons-report.txt"
+    report.parent.mkdir()
+    report.write_text("MSVC_VERSION=14.5\nthe_cc_name=cl\nthe_compiler=cl\n", encoding="utf-8")
+    assert build.toolchain_lines(tmp_path, {}) == ["compiler: cl (MSVC 14.5)"]
+
+
+def test_build_info_says_unknown_without_a_compiler_report(tmp_path):
+    assert build.toolchain_lines(tmp_path, {}) == ["compiler: unknown"]
