@@ -23,7 +23,7 @@ def _get(url: str):
     req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
                                                "User-Agent": "shiva-upstream-check"})
     tok = os.environ.get("GITHUB_TOKEN")
-    if tok:
+    if tok and url.startswith("https://api.github.com/"):   # never to another host
         req.add_header("Authorization", f"Bearer {tok}")
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.load(r)
