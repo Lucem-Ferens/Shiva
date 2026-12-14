@@ -1,5 +1,5 @@
 name: upstream-check
-# Report-only check. Opens/updates one issue when a newer upstream release exists.
+# Report-only check. Opens/updates one issue when a newer upstream release or a known advisory exists.
 # Runs only when started by hand (Actions tab). To run it weekly, restore the `schedule` trigger below.
 on:
   # schedule:
@@ -50,4 +50,9 @@ jobs:
           title="Upstream update available"
           n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
                 --jq "map(select(.title == \"$title\")) | .[0].number // empty")
-          if [ -n "$n" ]; then gh issue close "$n" --comment "All tracked components are current."; fi
+          if [ -n "$n" ]; then gh issue close "$n" --comment "All tracked components are current and no advisory is listed."; fi
+      - name: Fail the run when a lookup failed
+        if: steps.check.outputs.code != '0' && steps.check.outputs.code != '10'
+        run: |
+          echo "::error::the upstream check did not finish; anything it did find is only in the log above"
+          exit 1
