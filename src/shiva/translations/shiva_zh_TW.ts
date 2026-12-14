@@ -638,6 +638,12 @@
     <message><source>colour profile (iCCP)</source><translation>色彩描述檔 (iCCP)</translation></message>
     <message><source>other PNG chunks</source><translation>其他 PNG 區塊</translation></message>
     <message><source>data after IEND</source><translation>IEND 之後的多餘資料</translation></message>
+    <message><source>orientation tag (applied to the image)</source><translation>旋轉方向標籤（已套用到影像）</translation></message>
+    <message><source>TIFF description, author, camera, software and date tags</source><translation>TIFF 說明、作者、相機、軟體與日期標籤</translation></message>
+    <message><source>print resolution</source><translation>列印解析度</translation></message>
+    <message><source>other TIFF tags</source><translation>其他 TIFF 標籤</translation></message>
+    <message><source>map georeferencing</source><translation>地圖座標定位資料</translation></message>
+    <message><source>TIFF preview pages</source><translation>TIFF 預覽頁</translation></message>
     <message><source>colour profile (ICCP)</source><translation>色彩描述檔 (ICCP)</translation></message>
     <message><source>other WebP chunks</source><translation>其他 WebP 區塊</translation></message>
     <message><source>data after the RIFF end</source><translation>RIFF 結尾之後的多餘資料</translation></message>

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from . import CleanOutcome, Unsupported
 
-SUPPORTED = ("jpeg", "png", "pdf", "gif", "webp", "mp3", "flac", "ogg", "opus", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
+SUPPORTED = ("jpeg", "png", "pdf", "gif", "webp", "tiff", "mp3", "flac", "ogg", "opus", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
 
 
 def detect(data: bytes) -> str | None:
@@ -14,11 +14,13 @@ def detect(data: bytes) -> str | None:
         return "png"
     if data[:5] == b"%PDF-":  # offset 0 only: a zip/tar whose first member is a PDF must not be taken for a PDF
         return "pdf"
-    from . import audio, gif, webp
+    from . import audio, gif, tiff, webp
     if gif.sniff(data):
         return "gif"
     if webp.sniff(data):
         return "webp"
+    if tiff.sniff(data):
+        return "tiff"
     if data[:2] == b"PK":
         from . import office
         return office.sniff(data)   # "docx"|"xlsx"|"pptx"|"odt"|"ods"|"odp"|"zip"; may raise CleanError (hostile archive)
@@ -64,6 +66,11 @@ def _clean_and_check(fmt: str, data: bytes, options: dict) -> CleanOutcome:
         else:
             out = webp.reencode_webp(data, keep_icc=keep_icc)
             webp.check_reencoded_webp(data, out.data, keep_icc=keep_icc)
+    elif fmt == "tiff":
+        from . import tiff
+        keep_icc = bool(options.get("keep_icc"))
+        out = tiff.clean_tiff(data, keep_icc=keep_icc)
+        tiff.check_equivalent_tiff(data, out.data, keep_icc=keep_icc)
     elif fmt in ("mp3", "flac", "ogg", "opus"):
         from . import audio
         out = audio.clean_audio(data, fmt)

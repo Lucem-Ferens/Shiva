@@ -55,11 +55,12 @@ helper process with a memory limit; it is not a security sandbox (see the README
 | PDF | done | pikepdf, user picks categories, content-stream and resource check; optional "flatten pages to images" (pypdfium2, 150 DPI JPEG pages, max 200 pages) removes covered text but makes text unsearchable and drops links, bookmarks and forms; checked by structure plus a rendering comparison |
 | GIF | done | block whitelist, all-frames pixel check; text extensions and trailing data count as content changes; the image data is copied unchanged |
 | WEBP | done | default: decoded and saved again (lossless sources rebuilt pixel for pixel, lossy at quality 90 with a similarity and transparency check; animations keep frames, durations and loop; mixed lossy/lossless animations and images over 40 Mpx, and animations whose consecutive frames are identical, are refused; colour hidden under fully transparent pixels is cleared); the "keep the image data as it is" option uses the chunk whitelist and copies the image chunk unchanged, so bytes hidden inside it are not detected |
+| TIFF | done | every page rebuilt from its decoded pixels and saved with Deflate compression. Tags of the original are not copied (Exif, GPS, XMP, IPTC, camera, date and private tags, print resolution, map georeferencing); only a colour profile you choose to keep and the colours of a palette carry over. Rotation from the orientation tag is applied to the pixels; a rotation given only in XMP is refused. Preview pages are removed; colour under fully transparent pixels is cleared. The output's pixels and pixel format are compared with the original's; the same decoder reads both, so a decoding error would not show up. Accepted: bilevel, 4, 8 or 16-bit grey, 8-bit grey with alpha, palette (colours are reduced to 8 bits per channel and may differ by one step in 256), 8-bit RGB, RGBA and CMYK. Refused: Photoshop layers, 16-bit colour, associated alpha and other extra channels, planar, tiled, BigTIFF, camera RAW, files with camera maker data, 16-bit white-is-zero grey, other compressions, and more than 500 pages or 100 megapixels in all pages together. Damaged fax or JPEG-compressed data may decode without an error; the damaged image is then kept. A TIFF inside a ZIP or Office file is not cleaned: it is handled like any other member that can't be cleaned |
 | MP3, FLAC, OGG, Opus | done | byte-level tag removal (ID3v1/v2, APEv2, Lyrics3, FLAC blocks, Vorbis comments), audio-payload hash check; M4A/MP4 not supported |
 | DOCX, XLSX, PPTX, ODT/ODS/ODP | done | port of mat2 office logic, in memory; per-category selection dialog (unticked = copied unchanged); comments, tracked changes and glossary count as content changes and are unticked by default; theme and numbering always kept; signed or encrypted files refused; embedded images cleaned (JPEGs follow the same mode as standalone files) |
 | ZIP | done | images, audio, nested zips and office files inside are cleaned (office files inside ignore the category choice and are cleaned with every category); other members: refuse (default), omit or keep via options |
 | M4A/MP4/MOV/AVI/WAV/AIFF | later | needs bundled ffmpeg/ExifTool and a licence check of that binary |
-| TIFF, BMP, HEIC, AVIF, JXL, RAW | later | needs bundled ExifTool |
+| BMP, HEIC, AVIF, JXL, RAW | later | needs bundled ExifTool |
 | EPUB, SVG, HTML/CSS, torrent | later | port from mat2 |
 | Encrypted/signed PDF, XFA-only PDF | no | refused |
 | Anything else | no | reported "not cleaned" |
@@ -75,7 +76,8 @@ on Windows (it needs GTK and Poppler). MAT2 behaviour as read in its source, Nov
 | PNG, GIF | PNG decoded and written again; GIF cleaned with ExifTool only | Metadata chunks and blocks removed, image data copied unchanged |
 | WEBP | Decoded and saved again | See the WEBP row above |
 | PDF | Draws every page as a picture by default | You choose what to remove and the text stays searchable; flattening is an option |
-| Video, TIFF, HEIC, SVG, WAV | Supported | Not supported yet |
+| TIFF | Supported | See the TIFF row above |
+| Video, HEIC, SVG, WAV | Supported | Not supported yet |
 
 ## Generated passwords
 The optional Generate window makes random words (EFF large word list) or random characters from the operating system's

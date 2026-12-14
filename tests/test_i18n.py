@@ -289,8 +289,9 @@ def test_engine_labels_are_translated(zh):
     srcs += [office.C_PROPS, office.C_APP, office.C_TRACK, office.C_COMMENTS, office.C_RSID, office.C_TEMPLATE,
              office.C_PATH, office.C_PRINTER, office.C_GLOSSARY]
     srcs += [cat for _rx, cat, *_r in office._OMIT] + [cat for _rx, cat, _k in office._ODF_OMIT]
-    from shiva.metadata import png, webp, audio
+    from shiva.metadata import png, tiff, webp, audio
     srcs += list(png._CATEGORY.values()) + list(webp._CATEGORY.values()) + list(audio._FLAC_CATEGORY.values())
+    srcs += list(tiff._CATEGORY.values()) + ["other TIFF tags", "TIFF preview pages"]
     srcs += ["other APPn", "JFIF thumbnail", "ICC profile", "Exif GPS", "Exif camera/date", "XMP", "IPTC/Photoshop",
              "JPEG comment", "Exif orientation", "data after EOI", "other PNG chunks", "data after IEND",
              "other WebP chunks", "data after the RIFF end", "plain text extension", "GIF comments",

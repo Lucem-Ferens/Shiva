@@ -24,9 +24,12 @@ def _selftest() -> int:
         Image.new("RGB", (8, 8), (1, 2, 3)).save(img, "JPEG", exif=exif.tobytes())
         pdf = Path(td) / "d.pdf"
         doc = pikepdf.new(); doc.add_blank_page(); doc.docinfo["/Author"] = "SelftestAuthor"; doc.save(pdf)
-        rc = steps.run_steps([img, pdf], "", steps.StepOptions(clean=True, encrypt=False))
+        scan = Path(td) / "s.tif"
+        Image.new("RGB", (8, 8), (1, 2, 3)).save(scan, "TIFF", compression="tiff_lzw", tiffinfo={315: "SelftestScan"})
+        rc = steps.run_steps([img, pdf, scan], "", steps.StepOptions(clean=True, encrypt=False))
         cleaned_ok = (all(r.ok for r in rc) and b"SelftestCam" not in rc[0].created.read_bytes()
-                      and b"SelftestAuthor" not in rc[1].created.read_bytes())
+                      and b"SelftestAuthor" not in rc[1].created.read_bytes()
+                      and b"SelftestScan" not in rc[2].created.read_bytes())
         ok = ok and cleaned_ok
         # PDF flatten (pypdfium2 + pdfium.dll) and an Office file
         import zipfile
