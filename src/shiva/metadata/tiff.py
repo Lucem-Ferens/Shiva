@@ -11,6 +11,7 @@ import struct
 import warnings
 
 from . import CleanError, CleanOutcome, Unsupported
+from .jpeg import ROTATED
 
 _MAGIC = (b"II*\0", b"MM\0*")
 _BIG_MAGIC = (b"II+\0", b"MM\0+")
@@ -267,6 +268,8 @@ def clean_tiff(data: bytes, *, keep_icc: bool = False) -> CleanOutcome:
     data = bytes(data)
     keep, pages = _plan(data)
     out = CleanOutcome(data=b"")
+    if any(_one(pages[i], _ORIENTATION, 1) != 1 for i in keep):
+        out.content_changed.append(ROTATED)      # many TIFF viewers ignore the tag, so the copy can look turned
     for tags in pages:
         for tag in sorted(tags):
             if tag == _ICC and keep_icc:
