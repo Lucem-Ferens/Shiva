@@ -7,3 +7,6 @@ pypdfium2==5.15.2
 nuitka==4.3.4
 pytest==9.2.0
 mutagen==1.48.1
+ruff==0.17.6
+mypy==2.4.1
+coverage==7.18.0
