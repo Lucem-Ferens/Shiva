@@ -688,7 +688,6 @@ def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_be
                 size_after: int | None = None, uncleanable: bool = False) -> ResultRow:
     steps = tab_steps(tab, ticked)
     shred_req = "shred" in steps
-    name = r.path.name
     created = r.created.name if r.created else None
     saved = created
     if r.created is not None and r.created.parent != r.path.parent:

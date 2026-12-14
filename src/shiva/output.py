@@ -160,7 +160,7 @@ def attach(exc: BaseException, cleanup: Cleanup) -> None:
     """Record on the exception that is about to be re-raised that a plaintext cleanup was not clean, so the job
     result (jobs.failure) can tell the user instead of the problem vanishing behind the original error."""
     if cleanup.problem:
-        exc.cleanup_problems = [*getattr(exc, "cleanup_problems", []), cleanup]
+        setattr(exc, "cleanup_problems", [*getattr(exc, "cleanup_problems", []), cleanup])
 
 
 def is_claimed(name: str) -> bool:

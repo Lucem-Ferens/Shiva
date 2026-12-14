@@ -8,7 +8,6 @@ from PIL import Image
 
 from shiva import agecli, jobs, output
 from shiva import ui_model as m
-from shiva.folder import FolderRefused
 from shiva.metadata import runner
 from shiva.steps import StepOptions, run_steps
 

@@ -6,14 +6,13 @@ import pytest
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtCore import QEvent, QPointF, Qt  # noqa: E402
 from PySide6.QtGui import QMouseEvent  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from shiva import tokens  # noqa: E402
 from shiva import ui_model as m  # noqa: E402
 from shiva.gui import MainWindow  # noqa: E402
-from shiva.gui import widgets  # noqa: E402
 
 QApplication.instance() or QApplication([])
 

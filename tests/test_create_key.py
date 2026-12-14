@@ -143,7 +143,6 @@ def test_unprotected_key_shows_the_second_warning_and_backup_and_public_save(app
 
 @needs_age
 def test_use_as_my_key_file_fills_the_row_and_unlocks(app, tmp_path, monkeypatch):
-    from shiva.gui import keypanel
     monkeypatch.setenv("SHIVA_SETTINGS_DIR", str(tmp_path / "s"))
     w = MainWindow()
     try:

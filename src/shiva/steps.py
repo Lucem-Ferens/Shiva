@@ -16,7 +16,7 @@ from typing import Callable
 from . import agecli, jobs, stages, storage
 from .jobs import JobResult
 from .stages import CLEAN, NULL, SHRED
-from .metadata import CleanCancelled, CleanError, Unsupported, runner
+from .metadata import CleanCancelled, Unsupported, runner
 from .shred import (ShredChanged, ShredInUse, ShredRefused, ShredVolumeRefused, StreamListError, check_target,
                     shred_tree)
 
@@ -53,7 +53,7 @@ def _kept(outcome) -> list[str]:
     return k
 
 
-def _clean_options(p: Path, opts: StepOptions, fmt: str) -> dict:
+def _clean_options(p: Path, opts: StepOptions, fmt: str | None) -> dict:
     o: dict = {"keep_orientation": opts.keep_orientation, "keep_icc": opts.keep_icc,
                "jpeg_mode": opts.jpeg_mode, "jpeg_subsampling": opts.jpeg_subsampling}
     if fmt in _ARCHIVES:
@@ -181,6 +181,7 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
         lead = "Cleaning would not change the file" if res.outcome.kept_unclean else "Nothing to remove"
         msg = f"{lead}; no copy was saved"
     else:
+        assert res.output is not None        # only an unchanged file has no copy
         msg = f"Cleaned -> {res.output.name}"
     msg += _describe(res.outcome)
     taken = jobs.usual_item(res.output, runner.clean_name(p).name)

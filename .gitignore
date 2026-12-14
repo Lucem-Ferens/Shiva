@@ -8,6 +8,10 @@ dist/
 *.dist/
 *.egg-info/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
 third_party/bin/
 *.age
 *.key

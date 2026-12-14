@@ -8,4 +8,5 @@ from .widgets import NavButton, apply_theme, high_contrast_active
 from .window import MainWindow, _KEEP, _OFFICE_FMTS, _ProbeBridge, _Worker, main
 
 __all__ = ["AboutShreddingDialog", "ConfirmDialog", "PdfDialog", "TabPage", "NavButton", "MainWindow",
-           "apply_theme", "high_contrast_active", "main"]
+           "apply_theme", "high_contrast_active", "main",
+           "_EMPTY", "_Row", "_KEEP", "_OFFICE_FMTS", "_ProbeBridge", "_Worker"]

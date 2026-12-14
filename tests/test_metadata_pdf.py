@@ -114,7 +114,8 @@ def test_data_after_eof_is_a_content_change():
 
 
 def test_info_object_emptied_even_if_referenced_elsewhere():
-    import io, pikepdf
+    import io
+    import pikepdf
     pdf = pikepdf.open(io.BytesIO(make_pdf()))
     info = pdf.make_indirect(pikepdf.Dictionary(Author="Someone", Producer="Tool"))
     pdf.trailer["/Info"] = info

@@ -6,7 +6,7 @@ import pytest
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 pytest.importorskip("PySide6")
 
-from PySide6.QtWidgets import QApplication, QLabel, QScrollArea  # noqa: E402
+from PySide6.QtWidgets import QApplication, QScrollArea  # noqa: E402
 
 from shiva import tokens  # noqa: E402
 from shiva import ui_model as m  # noqa: E402

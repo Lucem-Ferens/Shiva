@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from shiva import agecli, clean_pipeline, folder, heldfile, output, pipeline, stages, steps, storage
+from shiva import agecli, clean_pipeline, folder, heldfile, output, pipeline, stages, storage
 from shiva.metadata import CleanCancelled
 from shiva.stages import CLEAN, ENCRYPT, SHRED, VERIFY, planned
 from shiva.steps import StepOptions, run_steps

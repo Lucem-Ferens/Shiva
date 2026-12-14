@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPalette
@@ -120,6 +121,10 @@ class _NameDelegate(QStyledItemDelegate):
         option.textElideMode = Qt.ElideMiddle
 
 
+if TYPE_CHECKING:
+    from .window import MainWindow
+
+
 # ------------------------------------------------------------------ one page
 class TabPage(QWidget):
     pageStateChanged = Signal()
@@ -179,7 +184,7 @@ class TabPage(QWidget):
         else:
             self.addFolderBtn.setToolTip(tr("Add folder (Ctrl+Shift+O)"))
 
-        self.view = QStackedWidget();
+        self.view = QStackedWidget()
         self.dropCue = QLabel(""); self.dropCue.setObjectName("dropCue"); self.dropCue.setAlignment(Qt.AlignCenter)
         self.dropCue.setVisible(False)
         head, sub = _EMPTY[tab]

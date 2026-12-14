@@ -988,7 +988,10 @@ def _draw_status(p: QPainter, kind: str, s: float, color: QColor) -> None:
     pen = QPen(color, max(1.5, s / 9), Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
     p.setPen(pen); p.setBrush(Qt.NoBrush)
     r = QRectF(s * .09, s * .09, s * .82, s * .82)
-    pt = lambda x, y: QPointF(s * x, s * y)
+
+    def pt(x, y):
+        return QPointF(s * x, s * y)
+
     if kind == "warning":                                   # triangle with a bar and a dot
         p.drawPolygon([pt(.5, .08), pt(.94, .90), pt(.06, .90)])
         p.drawLine(pt(.5, .38), pt(.5, .62)); p.drawPoint(pt(.5, .76))

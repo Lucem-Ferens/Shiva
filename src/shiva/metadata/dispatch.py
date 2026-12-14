@@ -1,7 +1,7 @@
 """Format detection and the clean+verify step for one file's bytes. Runs inside the worker subprocess."""
 from __future__ import annotations
 
-from . import CleanError, CleanOutcome, Unsupported
+from . import CleanOutcome, Unsupported
 
 SUPPORTED = ("jpeg", "png", "pdf", "gif", "webp", "mp3", "flac", "ogg", "opus", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
 

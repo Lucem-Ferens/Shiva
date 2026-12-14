@@ -231,7 +231,8 @@ def test_bad_key_does_not_leave_an_empty_output_file(tmp_path):
 
 
 def test_cancel_stops_a_blocked_consumer_read(tmp_path):
-    import threading, time
+    import threading
+    import time
     ident = agecli.generate_identity(False)
     _, enc = _encrypt(tmp_path, ident)
     cancel = threading.Event()

@@ -17,6 +17,7 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
+from typing import Any
 
 from . import winjob
 
@@ -142,8 +143,9 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
     # `src` may be an already-open binary file (a held file: a second open of it is refused). Then it is read from its
     # current position and left open for the caller.
     own_in = src is not None and not hasattr(src, "read") and identity is None
-    in_f = open(src, "rb") if own_in else (src if identity is None else None)
-    in_name = src.name if own_in else "the file"
+    source: Any = src            # a path or an already-open binary file
+    in_f: Any = open(source, "rb") if own_in else (source if identity is None else None)
+    in_name = source.name if own_in else "the file"
     try:
         # With a consumer the child reads the file directly, so we never write and read the pipes
         # from the same thread (that would deadlock).
@@ -157,7 +159,9 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
                 # without the kill-on-close job, age could outlive Shiva and keep writing the part file
                 raise AgeError("Windows would not apply the safety limits to the encryption helper, so it was stopped "
                                "before it processed the file", "not_contained")
-            t_err = threading.Thread(target=lambda: err_buf.append(proc.stderr.read()), daemon=True)
+            err_pipe = proc.stderr
+            assert err_pipe is not None          # opened as a pipe above
+            t_err = threading.Thread(target=lambda: err_buf.append(err_pipe.read()), daemon=True)
             t_err.start()
             if cancel is not None:      # a read blocked on age's output cannot see cancel by itself
                 def _watch():
@@ -167,6 +171,7 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
                             return
                 threading.Thread(target=_watch, daemon=True).start()
             if identity is not None:    # first, so that a consumer reading age's output cannot wait on a key age never got
+                assert proc.stdin is not None    # a pipe whenever a key is given
                 try:
                     proc.stdin.write(identity)
                     proc.stdin.close()
@@ -196,12 +201,16 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
                 reader.drain()  # an undrained pipe would block age forever
                 h_out = reader.hasher
             elif out_f is None:
+                out_pipe = proc.stdout
+                assert out_pipe is not None
+
                 def drain():
-                    for chunk in iter(lambda: proc.stdout.read(_CHUNK), b""):
+                    for chunk in iter(lambda: out_pipe.read(_CHUNK), b""):
                         h_out.update(chunk)
                 t_out = threading.Thread(target=drain, daemon=True)
                 t_out.start()
             if identity is None and not direct_stdin:
+                assert proc.stdin is not None
                 try:
                     if feeder is not None:
                         w = _HashingWriter(proc.stdin, h_in, cancel)

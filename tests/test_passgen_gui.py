@@ -363,7 +363,6 @@ def test_the_repeat_refuses_paste_by_origin_when_settings_say_so(w, tmp_path, mo
     QTest.keyClicks(p.pwConfirmEdit, _Stub.pw)                                # typing is allowed, however it arrives
     assert p.pwConfirmEdit.text() == _Stub.pw and p.primaryBtn.isEnabled()
     p.pwConfirmEdit.setText("")
-    from PySide6.QtGui import QInputMethodEvent
     QApplication.sendEvent(p.pwConfirmEdit, _commit("abc"))                   # an input method commit of several characters
     assert p.pwConfirmEdit.text() == "abc"
     p.pwEdit.setText(_Stub.pw + "x"); p.pwConfirmEdit.setText("")             # the user's own value: paste is allowed again
@@ -383,7 +382,7 @@ def test_the_repeat_ignores_drag_events_while_generated(w, tmp_path, monkeypatch
     it ignores the drag events while the value is generated and lets them through afterwards (a real drop is a native check)."""
     block_paste()
     p = _generated_page(w, tmp_path, monkeypatch)
-    from PySide6.QtCore import QEvent, QMimeData, QPointF
+    from PySide6.QtCore import QMimeData, QPointF
     from PySide6.QtGui import QDragEnterEvent
     md = QMimeData(); md.setText("x")
     ev = QDragEnterEvent(QPointF(5, 5).toPoint(), Qt.CopyAction, md, Qt.LeftButton, Qt.NoModifier)

@@ -1,6 +1,5 @@
 """The step list widget: planned names while running, recorded words after, hidden for a single step."""
 import os
-from pathlib import Path
 
 import pytest
 

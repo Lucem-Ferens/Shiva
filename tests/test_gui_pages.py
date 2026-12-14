@@ -528,7 +528,8 @@ def test_drop_rejected_while_running(w, tmp_path):
 
 
 def test_smoke_flag_runs_offscreen():
-    import subprocess, sys
+    import subprocess
+    import sys
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONUTF8="1")
     src = str(Path(__file__).resolve().parents[1] / "src")
     env["PYTHONPATH"] = src

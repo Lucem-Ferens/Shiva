@@ -150,6 +150,7 @@ def compile_app(build_dir: Path) -> Path:
     cmd = [sys.executable, "-m", "nuitka", "--standalone", "--assume-yes-for-downloads",
            "--enable-plugin=pyside6", "--windows-console-mode=disable", "--include-package=shiva",
            "--include-package=pypdfium2", "--include-package=pypdfium2_raw",
+           "--nofollow-import-to=typing_extensions",   # installed for mypy only; no runtime dependency needs it
            "--product-name=Shiva", "--file-description=Shiva: clean metadata, encrypt and shred files",
            f"--file-version={numeric}", f"--product-version={numeric}", "--copyright=GPL-3.0-or-later",
            "--output-filename=Shiva.exe", f"--output-dir={build_dir}"]

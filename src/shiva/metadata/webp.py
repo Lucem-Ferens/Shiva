@@ -283,7 +283,6 @@ def _frame_kinds(data: bytes) -> list[str]:
 
 
 def reencode_webp(data: bytes, *, keep_icc: bool = False) -> CleanOutcome:
-    from PIL import Image
     data = bytes(data)
     out = clean_webp(data, keep_icc=keep_icc)       # structure checks and the list of removed metadata
     kinds = _frame_kinds(out.data)      # of the cleaned bytes, as the check reads them

@@ -72,7 +72,6 @@ def _lzw_decode(buf: bytearray, mcs: int, expected: int) -> None:
     eoi = clear + 1
     n_bytes = len(buf)
     size = mcs + 1
-    nxt = eoi + 1
     lens = [1] * clear + [0, 0]
     prev = -1
     pixels = 0
@@ -90,7 +89,7 @@ def _lzw_decode(buf: bytearray, mcs: int, expected: int) -> None:
         acc >>= size
         nbits -= size
         if code == clear:
-            size, nxt, prev = mcs + 1, eoi + 1, -1
+            size, prev = mcs + 1, -1
             del lens[eoi + 1:]
             continue
         if code == eoi:

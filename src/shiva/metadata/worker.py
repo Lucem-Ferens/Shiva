@@ -55,7 +55,8 @@ def sanitize_response(h: dict) -> dict:
     for key in ("removed", "kept", "content_changed", "warnings", "kept_unclean"):
         out[key] = _texts(h.get(key))
     cats = []
-    for c in (h.get("categories") if isinstance(h.get("categories"), list) else [])[:MAX_ITEMS]:
+    raw = h.get("categories")
+    for c in (raw if isinstance(raw, list) else [])[:MAX_ITEMS]:
         if isinstance(c, dict):
             cat = {str(k)[:64]: (_text(v) if isinstance(v, str) else v) for k, v in c.items()
                    if isinstance(v, (str, bool, int, float)) or v is None}

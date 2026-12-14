@@ -16,5 +16,28 @@ dev = ["pytest", "nuitka", "mutagen>=1.48"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]   # named here so that a Ruff upgrade does not change the rule set
+ignore = ["E702"]                  # several statements on one line with ";" is the style of the GUI code
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E701", "E731", "E741", "F841"]   # throw-away names and unused fixtures in test scaffolding
+
+[tool.mypy]
+# the modules on the encryption and deletion paths first; widen as they stay clean
+files = ["src/shiva/shred.py", "src/shiva/pipeline.py", "src/shiva/output.py", "src/shiva/agecli.py",
+         "src/shiva/steps.py", "src/shiva/metadata/worker.py"]
+python_version = "3.12"
+platform = "win32"
+follow_imports = "silent"   # report on the listed modules only
+
+[tool.coverage.run]
+branch = true
+source = ["shiva"]
+patch = ["subprocess"]     # the cleaning helper is a child process
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

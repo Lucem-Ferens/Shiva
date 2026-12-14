@@ -4,7 +4,7 @@ import re
 import pytest
 
 from shiva.metadata import CleanError, Unsupported, office
-from test_metadata_office import DOC_BODY, HDR, R, W, build, docx_parts, members
+from test_metadata_office import DOC_BODY, HDR, R, build, docx_parts, members
 
 MARK = "Zed Marker"
 A = 'w:id="1" w:author="%s" w:date="2021-01-02T03:04:05Z"' % MARK

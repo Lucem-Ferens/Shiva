@@ -1,6 +1,5 @@
 """Data safety: hidden streams of a single file, what the leftover sweep may touch, checked overwrite writes, age
 containment and closing the window during a scan."""
-import builtins
 import os
 import time
 from pathlib import Path

@@ -1,7 +1,6 @@
 """Text that comes from a file or from the cleaning helper must be shown as text, never as markup: a label or a tool tip that
 interprets <img src="file:///..."> loads that file (or a network path) inside the process that holds the password."""
 import os
-from pathlib import Path
 
 import pytest
 
