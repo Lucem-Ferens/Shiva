@@ -52,6 +52,17 @@ def bin_dir() -> Path:
     return Path(__file__).resolve().parents[2] / "third_party" / "bin" / "age"
 
 
+def _child_env(d: Path, passphrase: str | None) -> dict[str, str]:
+    """The whole environment of an age process: its own folder to find the plugins in, the Windows folder, and the
+    password when there is one. Nothing else from ours reaches it."""
+    env = {"PATH": str(d)}
+    if "SystemRoot" in os.environ:
+        env["SystemRoot"] = os.environ["SystemRoot"]
+    if passphrase is not None:
+        env["AGE_PASSPHRASE"] = passphrase
+    return env
+
+
 class _HashingWriter:
     """File-like wrapper around age's stdin: hashes what is written and honours cancel."""
 
@@ -122,11 +133,7 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
     exe = d / "age.exe"
     if not exe.is_file():
         raise AgeError(f"age.exe not found in {d}; run tools/fetch_third_party.py")
-    env = dict(os.environ)
-    env["PATH"] = str(d) + os.pathsep + env.get("PATH", "")
-    env.pop("AGE_PASSPHRASE", None)
-    if passphrase is not None:
-        env["AGE_PASSPHRASE"] = passphrase
+    env = _child_env(d, passphrase)
 
     if identity is not None:    # checked before anything is created
         if src is None or hasattr(src, "read"):
@@ -346,11 +353,7 @@ def _tool(name: str, args: list[str], stdin: bytes = b"", passphrase: str | None
     exe = d / name
     if not exe.is_file():
         raise AgeError(f"{name} not found in {d}; run tools/fetch_third_party.py")
-    env = dict(os.environ)
-    env["PATH"] = str(d) + os.pathsep + env.get("PATH", "")
-    env.pop("AGE_PASSPHRASE", None)
-    if passphrase is not None:
-        env["AGE_PASSPHRASE"] = passphrase
+    env = _child_env(d, passphrase)
     winjob.adopt_self()
     proc = subprocess.Popen([str(exe), *args], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, creationflags=_CREATE_NO_WINDOW)
