@@ -187,9 +187,10 @@ def selftest(folder: Path) -> None:
     sysroot = os.environ.get("SystemRoot", r"C:\Windows")
     scratch = tempfile.mkdtemp(prefix="shiva-selftest-")   # the self-test shreds a file: keep it out of C:\Windows\Temp (protected)
     env = {"SystemRoot": sysroot, "PATH": str(Path(sysroot) / "System32"),   # no Python, no age on PATH
-           "TEMP": scratch, "TMP": scratch}
+           # without SystemDrive, Windows writes its shell cache into a folder literally named "%SystemDrive%"
+           "SystemDrive": os.environ.get("SystemDrive", "C:"), "TEMP": scratch, "TMP": scratch}
     try:
-        p = subprocess.run([str(folder / "Shiva.exe"), "--selftest"], env=env, capture_output=True,
+        p = subprocess.run([str(folder / "Shiva.exe"), "--selftest"], env=env, cwd=scratch, capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=180)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)

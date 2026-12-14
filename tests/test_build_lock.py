@@ -110,3 +110,17 @@ def test_build_info_takes_the_msvc_version_key_when_the_compiler_has_no_path(tmp
 
 def test_build_info_says_unknown_without_a_compiler_report(tmp_path):
     assert build.toolchain_lines(tmp_path, {}) == ["compiler: unknown"]
+
+
+def test_the_self_test_runs_outside_the_repository_with_the_system_drive(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen.update(kwargs)
+        return build.subprocess.CompletedProcess(cmd, 0, "SELFTEST_OK", "")
+
+    monkeypatch.setattr(build.subprocess, "run", fake_run)
+    build.selftest(tmp_path)
+    assert seen["env"]["SystemDrive"]
+    assert seen["cwd"] == seen["env"]["TEMP"]
+    assert not Path(seen["cwd"]).exists()          # the scratch folder is removed afterwards
