@@ -55,7 +55,8 @@ def bin_dir() -> Path:
 def _child_env(d: Path, passphrase: str | None) -> dict[str, str]:
     """The whole environment of an age process: its own folder to find the plugins in, the Windows folder, and the
     password when there is one. Nothing else from ours reaches it."""
-    env = {"PATH": str(d)}
+    # A folder name with ";" would be split into two PATH entries; Go reads a quoted entry as one.
+    env = {"PATH": f'"{d}"' if ";" in str(d) else str(d)}
     if "SystemRoot" in os.environ:
         env["SystemRoot"] = os.environ["SystemRoot"]
     if passphrase is not None:

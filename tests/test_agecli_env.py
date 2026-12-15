@@ -79,3 +79,18 @@ def test_real_age_runs_leave_the_working_folder_empty(monkeypatch, tmp_path):
         agecli.inspect(out)
     assert (data / "pw.txt").read_bytes() == b"plain text"
     assert list(work.iterdir()) == []
+
+
+@binaries
+def test_real_age_finds_its_plugin_when_the_folder_name_has_a_semicolon(monkeypatch, tmp_path):
+    folder = tmp_path / "age;bin"
+    folder.mkdir()
+    for f in agecli.bin_dir().iterdir():
+        if f.is_file():
+            (folder / f.name).write_bytes(f.read_bytes())
+    monkeypatch.setenv("SHIVA_AGE_DIR", str(folder))
+    plain = tmp_path / "p.txt"
+    plain.write_bytes(b"plain text")
+    agecli.encrypt_passphrase(plain, tmp_path / "pw.age", "a password")
+    agecli.decrypt_passphrase(tmp_path / "pw.age", tmp_path / "pw.txt", "a password")
+    assert (tmp_path / "pw.txt").read_bytes() == b"plain text"
