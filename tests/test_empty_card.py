@@ -114,8 +114,8 @@ def _move(widget, pos):
     QApplication.sendEvent(widget, ev)
 
 
-def test_card_is_flat_and_text_sits_on_a_plate(w):
+def test_card_is_flat_and_text_sits_on_the_card(w):
     card = w.pages["clean"].emptyState
-    assert card.plate.parent() is card
+    assert not hasattr(card, "plate")
     for lab in (card.headLabel, card.subLabel):
-        assert lab.parent() is card.plate
+        assert lab.parent() is card

@@ -99,7 +99,6 @@ QToolButton#nav:checked QLabel { color: $text; font-weight: 600; }
 QToolButton#nav:focus { border: ${f_width}px solid $accent; }
 QLabel#brand { font-size: ${t_section}px; font-weight: 600; }
 QFrame#sideRule { background: $line; border: 0; max-height: 1px; min-height: 1px; }
-QLabel#navCaption { color: $text_secondary; padding: ${s2}px ${s3}px 0 ${s3}px; }
 QPushButton { border: 1px solid $line; border-radius: ${r_control}px; padding: ${s1}px ${s4}px; background: $surface_strong; color: $text; }
 QPushButton:hover { background: $surface_hover; }
 QPushButton:pressed { background: $selected; }
@@ -142,7 +141,6 @@ QPushButton#learnLink[kbFocus="true"]:focus { border: ${f_width}px solid $accent
 QPushButton#learnLink[indent="true"] { padding-left: ${s5}px; }
 QFrame#emptyDrop { border: 1px solid $line; border-radius: ${r_card}px; background: $sunken; }
 QFrame#emptyDrop QLabel { background: transparent; }
-QFrame#emptyPlate { background: $surface; border: 0; border-radius: ${r_card}px; }
 QLabel#emptyHead { font-size: ${t_section}px; font-weight: 600; }
 QLabel#emptySub { color: $text_secondary; }
 QTableWidget[dropState="ok"], QFrame#emptyDrop[dropState="ok"] { border: 2px dashed $accent; border-radius: ${r_card}px; background: $selected; }

@@ -330,7 +330,7 @@ class StatusDelegate(QStyledItemDelegate):
 
 
 class EmptyCard(QFrame):
-    """The empty-list drop surface: a card on the flat `sunken` fill with an opaque plate that holds a file icon, a heading,
+    """The empty-list drop surface: a card on the flat `sunken` fill that holds a file icon, a heading,
     one sentence, and the "Add files" / "Add folder" buttons side by side. It is the drag target
     (`dropState` property, styled by the token sheet as QFrame#emptyDrop)."""
 
@@ -342,13 +342,10 @@ class EmptyCard(QFrame):
         outerLay = QVBoxLayout(self)
         outerLay.setContentsMargins(tokens.SPACE[5], tokens.SPACE[5], tokens.SPACE[5], tokens.SPACE[5])
         outerLay.addStretch(1)
-        self.plate = QFrame(); self.plate.setObjectName("emptyPlate"); self.plate.setAttribute(Qt.WA_StyledBackground, True)
-        self.plate.setMinimumWidth(420)
-        outerLay.addWidget(self.plate, 0, Qt.AlignHCenter)
-        outerLay.addStretch(1)
-        lay = QVBoxLayout(self.plate)
-        lay.setContentsMargins(tokens.SPACE[5], tokens.SPACE[4], tokens.SPACE[5], tokens.SPACE[4])
+        lay = QVBoxLayout()
         lay.setSpacing(tokens.SPACE[1])
+        outerLay.addLayout(lay)
+        outerLay.addStretch(1)
         self.iconLabel = QLabel(); self.iconLabel.setAlignment(Qt.AlignCenter)
         self.headLabel = QLabel(); self.headLabel.setObjectName("emptyHead"); self.headLabel.setAlignment(Qt.AlignCenter)
         self.headLabel.setWordWrap(True)

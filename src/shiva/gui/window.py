@@ -87,7 +87,6 @@ class MainWindow(QMainWindow):
         self.brand = brand = QLabel("Shiva"); brand.setObjectName("brand")
         brandRow.addWidget(self.logo); brandRow.addWidget(brand, 1); nl.addLayout(brandRow)
         self.sideRuleTop = self._rule(); nl.addWidget(self.sideRuleTop)
-        self.navCaption = QLabel(tr("Tools")); self.navCaption.setObjectName("navCaption"); nl.addWidget(self.navCaption)
         self.nav: dict[str, NavButton] = {}
         for t in m.TABS:
             b = NavButton(t); self.nav[t] = b
@@ -145,8 +144,7 @@ class MainWindow(QMainWindow):
             return
         self._side_compact = on
         self.tabBar.setFixedWidth(tokens.SIDEBAR_ICON_W if on else tokens.SIDEBAR_W)
-        for w in (self.brand, self.navCaption):
-            w.setVisible(not on)
+        self.brand.setVisible(not on)
         for b in self.nav.values():
             b.set_compact(on)
 
