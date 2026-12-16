@@ -274,7 +274,7 @@ class TabPage(QWidget):
         shred_host = ecl if tab == "clean" else ng           # the Encrypt page has no parent option: it sits in the group
 
         # --- options (not shown or not enabled means un-ticked, so they never stay active invisibly)
-        self.moreOptionsRow = DisclosureRow(tr("Show more options"))
+        self.moreOptionsRow = DisclosureRow(tr("Format settings"))
         self.keepOrientCheck = WrapCheckBox(tr("JPEG: keep the rotation tag"))
         self.keepOrientCheck.setDescription(tr("Other Exif data is still removed."))
         self.keepIccCheck = WrapCheckBox(tr("Keep the colour profile"))
@@ -307,7 +307,7 @@ class TabPage(QWidget):
                                               "hold personal metadata."))
         self.uncleanHint = QLabel("⚠ " + tr("Warning: these files keep their metadata inside the encrypted copy, and their "
                                             "originals are not deleted."))
-        self.omitPartsHint = QLabel("⚠ " + tr("Warning: the cleaned copy won't contain these parts."))
+        self.omitPartsHint = QLabel("⚠ " + tr("Warning: the cleaned copy won't contain the parts that can't be cleaned."))
         self.keepPartsHint.setObjectName("keepPartsHint"); self.uncleanHint.setObjectName("uncleanHint")
         self.omitPartsHint.setObjectName("keepPartsHint")        # the same warning box
         for hint in (self.keepPartsHint, self.omitPartsHint, self.uncleanHint, self.keepQualityHint):
@@ -320,14 +320,25 @@ class TabPage(QWidget):
             ecl.addWidget(w)
         for w in (self.shredAfterCheck, self.shredAfterReason):
             shred_host.addWidget(w)
-        # "Show more options" and its children, indented under it
-        self.moreCard = OptionCard(); self.moreCard.setVisible(False)    # "Show more options" and the output folder
+        # "Format settings": one row that opens the settings of the listed formats. Closing it changes nothing: what is
+        # set stays set, the header says so, and a risky setting keeps its Warning on view.
+        self.moreCard = OptionCard(); self.moreCard.setVisible(False)
         bl.addWidget(self.moreCard)
-        self.moreCard.add_row(self.moreOptionsRow)
+        head = QWidget(); hl = QVBoxLayout(head); hl.setContentsMargins(0, 0, 0, 0); hl.setSpacing(tokens.SPACE[1])
+        self.formatSummaryLabel = QLabel(""); self.formatSummaryLabel.setObjectName("formatSummaryLabel")
+        self.formatWarnLabel = QLabel(""); self.formatWarnLabel.setObjectName("warningNote")
+        for w in (self.formatSummaryLabel, self.formatWarnLabel):
+            w.setWordWrap(True)
+        for w in (self.moreOptionsRow, self.formatSummaryLabel, self.formatWarnLabel):
+            hl.addWidget(w)
+        self.formatHead = head
+        self.moreCard.add_row(head)
+        self.imagesHead = QLabel(""); self.imagesHead.setObjectName("fieldLabel")
+        self.partsHead = QLabel(""); self.partsHead.setObjectName("fieldLabel")
         self.moreChildren, mcl = self._child_box()
         self.moreCard.add_row(self.moreChildren)
-        for w in (self.keepQualityCheck, self.keepQualityHint, self.keepQualityMore, self.keepOrientCheck,
-                  self.chroma420Check, self.keepIccCheck, self.partsLabel, self.abortPartsRadio, self.omitPartsCheck,
+        for w in (self.imagesHead, self.keepQualityCheck, self.keepQualityHint, self.keepQualityMore, self.keepOrientCheck,
+                  self.chroma420Check, self.keepIccCheck, self.partsHead, self.partsLabel, self.abortPartsRadio, self.omitPartsCheck,
                   self.keepPartsCheck, self.keepPartsHint, self.omitPartsHint):
             mcl.addWidget(w)
         for w in (self.moreOptionsRow, self.keepQualityCheck, self.keepOrientCheck, self.chroma420Check,
@@ -335,7 +346,7 @@ class TabPage(QWidget):
             w.setAccessibleName(w.text().replace("&", ""))
         # option name (ui_model.option_view) -> widget; update_controls sets shown/enabled from the view
         self._opt = {"encrypt_cleaned":self.encryptCleanedCheck, "shred_after": self.shredAfterCheck,
-                     "more": self.moreOptionsRow, "keep_quality": self.keepQualityCheck,
+                     "keep_quality": self.keepQualityCheck,
                      "keep_orient": self.keepOrientCheck, "chroma420": self.chroma420Check,
                      "keep_icc": self.keepIccCheck, "omit_parts": self.omitPartsCheck,
                      "keep_parts": self.keepPartsCheck, "allow_unclean": self.allowUncleanCheck}
@@ -345,7 +356,7 @@ class TabPage(QWidget):
         for w in (*self._opt.values(), *self._opt_notes.values(), self.moreChildren, self.partsLabel, self.abortPartsRadio,
                   self.omitPartsHint):
             w.setVisible(False)
-        self.moreOptionsRow.setVisible(False)
+        self.formatHead.setVisible(False)
         bl.insertWidget(bl.indexOf(self.moreCard), self.nextStepsGroup)
 
         # --- optional output folder (off by default; results otherwise go next to the originals)
@@ -363,7 +374,9 @@ class TabPage(QWidget):
         self._opt["out"] = self.outCheck
         if tab == "encrypt":
             self._opt["own_key"] = None       # set when the credentials group is built
-        self.moreCard.add_row(self.outCheck); self.moreCard.add_row(self.outChildren)
+        self.outCard = OptionCard(); self.outCard.setVisible(False)
+        bl.addWidget(self.outCard)
+        self.outCard.add_row(self.outCheck); self.outCard.add_row(self.outChildren)
         for w in (self.outBox, self.outNoteLabel):
             ocl.addWidget(w)
         for w in (self.outCheck, self.outChildren, self.outBox, self.outNoteLabel):
@@ -513,7 +526,8 @@ class TabPage(QWidget):
         key = self.key_mode() and self.cryptMode == "encrypt"
         return m.option_view(self.tab, self.cryptMode, ticks,
                              m.OptionFacts(any(r.info.can_unclean for r in self.rows),
-                                           any(r.info.run and r.facts.fmt in m.JPEG_HOLDERS for r in self.rows),
+                                           frozenset(r.facts.fmt for r in self.rows
+                                                     if r.info.run and r.facts.fmt_status == "supported"),
                                            key, key and self.keyPanel.keyFile.usable()))
 
     @staticmethod
@@ -927,12 +941,49 @@ class TabPage(QWidget):
             t.setToolTip("")
         t.resizeRowsToContents()
 
+    def _sync_format_card(self, v: m.OptionView) -> None:
+        card = v.shown["format_card"]
+        is_open = card and self.moreOptionsRow.isChecked()
+        self.formatHead.setVisible(card); self.moreOptionsRow.setVisible(card)
+        self.moreChildren.setVisible(is_open)
+        fmts = [r.facts.fmt for r in self.rows if r.info.run and r.facts.fmt_status == "supported"]
+        images = sum(1 for f in fmts if f in m.ICC_FMTS)
+        parts = sum(1 for f in fmts if f in m.PART_FMTS)
+        self.imagesHead.setText(dyn(f"Images ({m.unit(images, 'file')})" if images
+                                    else "Images inside documents and archives"))
+        self.imagesHead.setVisible(v.shown["keep_quality"] or v.shown["keep_icc"])
+        help_ = tr("No re-encoding. Hidden bytes may stay.")
+        if not images:      # only documents and archives are listed: say what the setting reaches
+            help_ += " " + tr("Also applies to pictures inside documents and archives.")
+        self.keepQualityCheck.setDescription(help_)
+        self.partsHead.setText(dyn(f"Documents and archives ({m.unit(parts, 'file')})"))
+        self.partsHead.setVisible(v.shown["omit_parts"])
+        changed, risky = m.format_summary(v.live) if card else ([], [])
+        summary = dyn("Changed: " + ", ".join(changed)) if changed else tr("Default settings")
+        self.formatSummaryLabel.setText(summary)
+        self.moreOptionsRow.setAccessibleDescription(summary)
+        hints = {"keep_quality": self.keepQualityHint, "omit_parts": self.omitPartsHint,
+                 "keep_parts": self.keepPartsHint}
+        warnings = "" if is_open else "\n".join(hints[n].text() for n in risky)
+        self.formatWarnLabel.setText(warnings); self.formatWarnLabel.setVisible(bool(warnings))
+        for i, r in enumerate(self.rows):       # the Note column says what a changed setting does to that file
+            item = self.fileTable.item(i, 4)
+            if item is None:
+                continue
+            notes = m.row_setting_note(r.facts.fmt, v.live) if r.info.run else []
+            text = dyn(" ".join(x for x in [r.info.note, *notes] if x))
+            item.setText(text); item.setToolTip(safe_tip(text) if text else "")
+        self.fileTable.resizeRowsToContents()       # the notes may have changed the row heights
+        self._cap_view()
+
     def update_controls(self, *_):
         if self.mode != "list":
             return
         # options: ui_model.option_view decides what is shown, enabled and live. A ticked option that is not shown or not
         # enabled is un-ticked first (each un-tick re-enters this method; the view is read again afterwards).
         for name, w in self._opt.items():
+            if name in m.FORMAT_OPTIONS and any(r.info.status == "Checking..." for r in self.rows):
+                continue        # formats are unknown until the probes return: a rebuilt list must keep its settings
             v = self._option_view()
             if w.isChecked() and not v.live[name]:
                 if w in (self.omitPartsCheck, self.keepPartsCheck):
@@ -947,7 +998,7 @@ class TabPage(QWidget):
         for w in (self.partsLabel, self.abortPartsRadio):         # the first outcome and the question follow the other two
             w.setVisible(v.shown["omit_parts"]); w.setEnabled(v.enabled["omit_parts"])
         self.omitPartsHint.setVisible(v.shown["omit_parts"] and self.omitPartsCheck.isChecked())
-        self.moreChildren.setVisible(v.live["more"])
+        self._sync_format_card(v)
         self.nextStepsGroup.setVisible(self.tab != "shred" and any(
             not w.isHidden() for w in (self.encryptCleanedCheck, self.shredAfterCheck)))
         key_enc = self.key_mode() and self.cryptMode == "encrypt"
@@ -1010,6 +1061,7 @@ class TabPage(QWidget):
         self.primaryBtn.setAccessibleDescription(reason or ps.match_text if reason is not None else "")
         self.clearBtn.setEnabled(bool(self.rows))
         self.moreCard.sync()
+        self.outCard.sync()
         self._selection_changed()
         self.pageStateChanged.emit()
         self.win.pageStateChanged.emit()

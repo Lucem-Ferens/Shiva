@@ -271,25 +271,27 @@ def tab_steps(tab: str, ticked: frozenset = frozenset()) -> frozenset:
 
 
 # ---------------------------------------------------------------- which options apply
-# The ticked checkboxes (the 11 below) are only a request. An option counts ("live") only when it is shown AND enabled
+# The ticked checkboxes (the 10 below) are only a request. An option counts ("live") only when it is shown AND enabled
 # AND ticked; callers read option values from `live`, never from widget visibility.
-OPTION_NAMES = ("encrypt_cleaned", "shred_after", "more", "keep_quality", "keep_orient", "chroma420", "keep_icc",
+OPTION_NAMES = ("encrypt_cleaned", "shred_after", "keep_quality", "keep_orient", "chroma420", "keep_icc",
                 "omit_parts", "keep_parts", "allow_unclean", "out")
+
+FORMAT_OPTIONS = ("keep_quality", "keep_orient", "chroma420", "keep_icc", "omit_parts", "keep_parts")
 
 
 @dataclass(frozen=True)
 class OptionFacts:
     can_unclean: bool = False      # some listed file can be encrypted only without cleaning
-    reencodes: bool = False        # some listed file may hold a JPEG or WebP that cleaning saves again
+    fmts: frozenset = frozenset()  # formats of the listed files that will be cleaned: a setting exists only for these
     key_mode: bool = False         # Encrypt page: recipient keys instead of a password
     key_ready: bool = False        # key mode and the user's key file is chosen and usable (plain or unlocked)
 
 
 @dataclass(frozen=True)
 class OptionView:
-    shown: dict      # name -> bool; the 11 options plus the notes that belong to one (keep_quality_hint, ...)
+    shown: dict      # name -> bool; the 10 options plus the notes that belong to one (keep_quality_hint, ...)
     enabled: dict    # name -> bool; never True for an option that is not shown
-    live: dict       # name -> bool; the 11 options only: shown and enabled and ticked
+    live: dict       # name -> bool; the 10 options only: shown and enabled and ticked
 
 
 def option_view(tab: str, crypt_mode: str, ticks, facts: OptionFacts = OptionFacts()) -> OptionView:
@@ -314,20 +316,24 @@ def option_view(tab: str, crypt_mode: str, ticks, facts: OptionFacts = OptionFac
     if live["shred_after"]:
         extra.add("shred")
     st = tab_steps(tab, frozenset(extra))
-    put("more", "clean" in st)
-    more = live["more"]
-    for n in ("keep_icc", "omit_parts", "keep_parts", "keep_quality"):
-        put(n, more)
+    fmts = facts.fmts if "clean" in st else frozenset()
+    holders = not fmts.isdisjoint(JPEG_HOLDERS)      # a JPEG or WebP, or a file that may hold one
+    put("keep_icc", not fmts.isdisjoint(ICC_FMTS))
+    put("omit_parts", not fmts.isdisjoint(PART_FMTS))
+    put("keep_parts", not fmts.isdisjoint(PART_FMTS))
+    put("keep_quality", holders)
     lossless = live["keep_quality"]          # the rotation tag matters only when the image data is kept
-    put("keep_orient", lossless)
-    put("chroma420", more and not lossless)  # smaller colour data applies only to re-encoding
+    put("keep_orient", lossless and "jpeg" in fmts)
+    put("chroma420", not fmts.isdisjoint(set(JPEG_HOLDERS) - {"webp"}) and not lossless)  # re-encoding only
     put("allow_unclean", tab == "clean" and "encrypt" in st and facts.can_unclean)
     put("out", bool(st & {"clean", "encrypt"}))
     for note, owner in (("keep_quality_hint", "keep_quality"), ("keep_quality_more", "keep_quality"),
                         ("keep_parts_hint", "keep_parts"), ("unclean_hint", "allow_unclean")):
         shown[note] = enabled[note] = live[owner]
     # saved again (lossy) is the default; ticking "keep the image data as it is" removes the reason for the warning
-    shown["reencode_hint"] = enabled["reencode_hint"] = "clean" in st and facts.reencodes and not live["keep_quality"]
+    shown["reencode_hint"] = enabled["reencode_hint"] = holders and not lossless
+    shown["format_card"] = enabled["format_card"] = any(
+        shown[n] for n in ("keep_icc", "omit_parts", "keep_quality", "keep_orient", "chroma420"))
     # "Also encrypt to my own key": Encrypt page, key mode, needs the key file. Not one of OPTION_NAMES: the Clean page never has it.
     own_shown = tab == "encrypt" and crypt_mode == "encrypt" and facts.key_mode
     shown["own_key"], enabled["own_key"] = own_shown, own_shown and facts.key_ready
@@ -601,7 +607,7 @@ STATUS_KIND = {"Done": "ok", "Processed": "ok", "Warning": "warning", "Can't be 
 
 
 ARCHIVE_PART_TIP = ("The archive holds a part whose format can't be cleaned (named under Reason), so nothing was "
-                    "written. Under \"Show more options\", choose \"When an archive part can't be cleaned\" to leave such "
+                    "written. Under \"Format settings\", choose \"When an archive part can't be cleaned\" to leave such "
                     "parts out of the copy or copy them as they are. Copied parts may still hold metadata.")
 
 

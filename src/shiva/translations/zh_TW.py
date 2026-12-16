@@ -81,7 +81,17 @@ _many({
     "Results: status, name, result, size": "結果：狀態、名稱、結果、大小",
     "Details of the selected result": "所選結果的詳細資料", "Summary of the run": "執行摘要",
     "Show in folder": "在資料夾中顯示", "Copy results": "複製結果", "Results copied.": "已複製結果。",
-    "Show more options": "顯示更多選項",
+    "Format settings": "格式設定",
+    "Default settings": "預設設定",
+    "image data kept as it is": "影像資料原樣保留", "rotation tag kept": "旋轉標記保留",
+    "colour profile kept": "色彩描述檔保留", "colour detail reduced": "色彩細節降低",
+    "uncleanable parts left out": "排除無法清理的部分", "uncleanable parts copied": "原樣複製無法清理的部分",
+    "Image data will be kept.": "影像資料會原樣保留。", "Colour profile will be kept.": "色彩描述檔會保留。",
+    "Parts that can't be cleaned will be left out.": "無法清理的部分會從副本排除。",
+    "Parts that can't be cleaned will be copied as they are.": "無法清理的部分會原樣複製。",
+    "Images (%U)": "圖片（%U）", "Images inside documents and archives": "文件與壓縮檔內的圖片",
+    "Documents and archives (%U)": "文件與壓縮檔（%U）",
+    "Also applies to pictures inside documents and archives.": "也適用於文件與壓縮檔內的圖片。",
     "Optional next steps": "選用的後續步驟",
     "Tick \"Encrypt the cleaned copies\" first.": "先勾選「加密清理後的副本」。",
     "Available when you encrypt.": "加密時才能使用。",
@@ -115,7 +125,7 @@ _many({
     "Don't clean the archive": "不清理該壓縮檔",
     "Leave the part out of the copy": "從副本排除該部分",
     "Copy the part as it is": "原樣複製該部分",
-    "Warning: the cleaned copy won't contain these parts.": "警告：清理後的副本不會包含這些部分。",
+    "Warning: the cleaned copy won't contain the parts that can't be cleaned.": "警告：清理後的副本不會包含無法清理的部分。",
     "Encrypt files that can't be cleaned": "加密無法清理的檔案",
     "Their metadata stays.": "它們的中繼資料會保留。",
     "Save results in another folder": "將結果存到其他資料夾", "Folder for the results": "存放結果的資料夾",
@@ -369,9 +379,9 @@ _many({
     "Failed. Contains a part that cannot be cleaned. Original unchanged. Learn more":
         "失敗。內含無法清理的部分。原始檔未更動。了解更多",
     ("The archive holds a part whose format can't be cleaned (named under Reason), so nothing was written. "
-     "Under \"Show more options\", choose \"When an archive part can't be cleaned\" to leave such parts out of the copy "
+     "Under \"Format settings\", choose \"When an archive part can't be cleaned\" to leave such parts out of the copy "
      "or copy them as they are. Copied parts may still hold metadata."):
-        "壓縮檔內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「顯示更多選項」的「壓縮檔中有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。",
+        "壓縮檔內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「格式設定」的「壓縮檔中有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。",
     "Shredded (best effort).": "已銷毀（盡力而為）。",
     "See details for limits at this location.": "此位置的限制請見詳細資料。",
     "Part of the original may remain.": "原始檔可能還有一部分殘留。",
@@ -592,7 +602,7 @@ for _k, (_zl, _zd, _zr) in {
 _add("Parts that cannot be cleaned", "無法清理的部分")
 _s(office._BLOCKING_REASON,
    "Shiva 無法清理這些部分，所以整個檔案會被拒絕。",
-   "要繼續，在「顯示更多選項」中選擇「從副本排除該部分」或「原樣複製該部分」。")
+   "要繼續，在「格式設定」中選擇「從副本排除該部分」或「原樣複製該部分」。")
 for _k, (_lab, _det, _cc) in office.CATEGORIES.items():
     if _cc:
         _add(f"{_lab} kept ({_det})", f"{CATALOG[_lab]}已保留（{CATALOG[_det]}）")

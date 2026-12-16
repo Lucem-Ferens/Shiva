@@ -34,16 +34,30 @@ def test_every_option_is_off_by_default(w):
         assert not any(c.isChecked() for c in pg._opt.values() if c is not None), tab
 
 
-def test_card_shows_only_rows_that_are_shown(w):
+def _jpeg(tmp_path):
+    f = tmp_path / "a.jpg"; f.write_bytes(b"\xff\xd8\xff\xe0data")
+    return f
+
+
+def _listed(w, tmp_path):
+    pg = _go(w, "clean")
+    w.add_paths([_jpeg(tmp_path)]); w.wait_for_probes()
+    return pg
+
+
+def test_card_shows_only_rows_that_are_shown(w, tmp_path):
     clean = _go(w, "clean")
-    assert clean.moreCard.isVisibleTo(clean)
-    assert len(clean.moreCard._shown_rows()) == 2          # "Show more options" and "Save results in another folder"
+    assert not clean.moreCard.isVisibleTo(clean) and clean.outCard.isVisibleTo(clean)
+    _listed(w, tmp_path)
+    assert len(clean.moreCard._shown_rows()) == 1          # the "Format settings" row
+    clean.moreOptionsRow.setChecked(True)
+    assert len(clean.moreCard._shown_rows()) == 2
     shred = _go(w, "shred")
     assert shred.moreCard._shown_rows() == [] and not shred.moreCard.isVisibleTo(shred)
 
 
-def test_dividers_are_drawn_between_shown_rows(w):
-    clean = _go(w, "clean")
+def test_dividers_are_drawn_between_shown_rows(w, tmp_path):
+    clean = _listed(w, tmp_path); clean.moreOptionsRow.setChecked(True); QApplication.processEvents()
     img = clean.moreCard.grab().toImage()
     rows = clean.moreCard._shown_rows()
     y = rows[1].geometry().top() - clean.moreCard._lay.spacing() // 2
@@ -64,15 +78,13 @@ def test_ticks_and_live_options_do_not_change_when_the_window_shrinks(w, tmp_pat
     assert ({n: c.isChecked() for n, c in pg._opt.items() if c is not None}, dict(pg._option_view().live)) == before
 
 
-def test_show_more_options_is_one_clickable_row(w):
+def test_format_settings_is_one_clickable_row(w, tmp_path):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtTest import QTest
-    pg = w.pages["clean"]
-    pg.add_paths([]); QApplication.processEvents()
+    pg = _listed(w, tmp_path)
     row = pg.moreOptionsRow
     assert row.isCheckable() and not row.isChecked()
-    w.nav["clean"].setChecked(True)
-    pg._opt["more"].setVisible(True); pg.moreCard.sync(); QApplication.processEvents()
+    QApplication.processEvents()
     QTest.mouseClick(row, Qt.LeftButton, Qt.NoModifier, QPoint(row.width() - 8, row.height() // 2))   # far right of the row
     assert row.isChecked()
     QTest.mouseClick(row, Qt.LeftButton, Qt.NoModifier, QPoint(row.width() - 8, row.height() // 2))

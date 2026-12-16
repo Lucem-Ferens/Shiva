@@ -124,23 +124,29 @@ def test_build_options_per_tab(w, tmp_path):
     assert key(e.build_options()) == (False, True, False, True)
 
 
-def test_hidden_options_are_not_active(w, tmp_path):
+def test_a_setting_exists_only_for_a_listed_format(w, tmp_path):
     p = w.pages["clean"]
-    assert p.moreOptionsRow.isVisibleTo(p)           # Clean always offers it; the shred page never does
+    assert not p.moreOptionsRow.isVisibleTo(p)           # nothing listed: nothing to set
     w.add_paths([mk(tmp_path, "a.bin")]); w.wait_for_probes()
+    assert not p.moreOptionsRow.isVisibleTo(p)
+    w.add_paths([mk(tmp_path, "a.jpg", b"\xff\xd8\xff\xe0data")]); w.wait_for_probes()
     assert p.moreOptionsRow.isVisibleTo(p) and (not p.keepOrientCheck.isVisibleTo(p))
     p.moreOptionsRow.setChecked(True); p.keepQualityCheck.setChecked(True)
     p.keepOrientCheck.setChecked(True); p.keepIccCheck.setChecked(True)
+    p.moreOptionsRow.setChecked(False)                   # closing the card changes nothing and keeps the warning on view
     o = p.build_options(); assert o.keep_orientation and o.keep_icc and o.jpeg_mode == "lossless"
-    p.moreOptionsRow.setChecked(False)
-    o = p.build_options(); assert not o.keep_orientation and not o.keep_icc and not p.keepOrientCheck.isChecked()
-    assert o.jpeg_mode == "reencode" and o.jpeg_subsampling == "source" and not p.keepQualityCheck.isChecked()
+    assert p.formatSummaryLabel.text().startswith("Changed: image data kept as it is")
+    assert p.formatWarnLabel.isVisibleTo(p) and p.formatWarnLabel.text().startswith("⚠ Warning:")
+    assert "Image data will be kept." in p.fileTable.item(1, 4).text()
+    p.clear_list()                                       # the last file of a format takes its settings with it
+    o = p.build_options(); assert not o.keep_orientation and not o.keep_icc and o.jpeg_mode == "reencode"
+    assert not p.keepQualityCheck.isChecked()
     assert not w.pages["shred"].moreOptionsRow.isVisibleTo(w.pages["shred"])
 
 
 def test_jpeg_options_follow_each_other(w, tmp_path):
     p = w.pages["clean"]
-    w.add_paths([mk(tmp_path, "a.bin")]); w.wait_for_probes()
+    w.add_paths([mk(tmp_path, "a.jpg", b"\xff\xd8\xff\xe0data")]); w.wait_for_probes()
     p.moreOptionsRow.setChecked(True)
     # default: re-encode; the colour-detail choice is offered, the rotation tag and the warning are not
     assert p.chroma420Check.isVisibleTo(p) and (not p.keepOrientCheck.isVisibleTo(p)) and (not p.keepQualityHint.isVisibleTo(p))
@@ -281,7 +287,7 @@ def test_unclean_option_has_an_inline_warning_and_no_confirmation_window(w, tmp_
 
 def test_keep_parts_option_has_an_inline_warning(w, tmp_path):
     c = w.pages["clean"]
-    w.add_paths([mk(tmp_path, "a.zip")]); w.wait_for_probes()
+    w.add_paths([_docx_unknown(tmp_path)]); w.wait_for_probes()
     c.moreOptionsRow.setChecked(True)
     assert (not c.keepPartsHint.isVisibleTo(c))
     c.keepPartsCheck.setChecked(True)
@@ -567,9 +573,10 @@ def test_archive_part_options_exclusive_hidden_and_mapped(w, tmp_path):
     p.keepPartsCheck.setChecked(True)
     assert not p.omitPartsCheck.isChecked() and p.build_options().unknown_members == "keep"
     p.omitPartsCheck.setChecked(True); assert not p.keepPartsCheck.isChecked()
-    p.moreOptionsRow.setChecked(False)
-    assert not p.omitPartsCheck.isChecked() and not p.keepPartsCheck.isChecked()
-    assert p.build_options().unknown_members == "abort"
+    p.moreOptionsRow.setChecked(False)                   # closing the card keeps the choice
+    assert p.omitPartsCheck.isChecked() and p.build_options().unknown_members == "omit"
+    p.clear_list()
+    assert not p.omitPartsCheck.isChecked() and p.build_options().unknown_members == "abort"
 
 
 def test_keep_parts_runs_without_a_confirmation_window_and_is_marked(w, tmp_path, monkeypatch):
@@ -761,7 +768,7 @@ def test_archive_part_outcomes_are_one_radio_group_with_stop_as_the_default(w, t
     import zipfile
     with zipfile.ZipFile(f, "w") as z:
         z.writestr("a.txt", "x")
-    p.add_paths([f]); QApplication.processEvents()
+    w.add_paths([f]); w.wait_for_probes()
     a, o, k = p.abortPartsRadio, p.omitPartsCheck, p.keepPartsCheck
     assert a.isVisibleTo(p) and p.partsLabel.isVisibleTo(p)
     assert a.isChecked() and not o.isChecked() and not k.isChecked() and p.build_options().unknown_members == "abort"
@@ -774,7 +781,7 @@ def test_archive_part_outcomes_are_one_radio_group_with_stop_as_the_default(w, t
     a.click()
     assert a.isChecked() and not k.isChecked() and p.build_options().unknown_members == "abort" and not p.keepPartsHint.isVisibleTo(p)
     assert p.partsGroup.exclusive() and len(p.partsGroup.buttons()) == 3
-    p.moreOptionsRow.setChecked(False)                       # hidden options are reset
+    p.clear_list()                                           # no archive listed: no choice left
     assert not p.abortPartsRadio.isVisibleTo(p) and p.build_options().unknown_members == "abort"
 
 
@@ -825,3 +832,18 @@ def test_password_mismatch_marks_the_repeat_field_invalid(w, tmp_path):
     pg.pwConfirmEdit.setText("abcdefgh1234")
     QApplication.processEvents()
     assert not pg.pwConfirmEdit.property("invalid") and pg.pwConfirmEdit.accessibleDescription() == ""
+
+
+def test_back_to_list_keeps_the_format_settings_and_notes_fit(w, tmp_path):
+    p = w.pages["clean"]
+    f = tmp_path / "a.jpg"
+    from PIL import Image
+    Image.new("RGB", (8, 8)).save(f)
+    w.add_paths([f]); w.wait_for_probes()
+    p.moreOptionsRow.setChecked(True); p.keepQualityCheck.setChecked(True); p.keepIccCheck.setChecked(True)
+    QApplication.processEvents()
+    assert p.fileTable.rowHeight(0) >= p.fileTable.sizeHintForRow(0)
+    run_and_wait(w)
+    p.back_to_list(); w.wait_for_probes()
+    o = p.build_options()
+    assert o.keep_icc and o.jpeg_mode == "lossless" and p.keepIccCheck.isChecked()
