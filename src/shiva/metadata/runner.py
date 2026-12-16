@@ -171,6 +171,7 @@ class CleanFileResult:
     snapshot: tuple[int, int] = (0, 0)   # (size, mtime_ns) of the source when it was read
     notes: list[str] = field(default_factory=list)
     unchanged: bool = False              # the cleaned bytes equal the original's: no copy was written
+    output_sha256: str = ""              # hex digest of the bytes written to `output`; "" when nothing was written
 
 
 def clean_name(src: Path) -> Path:
@@ -248,4 +249,4 @@ def clean_file(src: Path, options: dict | None = None, cancel: threading.Event |
         err = CleanError("The cleaned file changed after it was written; it was removed and nothing else was touched")
         output.attach(err, output.discard_part(final))      # it holds cleaned plaintext: overwrite it, and report if that fails
         raise err
-    return CleanFileResult(src, final, outcome, snap)
+    return CleanFileResult(src, final, outcome, snap, output_sha256=hashlib.sha256(outcome.data).hexdigest())

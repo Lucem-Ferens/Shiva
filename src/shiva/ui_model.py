@@ -687,7 +687,7 @@ def result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_bef
 def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_before: int | None = None,
                 size_after: int | None = None, uncleanable: bool = False) -> ResultRow:
     steps = tab_steps(tab, ticked)
-    shred_req = "shred" in steps
+    shred_req = "shred" in steps or r.shred_attempted      # a single row can ask for it without the check box
     created = r.created.name if r.created else None
     saved = created
     if r.created is not None and r.created.parent != r.path.parent:

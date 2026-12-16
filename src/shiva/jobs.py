@@ -21,6 +21,7 @@ class JobResult:
     ok: bool
     message: str
     created: Path | None = None     # verified output that now exists
+    created_sha256: str = ""        # content of `created` as written; recorded for cleaned copies only
     original_removed: bool = False  # True only if the original was overwritten and deleted
     cancelled: bool = False
     # structured fields for the results table (the UI must not parse `message`)
@@ -127,9 +128,11 @@ def run_jobs(paths: list[Path], passphrase: str, shred_original: bool,
              log: Callable[[str], None] = lambda s: None,
              cancel: threading.Event | None = None,
              progress: Callable[[int, int], None] = lambda done, total: None,
-             out_dir: Path | None = None, sweep: bool = True, rec=NULL) -> list[JobResult]:
+             out_dir: Path | None = None, sweep: bool = True, rec=NULL,
+             expected_sha256: str | None = None) -> list[JobResult]:
     """Encrypt each file (or decrypt if it ends with .age). One failure never stops the others.
-    `sweep=False`: the caller already removed leftovers for this run. One recorder serves a single path."""
+    `sweep=False`: the caller already removed leftovers for this run. One recorder serves a single path.
+    `expected_sha256` (single path): shred only a file with exactly this content."""
     results: list[JobResult] = []
     cred = creds.as_cred(passphrase)
     sweep_problems = sweep_leftovers(paths, out_dir, log) if sweep else []
@@ -142,7 +145,7 @@ def run_jobs(paths: list[Path], passphrase: str, shred_original: bool,
         progress(i, len(paths))
         try:
             is_dir = p.is_dir()
-            if not is_dir and not p.is_file():
+            if (not is_dir or expected_sha256 is not None) and not p.is_file():     # a folder never passes for a file
                 raise FileNotFoundError(p)
             out, removed, notes, rep = None, False, [], None
             encrypted = False
@@ -159,7 +162,8 @@ def run_jobs(paths: list[Path], passphrase: str, shred_original: bool,
                     out, rep, notes = folder.encrypt_folder_verify_shred(p, passphrase, shred_original, cancel, out_dir, rec=rec)
                     usual = p.name + ".tar.age"
                 else:
-                    out, rep = pipeline.encrypt_verify_shred(p, passphrase, shred_original, cancel, out_dir, rec=rec)
+                    out, rep = pipeline.encrypt_verify_shred(p, passphrase, shred_original, cancel, out_dir, rec=rec,
+                                                             expected_sha256=expected_sha256)
                     usual = p.name + ".age"
                 encrypted = True
                 msg = (f"Encrypted and verified -> {out.name}" if cred.can_verify

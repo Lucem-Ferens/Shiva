@@ -116,7 +116,10 @@ def decrypt_file(src: Path, passphrase: str, cancel: threading.Event | None = No
 
 def encrypt_verify_shred(src: Path, passphrase: str, shred_original: bool = True,
                          cancel: threading.Event | None = None,
-                         out_dir: Path | None = None, rec=NULL) -> tuple[Path, ShredReport | None]:
+                         out_dir: Path | None = None, rec=NULL,
+                         expected_sha256: str | None = None) -> tuple[Path, ShredReport | None]:
+    """`expected_sha256`: the content the caller means to shred. A file holding anything else is encrypted and
+    verified as usual, but kept, and the report says so."""
     src = Path(src)
     cred = creds.as_cred(passphrase)
     cred.preflight()        # unusable recipients, or a key file that is not one of them: refused before any work
@@ -161,7 +164,14 @@ def encrypt_verify_shred(src: Path, passphrase: str, shred_original: bool = True
         if cred.can_verify:
             rec.done(VERIFY)
         report = None
-        if held is not None:
+        if held is not None and expected_sha256 is not None and want != expected_sha256:
+            # `want` is the digest of the bytes read through the hold, so nothing can have changed since
+            report = ShredReport()
+            report.warning = ("the file was NOT deleted and was not changed: its content differs from the copy "
+                              "that cleaning saved")
+            report.untouched = True
+            rec.skip(SHRED)
+        elif held is not None:
             report = ShredReport()
             report.caveats = storage.with_encryption(storage.assess(src)).warnings() + report.caveats  # location-specific first
             rec.begin(SHRED)

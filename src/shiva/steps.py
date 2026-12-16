@@ -33,6 +33,7 @@ class StepOptions:
     jpeg_mode: str = "reencode"           # reencode | lossless (the image data is kept as it is)
     jpeg_subsampling: str = "source"      # source | 420 (re-encode only)
     unknown_members: str = "abort"      # archives (docx/xlsx/pptx/odt/ods/odp/zip): abort | omit | keep parts that cannot be cleaned
+    shred_copies: dict[str, str] = field(default_factory=dict)   # str(path) -> SHA-256: encrypt only, shred just these
     out_dir: Path | None = None           # save results here instead of next to the original (None = next to it)
     confirmed_changes: dict[str, list[str]] = field(default_factory=dict)  # str(path) -> content changes the user was shown
     pdf_categories: dict[str, list[str]] = field(default_factory=dict)   # str(path) -> keys to remove (PDF and Office)
@@ -129,7 +130,9 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
                                    "Nothing was changed.", error_kind="unsupported")
     if not opts.clean:
         if opts.encrypt:
-            return jobs.run_jobs([p], pw, opts.shred, cancel=cancel, out_dir=opts.out_dir, sweep=False, rec=rec)[0]
+            expected = opts.shred_copies.get(str(p))
+            return jobs.run_jobs([p], pw, opts.shred or expected is not None, cancel=cancel, out_dir=opts.out_dir,
+                                 sweep=False, rec=rec, expected_sha256=expected)[0]
         if opts.shred:
             return _shred_only(p, rec)
         return JobResult(p, False, "No step selected")
@@ -185,7 +188,7 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
         msg = f"Cleaned -> {res.output.name}"
     msg += _describe(res.outcome)
     taken = jobs.usual_item(res.output, runner.clean_name(p).name)
-    return JobResult(p, True, msg, created=res.output, original_removed=False,
+    return JobResult(p, True, msg, created=res.output, created_sha256=res.output_sha256, original_removed=False,
                      warnings=list(res.outcome.warnings), kept=_kept(res.outcome),
                      removed=_labels(res.outcome.removed), changed=_labels(res.outcome.content_changed),
                      shred_attempted=False, unchanged=res.unchanged, renamed=taken is not None, usual=taken)

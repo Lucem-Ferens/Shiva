@@ -23,7 +23,7 @@ def planned(path, opts) -> tuple[str, ...]:
         out.append(CLEAN)
     if opts.encrypt:
         out += [ENCRYPT, VERIFY]
-    if opts.shred:
+    if opts.shred or (opts.encrypt and not opts.clean and str(path) in getattr(opts, "shred_copies", {})):
         out.append(SHRED)
     return tuple(out)
 
