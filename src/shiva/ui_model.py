@@ -465,6 +465,50 @@ def disable_reason(tab: str, ticked: frozenset, n_rows: int, n_run: int, pw_reas
     return pw_reason
 
 
+# ---------------------------------------------------------------- Clean page: count line, settings summary, next step
+ICC_FMTS = ("jpeg", "png", "gif", "webp", "tiff")           # formats whose colour profile can be kept
+PART_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")   # containers that can hold a part that can't be cleaned
+_SETTING_PHRASES = (("keep_quality", "image data kept as it is"), ("keep_orient", "rotation tag kept"),
+                    ("keep_icc", "colour profile kept"), ("chroma420", "colour detail reduced"),
+                    ("omit_parts", "uncleanable parts left out"), ("keep_parts", "uncleanable parts copied"))
+_RISKY_SETTINGS = ("keep_quality", "omit_parts", "keep_parts")     # each has an inline Warning of its own
+_ROW_SETTINGS = (("keep_quality", JPEG_HOLDERS, "Image data will be kept."),
+                 ("keep_icc", ICC_FMTS, "Colour profile will be kept."),
+                 ("omit_parts", PART_FMTS, "Parts that can't be cleaned will be left out."),
+                 ("keep_parts", PART_FMTS, "Parts that can't be cleaned will be copied as they are."))
+
+
+def ready_line(n_run: int, n_unclean: int, asks_first: bool) -> list[str]:
+    """Whole sentences shown beside the Clean button; asks_first = a PDF or Office choice window will open."""
+    out = [f"{unit(n_run, 'file')} ready to clean."]
+    if n_unclean:
+        out.append(f"{n_unclean} can't be cleaned.")
+    if asks_first:
+        out.append("PDF and Office files ask what to remove first.")
+    return out
+
+
+def format_summary(live: dict) -> tuple[list[str], list[str]]:
+    """(phrases for the settings that differ from the default, names of the settings that need a Warning)."""
+    return ([text for name, text in _SETTING_PHRASES if live.get(name)],
+            [name for name in _RISKY_SETTINGS if live.get(name)])
+
+
+def row_setting_note(fmt: str | None, live: dict) -> list[str]:
+    """What the changed settings will do to a file of this format."""
+    return [text for name, fmts, text in _ROW_SETTINGS if live.get(name) and fmt in fmts]
+
+
+def next_step(results: list[JobResult], steps: frozenset, unclean: list[Path]) -> tuple[list[tuple[Path, str]], list[Path]]:
+    """(cleaned copies with their SHA-256, files that can't be cleaned) to offer for encryption after a run. Nothing after a run that
+    already encrypted: its outputs are .age files. The copies are the paths actually written, which may be numbered; each travels with the hash from
+    the same result, so the two cannot be mismatched."""
+    if "encrypt" in steps:
+        return [], []
+    copies = [(r.created, r.created_sha256) for r in results if r.ok and r.created is not None]
+    return (copies, list(unclean)) if copies else ([], [])
+
+
 def out_dir_notes(info: storage.StorageInfo, plaintext: bool) -> list[str]:
     """Honest notes about WHERE results are written. Plaintext copies (cleaned files, decrypted output) can
     stay behind on SSDs, in cloud-sync folders and on network drives; encrypted output is less sensitive."""
