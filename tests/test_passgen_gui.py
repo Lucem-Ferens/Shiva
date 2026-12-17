@@ -295,14 +295,14 @@ def test_tab_order_follows_the_visual_order(w):
     assert p.pwGenerateBtn.nextInFocusChain() is p.pwEdit and p.pwEdit.nextInFocusChain() is p.pwConfirmEdit
 
 
-def test_clean_page_gets_the_button_too(w, tmp_path):
-    Image = pytest.importorskip("PIL.Image")
-    f = tmp_path / "a.png"; Image.new("RGB", (8, 8), "red").save(f)
-    p = w.pages["clean"]; w.set_tab("clean")
-    w.add_paths([f]); w.wait_for_probes()
-    assert not p.pwGenerateBtn.isVisibleTo(p)                 # no encryption chosen: no password block
-    p.encryptCleanedCheck.setChecked(True); w.wait_for_probes()
-    assert p.pwBlock.isVisibleTo(p) and p.pwGenerateBtn.isVisibleTo(p)
+def test_one_pass_window_fills_a_generated_password_and_shows_it(w, tmp_path, monkeypatch):
+    from shiva.gui import onepass
+    monkeypatch.setattr(onepass, "PasswordGeneratorDialog", _Stub)
+    d = onepass.CleanEncryptDialog(w, 1, 0, [])
+    d.generateBtn.click()
+    assert d.pwEdit.text() == _Stub.pw and d.reveal.isChecked() and not d.confirmEdit.text()
+    d.reject()
+    assert not d.pwEdit.text() and d.take_credential() is None
 
 
 # ---------------------------------------------------------------- copy and paste on the page fields

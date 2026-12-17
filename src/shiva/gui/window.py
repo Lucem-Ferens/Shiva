@@ -19,6 +19,7 @@ from .. import output, settings, shred, stages, steps, storage, tokens
 from ..metadata import CleanError, runner
 from ..clean_pipeline import JPEG_CHANGES
 from .. import ui_model as m
+from . import onepass
 from ..i18n import dyn, tr, trf
 from .dialogs import AboutShreddingDialog, ConfirmDialog, PdfDialog
 from .info_pages import AboutPage, SettingsPage
@@ -308,7 +309,9 @@ class MainWindow(QMainWindow):
         page.refresh_rows(); page._ensure_probes()       # files that were already listed get their note too
         if gone:
             said = self.statusLine.text() if self.statusLine.text() != tr("Ready") else ""
-            self.set_status(" ".join(x for x in [said, dyn(f"{m.unit(gone, 'file')} not found.")] if x))
+            missing = dyn(f"{m.unit(gone, 'file')} not found.")
+            gap = "" if missing.endswith("\u3002") else " "
+            self.set_status(gap.join(x for x in [missing, said] if x))
         page.focus_credential()
 
     def nav_drop(self, tab: str, paths: list[Path]) -> None:
@@ -391,6 +394,14 @@ class MainWindow(QMainWindow):
         return True
 
     # ---- dialog hooks (tests replace these)
+    def ask_clean_encrypt(self, n_files: int, n_skipped: int, notes: list[str]):
+        """The password or keys for "Clean and encrypt...", or None when cancelled."""
+        layer = DimLayer(self)
+        try:
+            return onepass.ask(self, n_files, n_skipped, notes)
+        finally:
+            layer.remove()
+
     def choose_pdf_categories(self, name: str, cats: list[dict], remaining: int):
         """Returns (chosen keys, use for other PDFs) or None when cancelled."""
         dlg = PdfDialog(self, name, cats, remaining)
@@ -526,7 +537,7 @@ class MainWindow(QMainWindow):
             folders = {r.key for r in shred_rows if r.facts.is_dir}
             if m.overlapping([r.key for r in page.rows], folders) & set(page.copies):
                 return self.set_status("A cleaned copy is inside a folder that would be shredded. "
-                                       "Remove one of them from the list. Nothing was changed.")
+                                       "Remove the folder from the list. Nothing was changed.")
             if shred_rows or (opts.clean and opts.shred):
                 items, tips = m.confirm_item_lines([
                     (m.display_path(r.path) + (f" ({r.facts.count} items)" if r.facts.is_dir and r.facts.count else ""),
@@ -550,7 +561,14 @@ class MainWindow(QMainWindow):
                 for r in holders:
                     opts.confirmed_changes.setdefault(str(r.path), []).extend(sorted(JPEG_CHANGES))
             paths = [r.path for r in run_rows]
-            pw = page.take_credential()
+            if opts.clean and opts.encrypt:       # one pass from the Clean page: its own window asks, last of all
+                skipped = sum(1 for r in page.rows
+                              if r not in run_rows and r.info.status in ("Not supported", "Can't be cleaned"))
+                pw = self.ask_clean_encrypt(len(paths), skipped, out_notes)
+                if pw is None:
+                    return self.set_status("Cancelled. Nothing was changed.")
+            else:
+                pw = page.take_credential()
             if not steps.needs_passphrase(paths, opts):
                 pw = ""
             self._log = []

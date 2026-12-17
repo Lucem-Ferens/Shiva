@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPalette
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QFileDialog, QGroupBox, QHBoxLayout, QHeaderView,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QFileDialog, QGroupBox, QHBoxLayout, QHeaderView, QMenu,
                                QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QMessageBox, QPushButton,
                                QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem,
                                QTableWidget, QTableWidgetItem,
@@ -248,7 +248,9 @@ class TabPage(QWidget):
         self.includeUncleanCheck = WrapCheckBox(tr("Include files that can't be cleaned"))
         self.nextUncleanHint = QLabel("⚠ " + tr("Warning: their metadata stays inside the encrypted files."))
         self.nextUncleanHint.setObjectName("uncleanHint"); self.nextUncleanHint.setWordWrap(True)
-        for w in (head, self.includeUncleanCheck, self.nextUncleanHint):
+        self.nextTimeLabel = QLabel(tr("Next time, use \"Clean and encrypt...\" to save no unencrypted copy."))
+        self.nextTimeLabel.setWordWrap(True)
+        for w in (head, self.includeUncleanCheck, self.nextUncleanHint, self.nextTimeLabel):
             self.nextCard.add_row(w)
         self.resultBanner.setObjectName("resultBanner")
         self.runStages, self.resultStages = StageBox(), StageBox()      # while running / beside the details of a result
@@ -263,6 +265,8 @@ class TabPage(QWidget):
 
         self.noteLabel = QLabel(dyn(m.CLEAN_LIMITS if tab == "clean" else m.SHRED_LINE if tab == "shred" else ""))
         self.noteLabel.setWordWrap(True); bl.addWidget(self.noteLabel)
+        self.onePassNote = QLabel(tr("\"Clean and encrypt...\" saves no unencrypted copy."))
+        self.onePassNote.setWordWrap(True)
         self.reencodeHint = QLabel("⚠ " + dyn(m.WARN_REENCODE)); self.reencodeHint.setObjectName("reencodeHint")
         self.reencodeHint.setWordWrap(True); self.reencodeHint.setVisible(False); bl.addWidget(self.reencodeHint)
         self.aboutShredLink = QPushButton(dyn(m.ABOUT_LINK)); self.aboutShredLink.setFlat(True)
@@ -277,21 +281,14 @@ class TabPage(QWidget):
         # the same group. Whether an option counts is decided by ui_model.option_view, never by widget visibility:
         # an option that is not shown or not enabled is un-ticked and ignored.
         self.nextStepsGroup = self._group(tr("Optional next steps"), "nextStepsGroup")
-        self.encryptCleanedCheck = WrapCheckBox(tr("Encrypt the cleaned copies"))
         self.shredAfterCheck = WrapCheckBox(tr("Shred the originals after a verified encryption"))
         self.shredCopiesCheck = WrapCheckBox(tr("Shred the cleaned copies after a verified encryption"))
         self.shredCopiesCheck.setDescription(tr("Covers the cleaned copies only."))
         self.shredAfterReason = QLabel(""); self.shredAfterReason.setObjectName("shredAfterReason")
         self.shredAfterReason.setWordWrap(True)
-        for w in (self.encryptCleanedCheck, self.shredAfterCheck, self.shredCopiesCheck):
+        for w in (self.shredAfterCheck, self.shredCopiesCheck):
             w.setAccessibleName(w.text())
-        ng = self.nextStepsGroup.layout()
-        ng.addWidget(self.encryptCleanedCheck)
-        self.encryptChildren, ecl = self._child_box()       # everything that hangs off "Encrypt the cleaned copies"
-        ng.addWidget(self.encryptChildren)
-        self.encryptCleanedCheck.setVisible(tab == "clean")
-        self.encryptChildren.setVisible(tab == "clean")
-        shred_host = ecl if tab == "clean" else ng           # the Encrypt page has no parent option: it sits in the group
+        ng = self.nextStepsGroup.layout()      # filled on the Encrypt page only
 
         # --- options (not shown or not enabled means un-ticked, so they never stay active invisibly)
         self.moreOptionsRow = DisclosureRow(tr("Format settings"))
@@ -321,25 +318,18 @@ class TabPage(QWidget):
             self.partsGroup.addButton(r)
             r.setMinimumHeight(tokens.TARGET["radio_h"]); r.setAccessibleDescription(self.partsLabel.text())
         self.abortPartsRadio.setChecked(True)
-        self.allowUncleanCheck = WrapCheckBox(tr("Encrypt files that can't be cleaned"))
-        self.allowUncleanCheck.setDescription(tr("Their metadata stays."))
         self.keepPartsHint = QLabel("⚠ " + tr("Warning: parts that can't be cleaned are copied as they are and may still "
                                               "hold personal metadata."))
-        self.uncleanHint = QLabel("⚠ " + tr("Warning: these files keep their metadata inside the encrypted copy, and their "
-                                            "originals are not deleted."))
         self.omitPartsHint = QLabel("⚠ " + tr("Warning: the cleaned copy won't contain the parts that can't be cleaned."))
-        self.keepPartsHint.setObjectName("keepPartsHint"); self.uncleanHint.setObjectName("uncleanHint")
+        self.keepPartsHint.setObjectName("keepPartsHint")
         self.omitPartsHint.setObjectName("keepPartsHint")        # the same warning box
-        for hint in (self.keepPartsHint, self.omitPartsHint, self.uncleanHint, self.keepQualityHint):
+        for hint in (self.keepPartsHint, self.omitPartsHint, self.keepQualityHint):
             hint.setWordWrap(True)
         self.chroma420Check.setToolTip(tr("By default, full colour detail is kept if the original had it. This option "
                                           "saves less colour detail instead; files get smaller and thin coloured lines "
                                           "may blur."))
-        # children of "Encrypt the cleaned copies" (Clean page) or the Encrypt page's group
-        for w in (self.allowUncleanCheck, self.uncleanHint):
-            ecl.addWidget(w)
         for w in (self.shredCopiesCheck, self.shredAfterCheck, self.shredAfterReason):
-            shred_host.addWidget(w)
+            ng.addWidget(w)
         # "Format settings": one row that opens the settings of the listed formats. Closing it changes nothing: what is
         # set stays set, the header says so, and a risky setting keeps its Warning on view.
         self.moreCard = OptionCard(); self.moreCard.setVisible(False)
@@ -362,17 +352,17 @@ class TabPage(QWidget):
                   self.keepPartsCheck, self.keepPartsHint, self.omitPartsHint):
             mcl.addWidget(w)
         for w in (self.moreOptionsRow, self.keepQualityCheck, self.keepOrientCheck, self.chroma420Check,
-                  self.keepIccCheck, self.abortPartsRadio, self.omitPartsCheck, self.keepPartsCheck, self.allowUncleanCheck):
+                  self.keepIccCheck, self.abortPartsRadio, self.omitPartsCheck, self.keepPartsCheck):
             w.setAccessibleName(w.text().replace("&", ""))
         # option name (ui_model.option_view) -> widget; update_controls sets shown/enabled from the view
-        self._opt = {"encrypt_cleaned":self.encryptCleanedCheck, "shred_after": self.shredAfterCheck,
+        self._opt = {"shred_after": self.shredAfterCheck,
                      "shred_copies": self.shredCopiesCheck,
                      "keep_quality": self.keepQualityCheck,
                      "keep_orient": self.keepOrientCheck, "chroma420": self.chroma420Check,
                      "keep_icc": self.keepIccCheck, "omit_parts": self.omitPartsCheck,
-                     "keep_parts": self.keepPartsCheck, "allow_unclean": self.allowUncleanCheck}
+                     "keep_parts": self.keepPartsCheck}
         self._opt_notes = {"keep_quality_hint": self.keepQualityHint, "keep_quality_more": self.keepQualityMore,
-                           "keep_parts_hint": self.keepPartsHint, "unclean_hint": self.uncleanHint,
+                           "keep_parts_hint": self.keepPartsHint,
                            "shred_after_reason": self.shredAfterReason, "reencode_hint": self.reencodeHint}
         for w in (*self._opt.values(), *self._opt_notes.values(), self.moreChildren, self.partsLabel, self.abortPartsRadio,
                   self.omitPartsHint):
@@ -447,6 +437,7 @@ class TabPage(QWidget):
             bl.insertWidget(bl.indexOf(self.moreCard), self.pwBlock)     # the required input comes before the optional ones
         if tab == "clean":
             bl.addWidget(self.noteLabel)     # what cleaning does not do reads last, under the settings
+            bl.addWidget(self.onePassNote)
         bl.addStretch(1)       # spare height goes below the options, not into the check boxes
         # the options and the passphrase scroll only when the page is too short for them; hidden while a run or its
         # results show (what an option does comes from ui_model.option_view, never from this container's visibility)
@@ -459,13 +450,19 @@ class TabPage(QWidget):
         self.reasonLabel = QLabel(""); self.reasonLabel.setWordWrap(True)
         self.reasonLabel.setAccessibleName(tr("Why the button is disabled"))
         self.readyLabel = QLabel(""); self.readyLabel.setWordWrap(True); self.readyLabel.setVisible(False)
-        self.readyLabel.setAccessibleName(tr("Files ready to clean"))
         self.progressLabel = QLabel(""); self.progressWrap = PercentBar(); self.progressBar = self.progressWrap.bar
         # the percent sits in a pill at the filled edge (PercentBar); progressLabel carries N/M
         self.progressLabel.setVisible(False); self.progressWrap.setVisible(False)
         self.primaryBtn = QPushButton(""); self.primaryBtn.setMinimumHeight(32); self.primaryBtn.setMinimumWidth(160)
         self.primaryBtn.setProperty("primary", True)
         self.primaryBtn.setToolTip(tr("Shortcut: Ctrl+Enter"))
+        # Clean page: the arrow beside the main button holds the one-pass path
+        self.moreCleanBtn = QPushButton("▾"); self.moreCleanBtn.setMinimumHeight(32)
+        self.moreCleanBtn.setAccessibleName(tr("More ways to clean")); self.moreCleanBtn.setToolTip(tr("More ways to clean"))
+        self.moreCleanBtn.setAccessibleDescription(tr("Opens a menu with \"Clean and encrypt...\"."))
+        self.moreCleanBtn.setVisible(False)
+        self.cleanMenu = QMenu(self)
+        self.cleanEncryptAction = self.cleanMenu.addAction(tr("Clean and encrypt..."))
         self.cancelBtn = QPushButton(tr("&Cancel")); self.cancelBtn.setMinimumHeight(32); self.cancelBtn.setMinimumWidth(160)
         self.cancelBtn.setVisible(False)
         self.cancelBtn.setAccessibleName(tr("Cancel the run"))
@@ -477,20 +474,21 @@ class TabPage(QWidget):
         brow = QHBoxLayout(); brow.setContentsMargins(0, 0, tokens.SCROLLBAR_W, 0); brow.addWidget(self.reasonLabel, 1)     # same right edge as the table
         brow.addWidget(self.readyLabel, 1)
         brow.addStretch(0)        # with no reason the buttons stay at the right instead of filling the row
-        brow.addWidget(self.primaryBtn); brow.addWidget(self.cancelBtn)
+        brow.addWidget(self.primaryBtn); brow.addWidget(self.moreCleanBtn); brow.addWidget(self.cancelBtn)
         outer.addLayout(brow)
+        self.moreCleanBtn.setVisible(tab == "clean")      # it has a parent now
 
         order = [self.addFilesBtn, self.addFolderBtn, self.removeSelectedBtn, self.clearBtn, self.emptyAddBtn, self.emptyFolderBtn, self.modeEncBtn, self.modeDecBtn,
                  self.fileTable, self.encryptCopiesBtn, self.includeUncleanCheck, self.resultTable, self.showTechCheck, self.showFolderBtn, self.copyBtn, self.detailPane,
-                 self.aboutShredLink, self.encryptCleanedCheck, self.allowUncleanCheck,
+                 self.aboutShredLink,
                  self.shredCopiesCheck, self.shredAfterCheck, self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit, self.moreOptionsRow,
                  self.keepQualityCheck, self.keepQualityMore, self.keepOrientCheck,
                  self.chroma420Check, self.keepIccCheck, self.abortPartsRadio, self.omitPartsCheck, self.keepPartsCheck, self.outCheck, self.outEdit, self.outBtn,
-                 self.primaryBtn, self.cancelBtn]
+                 self.primaryBtn, self.moreCleanBtn, self.cancelBtn]
         if tab == "encrypt":        # the credentials come before the optional steps
             moved = (self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit)
             order = [w for w in order if w not in moved]
-            i = order.index(self.encryptCleanedCheck)
+            i = order.index(self.shredCopiesCheck)
             order[i:i] = [self.credPasswordRadio, self.credKeysRadio, *moved, *self.keyPanel.tab_widgets()]
         for a, b in zip(order, order[1:]):
             QWidget.setTabOrder(a, b)
@@ -510,15 +508,18 @@ class TabPage(QWidget):
         self.copyBtn.clicked.connect(self.copy_results)
         self.primaryBtn.clicked.connect(self.start)
         self.encryptCopiesBtn.clicked.connect(self._hand_off)
+        self.moreCleanBtn.clicked.connect(lambda: self.cleanMenu.popup(
+            self.moreCleanBtn.mapToGlobal(self.moreCleanBtn.rect().bottomLeft())))
+        self.cleanEncryptAction.triggered.connect(self.start_one_pass)
         self.includeUncleanCheck.toggled.connect(self._sync_offer)
         self.cancelBtn.clicked.connect(self.win.cancel)
-        for cb in (self.encryptCleanedCheck, self.shredAfterCheck, self.shredCopiesCheck):
+        for cb in (self.shredAfterCheck, self.shredCopiesCheck):
             cb.toggled.connect(self._steps_changed)
         self.moreOptionsRow.toggled.connect(self.update_controls)
         self.outCheck.toggled.connect(self._out_changed)
         self.outEdit.textChanged.connect(self._out_changed)
         self.outBtn.clicked.connect(self.choose_out_dir)
-        for w in (self.keepOrientCheck, self.keepIccCheck, self.allowUncleanCheck, self.keepQualityCheck,
+        for w in (self.keepOrientCheck, self.keepIccCheck, self.keepQualityCheck,
                   self.chroma420Check):
             w.toggled.connect(self.update_controls)
         self.omitPartsCheck.toggled.connect(self.update_controls)
@@ -554,8 +555,7 @@ class TabPage(QWidget):
         ticks = {n: w.isChecked() for n, w in self._opt.items() if w is not None}
         key = self.key_mode() and self.cryptMode == "encrypt"
         return m.option_view(self.tab, self.cryptMode, ticks,
-                             m.OptionFacts(any(r.info.can_unclean for r in self.rows),
-                                           frozenset(r.facts.fmt for r in self.rows
+                             m.OptionFacts(frozenset(r.facts.fmt for r in self.rows
                                                      if r.info.run and r.facts.fmt_status == "supported"),
                                            key, key and self.keyPanel.keyFile.usable(),
                                            any(r.key in self.copies for r in self.rows),
@@ -577,8 +577,7 @@ class TabPage(QWidget):
         """Extra steps added by the options. Decided by ui_model.option_view, not from widget visibility, so an option
         that is not shown or not enabled (or not yet un-ticked) never counts."""
         live = self._option_view().live
-        return frozenset(s for s, name in (("encrypt", "encrypt_cleaned"), ("shred", "shred_after"),
-                                           ("shred", "shred_copies")) if live[name])
+        return frozenset({"shred"} if live["shred_after"] or live["shred_copies"] else ())
 
     def _row_ticked(self, r: _Row) -> frozenset:
         """The ticks as they apply to one row: a cleaned copy follows its own shred box, every other row the other one."""
@@ -594,12 +593,8 @@ class TabPage(QWidget):
     def pending(self) -> bool:
         return any(r.busy for r in self.rows)
 
-    def _allow_unclean(self) -> bool:
-        return self._option_view().live["allow_unclean"]
-
     def run_rows(self) -> list[_Row]:
-        allow = self._allow_unclean()
-        return [r for r in self.rows if r.info.run or (allow and r.info.can_unclean)]
+        return [r for r in self.rows if r.info.run]
 
     # ---- the password generator
     def _generate_password(self) -> None:
@@ -806,6 +801,8 @@ class TabPage(QWidget):
     def _set_mode(self, mode: str) -> None:
         """Options and passphrase are on screen only in the list; a run or its results get the whole height."""
         self.mode = mode
+        if mode == "list":
+            self.moreCleanBtn.setVisible(self.tab == "clean")
         self.optionsScroll.setVisible(mode == "list")
 
     def _leave_results(self, clear: bool) -> None:
@@ -1046,13 +1043,13 @@ class TabPage(QWidget):
         self.omitPartsHint.setVisible(v.shown["omit_parts"] and self.omitPartsCheck.isChecked())
         self._sync_format_card(v)
         self.nextStepsGroup.setVisible(self.tab != "shred" and any(
-            not w.isHidden() for w in (self.encryptCleanedCheck, self.shredCopiesCheck, self.shredAfterCheck)))
+            not w.isHidden() for w in (self.shredCopiesCheck, self.shredAfterCheck)))
         self.shredAfterCheck.setText(tr("Shred the other originals after a verified encryption") if v.shown["shred_copies"]
                                      else tr("Shred the originals after a verified encryption"))
         self.shredAfterCheck.setAccessibleName(self.shredAfterCheck.text())
         key_enc = self.key_mode() and self.cryptMode == "encrypt"
         reason_text = dyn((K.shred_after_reason(self.keyPanel.cred_state()) if key_enc else None)
-                          or m.shred_after_reason(self.tab))
+                          or m.SHRED_AFTER_REASON)
         self.shredAfterReason.setText(reason_text)
         self.shredAfterCheck.setAccessibleDescription(reason_text if v.shown["shred_after_reason"] else "")
         st = self.steps(); ticked = self.ticked()
@@ -1067,8 +1064,7 @@ class TabPage(QWidget):
         self.outChildren.setVisible(out_live or not self.outNoteLabel.isHidden())
         out_reason = (self._out_problem if out_live else None)
         # passphrase block
-        encrypting = (self.tab == "encrypt" and any(i.action == "encrypt" for i in infos)) or \
-                     (self.tab == "clean" and "encrypt" in st and bool(infos))
+        encrypting = self.tab == "encrypt" and any(i.action == "encrypt" for i in infos)
         decrypting = self.tab == "encrypt" and any(i.action == "decrypt" for i in infos)
         ps = m.pw_state(self.pwEdit.text(), self.pwConfirmEdit.text(), encrypting, decrypting)
         cred_reason = None
@@ -1114,6 +1110,7 @@ class TabPage(QWidget):
         self.primaryBtn.setAccessibleDescription(reason or ps.match_text if reason is not None else "")
         self.clearBtn.setEnabled(bool(self.rows))
         self._sync_ready(reason is None and not shown, run_rows)
+        self.moreCleanBtn.setEnabled(reason is None)
         self.moreCard.sync()
         self.outCard.sync()
         self._selection_changed()
@@ -1217,7 +1214,7 @@ class TabPage(QWidget):
             shred=live["shred_after"] if self.tab == "encrypt" else "shred" in st,
             shred_copies=live.get("shred_copies", False),
             copies={str(r.path): self.copies[r.key] for r in self.run_rows() if r.key in self.copies},
-            allow_unclean=live["allow_unclean"],
+            allow_unclean=False,
             keep_orientation=live["keep_orient"],
             keep_icc=live["keep_icc"],
             jpeg_mode="lossless" if live["keep_quality"] else "reencode",
@@ -1256,9 +1253,22 @@ class TabPage(QWidget):
             self.win.set_status(dyn(m.unit(gone, noun) + " not found and left out of the run.") + " "
                                 + self.win.statusLine.text())
 
+    def start_one_pass(self) -> None:
+        """"Clean and encrypt...": only the encrypted result is written; the originals are not touched."""
+        if self.tab != "clean" or self.mode != "list":
+            return
+        self._recheck_exist()
+        self.update_controls()
+        if not self.primaryBtn.isEnabled():
+            self.win.set_status(self._blocked_text())
+            return
+        opts = replace(self.build_options(), encrypt=True, shred=False)
+        self.win.begin_run(self, opts, self.run_rows())
+
     def set_running(self, run_rows: list[_Row], opts: steps.StepOptions | None = None, verify: bool = True) -> None:
         """opts: what the worker was given (the window passes it; without it the options are read from the page)."""
         self._set_mode("running"); self._run_rows = list(run_rows); self._cap_view()
+        self.moreCleanBtn.setVisible(False)
         self.nextCard.setVisible(False)
         self._show_view(1)
         self.primaryBtn.setVisible(False); self.cancelBtn.setVisible(True); self.cancelBtn.setEnabled(True)
@@ -1377,6 +1387,7 @@ class TabPage(QWidget):
         self.progressWrap.setVisible(False); self.progressLabel.setVisible(False)
         self.cancelBtn.setVisible(False); self.primaryBtn.setVisible(True)
         self.primaryBtn.setText(tr("Back to list")); self.primaryBtn.setEnabled(True)
+        self.moreCleanBtn.setVisible(False)
         self.reasonLabel.setVisible(False); self.readyLabel.setVisible(False)
         if data:
             t.selectRow(m.first_problem_index(statuses))

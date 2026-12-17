@@ -33,11 +33,11 @@ TRAILER = "Full-disk encryption is the reliable protection."
 SHRED_TITLE = "Shred %1?"
 SHRED_BODY = ("They will be overwritten and deleted as far as the drive allows. Shiva keeps no copy and you can't "
               "undo this.")
-PIPE_BODY = ("Each original is overwritten and deleted as far as the drive allows, once its copy passes a trial "
+PIPE_BODY = ("Each original is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial "
              "decrypt. A failed check keeps it. You can't undo this.")
 COPIES_BODY = ("Each cleaned copy is overwritten and deleted as far as the drive allows, once its encrypted file "
                "passes a trial decrypt. A failed check keeps it. You can't undo this.")
-BOTH_BODY = ("Each file listed here is overwritten and deleted as far as the drive allows, once its encrypted file "
+BOTH_BODY = ("Each item listed here is overwritten and deleted as far as the drive allows, once its encrypted file "
              "passes a trial decrypt. A failed check keeps it. You can't undo this.")
 NOTE_CONTENT = ("If cleaning changes content in another way, that original is kept and the result says so.")
 # Formats that can hold a JPEG which cleaning saves again (a document or archive may hold several).
@@ -275,17 +275,15 @@ def tab_steps(tab: str, ticked: frozenset = frozenset()) -> frozenset:
 
 
 # ---------------------------------------------------------------- which options apply
-# The ticked checkboxes (the 10 below) are only a request. An option counts ("live") only when it is shown AND enabled
+# The ticked checkboxes (the 8 below) are only a request. An option counts ("live") only when it is shown AND enabled
 # AND ticked; callers read option values from `live`, never from widget visibility.
-OPTION_NAMES = ("encrypt_cleaned", "shred_after", "keep_quality", "keep_orient", "chroma420", "keep_icc",
-                "omit_parts", "keep_parts", "allow_unclean", "out")
+OPTION_NAMES = ("shred_after", "keep_quality", "keep_orient", "chroma420", "keep_icc", "omit_parts", "keep_parts", "out")
 
 FORMAT_OPTIONS = ("keep_quality", "keep_orient", "chroma420", "keep_icc", "omit_parts", "keep_parts")
 
 
 @dataclass(frozen=True)
 class OptionFacts:
-    can_unclean: bool = False      # some listed file can be encrypted only without cleaning
     fmts: frozenset = frozenset()  # formats of the listed files that will be cleaned: a setting exists only for these
     key_mode: bool = False         # Encrypt page: recipient keys instead of a password
     key_ready: bool = False        # key mode and the user's key file is chosen and usable (plain or unlocked)
@@ -295,9 +293,9 @@ class OptionFacts:
 
 @dataclass(frozen=True)
 class OptionView:
-    shown: dict      # name -> bool; the 10 options plus the notes that belong to one (keep_quality_hint, ...)
+    shown: dict      # name -> bool; the 8 options plus the notes that belong to one (keep_quality_hint, ...)
     enabled: dict    # name -> bool; never True for an option that is not shown
-    live: dict       # name -> bool; the 10 options only: shown and enabled and ticked
+    live: dict       # name -> bool; the 8 options only: shown and enabled and ticked
 
 
 def option_view(tab: str, crypt_mode: str, ticks, facts: OptionFacts = OptionFacts()) -> OptionView:
@@ -310,17 +308,10 @@ def option_view(tab: str, crypt_mode: str, ticks, facts: OptionFacts = OptionFac
         enabled[name] = is_shown and is_enabled
         live[name] = enabled[name] and bool(ticks.get(name))
 
-    put("encrypt_cleaned", tab == "clean")
-    if tab == "clean":                       # visible from the start, usable once the copies are encrypted
-        put("shred_after", True, live["encrypt_cleaned"])
-    else:
-        # in key mode the trial decrypt needs the user's key file, so shredding waits for it
-        put("shred_after", tab == "encrypt" and crypt_mode == "encrypt", not facts.key_mode or facts.key_ready)
-    extra = set()
-    if live["encrypt_cleaned"]:
-        extra.add("encrypt")
-    if live["shred_after"]:
-        extra.add("shred")
+    # the Clean page has no next-step box: encrypting is offered after the run, or in one pass from its menu
+    # in key mode the trial decrypt needs the user's key file, so shredding waits for it
+    put("shred_after", tab == "encrypt" and crypt_mode == "encrypt", not facts.key_mode or facts.key_ready)
+    extra = {"shred"} if live["shred_after"] else set()
     st = tab_steps(tab, frozenset(extra))
     fmts = facts.fmts if "clean" in st else frozenset()
     holders = not fmts.isdisjoint(JPEG_HOLDERS)      # a JPEG or WebP, or a file that may hold one
@@ -331,10 +322,9 @@ def option_view(tab: str, crypt_mode: str, ticks, facts: OptionFacts = OptionFac
     lossless = live["keep_quality"]          # the rotation tag matters only when the image data is kept
     put("keep_orient", lossless and "jpeg" in fmts)
     put("chroma420", not fmts.isdisjoint(set(JPEG_HOLDERS) - {"webp"}) and not lossless)  # re-encoding only
-    put("allow_unclean", tab == "clean" and "encrypt" in st and facts.can_unclean)
     put("out", bool(st & {"clean", "encrypt"}))
     for note, owner in (("keep_quality_hint", "keep_quality"), ("keep_quality_more", "keep_quality"),
-                        ("keep_parts_hint", "keep_parts"), ("unclean_hint", "allow_unclean")):
+                        ("keep_parts_hint", "keep_parts")):
         shown[note] = enabled[note] = live[owner]
     # saved again (lossy) is the default; ticking "keep the image data as it is" removes the reason for the warning
     shown["reencode_hint"] = enabled["reencode_hint"] = holders and not lossless
@@ -358,8 +348,7 @@ def option_view(tab: str, crypt_mode: str, ticks, facts: OptionFacts = OptionFac
     return OptionView(shown, enabled, live)
 
 
-def shred_after_reason(tab: str) -> str:
-    return "Tick \"Encrypt the cleaned copies\" first." if tab == "clean" else "Available when you encrypt."
+SHRED_AFTER_REASON = "Available when you encrypt."
 
 
 def row_info(f: Facts, tab: str, ticked: frozenset = frozenset(), overlap: bool = False,
@@ -771,7 +760,11 @@ def result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_bef
 _COPY_WORDS = (("Original shredded (best effort)", "Cleaned copy shredded (best effort)"),
                ("Original kept", "Cleaned copy kept"), ("Original unchanged.", "Cleaned copy unchanged."),
                ("The original may be partly overwritten.", "The cleaned copy may be partly overwritten."),
-               ("Old data of the original may stay on the drive.", "Old data of the cleaned copy may stay on the drive."))
+               ("Old data of the original may stay on the drive.", "Old data of the cleaned copy may stay on the drive."),
+               # the engine's own reason line (technical details)
+               ("original overwritten and removed", "cleaned copy overwritten and removed"),
+               ("the original was NOT", "the cleaned copy was NOT"),
+               ("the original could not be", "the cleaned copy could not be"))
 
 
 def _say_copy(rr: ResultRow) -> None:
@@ -780,7 +773,8 @@ def _say_copy(rr: ResultRow) -> None:
             s = s.replace(old, new)
         return s
     rr.text = words(rr.text)
-    rr.details = [words(x) if not x.startswith(("File: ", "Output: ", "Reason: ")) else x for x in rr.details]
+    rr.details = [x if x.startswith(("File: ", "Output: ")) else words(x) for x in rr.details]
+    rr.technical = [words(x) if x.startswith("Reason: ") else x for x in rr.technical]
 
 
 def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_before: int | None = None,
@@ -1021,7 +1015,7 @@ def shred_stage_word(r: JobResult, risky: bool = False, copy: bool = False) -> t
     if r.original_removed:
         return "Shredded (best effort)", "warning" if risky else "ok"
     if r.original_untouched:
-        return "Not shredded, copy kept" if copy else "Not shredded, original kept", "warning"
+        return "Not shredded, cleaned copy kept" if copy else "Not shredded, original kept", "warning"
     return "Not fully shredded", "error"
 
 

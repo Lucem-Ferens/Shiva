@@ -284,8 +284,8 @@
     <message><source>Include files that can't be cleaned (%U)</source><translation>一併加入無法清理的檔案（%U）</translation></message>
     <message><source>Warning: their metadata stays inside the encrypted files.</source><translation>警告：它們的中繼資料會留在加密檔案裡。</translation></message>
     <message><source>Opens the Encrypt page with these files listed. Nothing is encrypted yet.</source><translation>開啟「加密」頁面並列出這些檔案。尚未加密任何檔案。</translation></message>
-    <message><source>This run saved 1 cleaned copy without encryption.</source><translation>這次清理儲存了 1 個沒有加密的副本。</translation></message>
-    <message><source>This run saved %N1 cleaned copies without encryption.</source><translation>這次清理儲存了 %1 個沒有加密的副本。</translation></message>
+    <message><source>This run saved 1 cleaned copy without encryption.</source><translation>這次清理儲存了 1 個未加密的副本。</translation></message>
+    <message><source>This run saved %N1 cleaned copies without encryption.</source><translation>這次清理儲存了 %1 個未加密的副本。</translation></message>
     <message><source>Cleaned copy.</source><translation>清理後的副本。</translation></message>
     <message><source>Not cleaned.</source><translation>未清理。</translation></message>
     <message><source>Metadata stays.</source><translation>中繼資料會保留。</translation></message>
@@ -295,7 +295,7 @@
     <message><source>Shred %N1 cleaned copies after encrypting?</source><translation>加密後要銷毀 %1 個清理後的副本嗎？</translation></message>
     <message><source>Shred cleaned copies</source><translation>銷毀清理後的副本</translation></message>
     <message><source>Each cleaned copy is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>每個清理後的副本，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
-    <message><source>Each file listed here is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>這裡列出的每個檔案，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
+    <message><source>Each item listed here is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>這裡列出的每個項目，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
     <message><source>A failed check keeps it.</source><translation>檢查失敗就會保留。</translation></message>
     <message><source>Encrypt %U and shred %N1...</source><translation>加密 %U，並銷毀 %1 個...</translation></message>
     <message><source>Each result is encrypted and verified by trial decrypt before its cleaned copy is shredded.</source><translation>每個結果都會先加密並以試解密驗證，之後才銷毀清理後的副本。</translation></message>
@@ -313,13 +313,23 @@
     <message><source>Old data of the cleaned copy may stay on the drive.</source><translation>清理後副本的舊資料可能留在磁碟上。</translation></message>
     <message><source>You can't undo this.</source><translation>這無法復原。</translation></message>
     <message><source>A cleaned copy is inside a folder that would be shredded.</source><translation>有一個清理後的副本位於即將銷毀的資料夾內。</translation></message>
-    <message><source>Remove one of them from the list.</source><translation>請從清單中移除其中一項。</translation></message>
+    <message><source>Remove the folder from the list.</source><translation>從清單中移除該資料夾。</translation></message>
     <message><source>Original kept: it changed after cleaning.</source><translation>已保留原始檔：它在清理之後被更動過。</translation></message>
     <message><source>Cleaned copy kept: it changed after cleaning.</source><translation>已保留清理後的副本：它在清理之後被更動過。</translation></message>
-    <message><source>Shred it on the Shred page if you want it gone.</source><translation>若要刪除，請到「銷毀」頁面銷毀它。</translation></message>
-    <message><source>Not shredded, copy kept</source><translation>未銷毀，已保留副本</translation></message>
+    <message><source>Shred it on the Shred page if you want it gone.</source><translation>若不想保留，到「銷毀」頁面銷毀它。</translation></message>
+    <message><source>Not shredded, cleaned copy kept</source><translation>未銷毀，已保留清理後的副本</translation></message>
     <message><source>Cleaned.</source><translation>已清理。</translation></message>
-    <message><source>Files ready to clean</source><translation>可清理的檔案數</translation></message>
+    <message><source>No unencrypted copy is saved. The originals are kept.</source><translation>不會儲存未加密的副本。原始檔會保留。</translation></message>
+    <message><source>No unencrypted copy is saved.</source><translation>不會儲存未加密的副本。</translation></message>
+    <message><source>The originals are kept.</source><translation>原始檔會保留。</translation></message>
+    <message><source>Used to verify the encrypted files and to encrypt to your own key.</source><translation>用來驗證加密檔案，以及加密給您自己的金鑰。</translation></message>
+    <message><source>Without your key file, the results are not verified.</source><translation>沒有您的私鑰檔，結果不會經過驗證。</translation></message>
+    <message><source>More ways to clean</source><translation>其他清理方式</translation></message>
+    <message><source>Clean and encrypt...</source><translation>清理並加密...</translation></message>
+    <message><source>Opens a menu with "Clean and encrypt...".</source><translation>開啟含「清理並加密...」的選單。</translation></message>
+    <message><source>"Clean and encrypt..." saves no unencrypted copy.</source><translation>「清理並加密...」不會儲存未加密的副本。</translation></message>
+    <message><source>Next time, use "Clean and encrypt..." to save no unencrypted copy.</source><translation>下次改用「清理並加密...」，就不會儲存未加密的副本。</translation></message>
+    <message><source>%U can't be cleaned and will be skipped.</source><translation>%U無法清理，將略過。</translation></message>
     <message><source>%U ready to clean.</source><translation>%U可清理。</translation></message>
     <message><source>%N1 can't be cleaned.</source><translation>%N1 個無法清理。</translation></message>
     <message><source>PDF and Office files may ask what to remove first.</source><translation>PDF 與 Office 檔案可能會先詢問要移除哪些內容。</translation></message>
@@ -742,7 +752,7 @@
     <message><source>Shiva keeps no copy and you can't undo this.</source><translation>Shiva 不會保留副本，也無法復原。</translation></message>
     <message><source>After each encrypted copy passes a trial decrypt, its original is overwritten and deleted as far as the drive allows.</source><translation>每個加密副本通過試解密後，其原始檔會在磁碟允許的範圍內被覆寫並刪除。</translation></message>
     <message><source>If a check fails, the original is kept.</source><translation>如果檢查失敗，就會保留原始檔。</translation></message>
-    <message><source>Each original is overwritten and deleted as far as the drive allows, once its copy passes a trial decrypt. A failed check keeps it. You can't undo this.</source><translation>每個原始檔會在磁碟允許的範圍內被覆寫並刪除，但只在其副本通過試解密之後。檢查失敗就會保留。這無法復原。</translation></message>
+    <message><source>Each original is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt. A failed check keeps it. You can't undo this.</source><translation>每個原始檔會在磁碟允許的範圍內被覆寫並刪除，但只在其加密檔案通過試解密之後。檢查失敗就會保留。這無法復原。</translation></message>
     <message><source>Add files...</source><translation>加入檔案...</translation></message>
     <message><source>Available in a moment.</source><translation>稍後即可使用。</translation></message>
     <message><source>Close</source><translation>關閉</translation></message>

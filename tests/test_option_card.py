@@ -69,7 +69,7 @@ def test_ticks_and_live_options_do_not_change_when_the_window_shrinks(w, tmp_pat
     f = tmp_path / "a.jpg"; f.write_bytes(b"x")
     pg = _go(w, "clean")
     pg.add_paths([f]); QApplication.processEvents()
-    pg.encryptCleanedCheck.setChecked(True); pg.moreOptionsRow.setChecked(True); QApplication.processEvents()
+    pg.moreOptionsRow.setChecked(True); QApplication.processEvents()
     before = ({n: c.isChecked() for n, c in pg._opt.items() if c is not None}, dict(pg._option_view().live))
     w.resize(720, 440); QApplication.processEvents()
     after = ({n: c.isChecked() for n, c in pg._opt.items() if c is not None}, dict(pg._option_view().live))

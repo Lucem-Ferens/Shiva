@@ -195,6 +195,20 @@ def test_row_of_a_keys_run_never_claims_an_unchecked_file_was_verified(tmp_path,
     assert [x.label for x in lines] == ["Clean metadata", "Encrypt"]
 
 
+@pytest.mark.parametrize("tampered", [False, True])
+def test_one_pass_shred_with_a_key_file_needs_the_trial_decrypt_to_match(tmp_path, monkeypatch, tampered):
+    k, _ = _keys(False)
+    f = _photo(tmp_path); before = f.read_bytes()
+    if tampered:
+        monkeypatch.setattr(creds.Keys, "verify_file", lambda self, enc, cancel=None: "0" * 64)
+    r = run_steps([f], k, StepOptions(clean=True, encrypt=True, shred=True, jpeg_mode="lossless"))[0]
+    if tampered:
+        assert not r.ok and r.error_code == "verify_failed" and f.read_bytes() == before
+        assert [p.name for p in tmp_path.iterdir()] == ["a.jpg"]
+    else:
+        assert r.ok and r.original_removed and not f.exists()
+
+
 @pytest.mark.parametrize("case", ["shred without key file", "wrong key file", "no recipients"])
 def test_one_pass_refuses_before_writing_anything(tmp_path, case):
     k, _ = _keys(False, with_identity=case != "shred without key file")

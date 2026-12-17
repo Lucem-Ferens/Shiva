@@ -108,15 +108,7 @@ def test_build_options_per_tab(w, tmp_path):
     assert key(w.pages["encrypt"].build_options()) == (False, True, False, True)
     assert key(w.pages["shred"].build_options()) == (False, False, True, False)
     c, e = w.pages["clean"], w.pages["encrypt"]
-    assert not c.encryptCleanedCheck.isChecked() and not c.shredAfterCheck.isChecked()   # off at start
-    assert not e.shredAfterCheck.isChecked()
-    c.encryptCleanedCheck.setChecked(True)
-    assert key(c.build_options()) == (True, True, False, False)
-    c.shredAfterCheck.setChecked(True)
-    assert key(c.build_options()) == (True, True, True, False)
-    c.encryptCleanedCheck.setChecked(False)                  # un-ticking encrypt greys out and un-ticks "delete originals"
-    assert c.shredAfterCheck.isVisibleTo(c) and not c.shredAfterCheck.isEnabled() and not c.shredAfterCheck.isChecked()   # stays shown, greyed out, un-ticked
-    assert key(c.build_options()) == (True, False, False, False)
+    assert not c.shredAfterCheck.isVisibleTo(c) and not e.shredAfterCheck.isChecked()   # Clean has none; Encrypt: off
     e.shredAfterCheck.setChecked(True)
     assert key(e.build_options()) == (False, True, True, True)
     e.set_crypt_mode("decrypt")                              # decrypt mode: the option is not shown, un-ticked and inert
@@ -215,20 +207,12 @@ def test_passphrase_cleared_at_run_start_cannot_be_undone(w, tmp_path):
 
 
 # ---------------------------------------------------------------- pipeline options (formerly the Combine page)
-def test_clean_page_encrypt_option_and_honest_notes(w, tmp_path):
+def test_clean_page_has_no_encryption_and_points_to_the_one_pass_menu(w, tmp_path):
     c = w.pages["clean"]
-    assert not c.encryptCleanedCheck.isChecked() and c.encryptCleanedCheck.isVisibleTo(c)
-    assert c.shredAfterCheck.isVisibleTo(c) and not c.shredAfterCheck.isEnabled()   # greyed out until "Encrypt the cleaned copies" is ticked
-    assert c.shredAfterReason.isVisibleTo(c) and c.shredAfterReason.text().startswith("Tick")
     w.add_paths([mk(tmp_path, "a.bin")]); w.wait_for_probes()
-    assert "trial decrypt" not in c.noteLabel.text()
-    c.encryptCleanedCheck.setChecked(True); w.wait_for_probes()
-    assert c.shredAfterCheck.isEnabled() and not c.shredAfterReason.isVisibleTo(c) and not c.shredAfterCheck.isChecked()
-    assert "trial decrypt" in c.noteLabel.text() and "before its original is shredded" not in c.noteLabel.text()
-    assert c.rows[0].info.can_unclean                          # a.bin cannot be cleaned: needs the explicit tick
-    c.shredAfterCheck.setChecked(True); w.wait_for_probes()
-    assert "before its original is shredded" in c.noteLabel.text()
-    assert c.reasonLabel.text() == "Add at least one file that can be cleaned."
+    assert not c.shredAfterCheck.isVisibleTo(c) and not c.pwBlock.isVisibleTo(c)
+    assert "trial decrypt" not in c.noteLabel.text() and "no unencrypted copy" in c.onePassNote.text()
+    assert not c.moreCleanBtn.isEnabled()      # nothing here can be cleaned
 
 
 def test_encrypt_page_delete_originals_option(w, tmp_path):
@@ -258,31 +242,6 @@ def test_encrypt_page_delete_originals_declined_changes_nothing(w, tmp_path, mon
     assert seen["items"] == [m.display_path(f)] and seen["o"].encrypt and seen["o"].shred and not seen["o"].clean
     assert w.statusLine.text() == "Cancelled. Nothing was changed." and not w.busy
     assert e.pwEdit.text() == "long enough pw"                 # nothing started, nothing cleared
-
-
-def test_clean_unclean_checkbox_is_contextual_and_unticked_when_hidden(w, tmp_path):
-    c = w.pages["clean"]
-    w.add_paths([mk(tmp_path, "n.bin")])
-    c.encryptCleanedCheck.setChecked(True); w.wait_for_probes()
-    assert c.rows[0].info.status == "Can't be cleaned" and c.allowUncleanCheck.isVisibleTo(c)
-    assert not c.build_options().allow_unclean and c.reasonLabel.text() == "Add at least one file that can be cleaned."
-    c.allowUncleanCheck.setChecked(True)
-    assert c.build_options().allow_unclean and c.reasonLabel.text() == "Enter a password."
-    c.encryptCleanedCheck.setChecked(False)
-    assert (not c.allowUncleanCheck.isVisibleTo(c)) and not c.allowUncleanCheck.isChecked() and not c.build_options().allow_unclean
-
-
-def test_unclean_option_has_an_inline_warning_and_no_confirmation_window(w, tmp_path):
-    f = mk(tmp_path, "n.bin")
-    c = w.pages["clean"]
-    w.add_paths([f]); c.encryptCleanedCheck.setChecked(True); w.wait_for_probes()
-    assert (not c.uncleanHint.isVisibleTo(c))
-    c.allowUncleanCheck.setChecked(True)
-    assert c.uncleanHint.isVisibleTo(c) and c.uncleanHint.text().startswith("⚠ Warning:")
-    assert "metadata" in c.uncleanHint.text() and "not deleted" in c.uncleanHint.text()
-    assert not hasattr(w, "confirm_unclean") and not hasattr(w, "confirm_keep_parts")   # only irreversible actions confirm
-    c.allowUncleanCheck.setChecked(False)
-    assert (not c.uncleanHint.isVisibleTo(c))
 
 
 def test_keep_parts_option_has_an_inline_warning(w, tmp_path):
@@ -420,24 +379,6 @@ def test_shred_declined_leaves_files_and_passphrase(w, tmp_path, monkeypatch):
     w.start()
     assert f.exists() and seen["items"] == [m.display_path(f)] and not seen["o"].encrypt and not seen["o"].clean
     assert w.statusLine.text() == "Cancelled. Nothing was changed."
-
-
-def test_shred_confirmation_names_jpeg_quality_loss(w, tmp_path, monkeypatch):
-    Image = pytest.importorskip("PIL.Image")
-    f = tmp_path / "a.jpg"; Image.new("RGB", (8, 8), "red").save(f, "JPEG")
-    g = tmp_path / "b.png"; Image.new("RGB", (8, 8), "red").save(g)
-    seen = {}
-    monkeypatch.setattr(w, "confirm_shred", lambda items, notes, changes, opts, tips=None: seen.update(notes=notes, o=opts) or False)
-    c = w.pages["clean"]; w.set_tab("clean")
-    c.encryptCleanedCheck.setChecked(True); c.shredAfterCheck.setChecked(True)
-    w.add_paths([f, g]); w.wait_for_probes()
-    c.pwEdit.setText("pw-long-enough"); c.pwConfirmEdit.setText("pw-long-enough")
-    w.start()
-    assert m.NOTE_JPEG in seen["notes"] and seen["o"].jpeg_mode == "reencode"
-    assert seen["o"].confirmed_changes == {} and f.exists()     # nothing is confirmed until the window is accepted
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: True)
-    run_and_wait(w)             # accepted: the re-encoded JPEG's original is shredded like any other
-    assert not f.exists() and (tmp_path / "a.cleaned.jpg.age").exists()
 
 
 def test_pdf_use_for_others_only_when_categories_were_all_shown(w, tmp_path, monkeypatch):
@@ -809,7 +750,7 @@ def test_toolbar_table_options_and_buttons_share_the_right_edge(w):
     p = w.pages["clean"]
     def right(x):
         return x.mapTo(w, QPoint(x.width(), 0)).x()
-    assert right(p.view) == right(p.optionsScroll.viewport()) == right(p.primaryBtn)
+    assert right(p.view) == right(p.optionsScroll.viewport()) == right(p.moreCleanBtn)     # the arrow ends the row
 
 
 def test_unsupported_row_gets_the_tape_flag(w, tmp_path):
