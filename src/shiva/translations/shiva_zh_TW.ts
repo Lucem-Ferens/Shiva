@@ -318,6 +318,7 @@
     <message><source>Cleaned copy kept: it changed after cleaning.</source><translation>已保留清理後的副本：它在清理之後被更動過。</translation></message>
     <message><source>Shred it on the Shred page if you want it gone.</source><translation>若要刪除，請到「銷毀」頁面銷毀它。</translation></message>
     <message><source>Not shredded, copy kept</source><translation>未銷毀，已保留副本</translation></message>
+    <message><source>Cleaned.</source><translation>已清理。</translation></message>
     <message><source>Files ready to clean</source><translation>可清理的檔案數</translation></message>
     <message><source>%U ready to clean.</source><translation>%U可清理。</translation></message>
     <message><source>%N1 can't be cleaned.</source><translation>%N1 個無法清理。</translation></message>

@@ -159,13 +159,53 @@ def test_decrypting_without_a_key_file_has_its_own_code(tmp_path):
     assert not r.ok and r.error_code == "key_needed"
 
 
-def test_clean_pipeline_takes_a_password_only(tmp_path):
-    from shiva import clean_pipeline
-    k, _ = _keys(False)
-    f = tmp_path / "a.txt"; f.write_bytes(b"x")
-    with pytest.raises(TypeError):
-        clean_pipeline.clean_encrypt_verify_shred(f, k)
-    assert [p.name for p in tmp_path.iterdir()] == ["a.txt"]
+def _photo(tmp_path):
+    from PIL import Image
+    f = tmp_path / "a.jpg"
+    exif = Image.Exif(); exif[0x010F] = "TestCam"
+    Image.new("RGB", (16, 16), (1, 2, 3)).save(f, "JPEG", exif=exif.tobytes())
+    return f
+
+
+@pytest.mark.parametrize("with_identity", [True, False])
+def test_one_pass_to_keys_writes_only_the_encrypted_file(tmp_path, pq, with_identity):
+    k, ident = _keys(pq, with_identity)
+    f = _photo(tmp_path); before = f.read_bytes()
+    r = run_steps([f], k, StepOptions(clean=True, encrypt=True))[0]
+    assert r.ok and r.key_mode and r.verified_with_key is with_identity and r.recipient_count == 1
+    assert ("not opened to check" in r.message) is not with_identity
+    assert ("verify", "done" if with_identity else "skipped") in r.stages
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["a.cleaned.jpg.age", "a.jpg"] and f.read_bytes() == before
+    out = tmp_path / "back.jpg"; agecli.decrypt_identity(r.created, out, ident)
+    assert b"TestCam" not in out.read_bytes()
+
+
+@pytest.mark.parametrize("unchanged", [False, True])
+def test_row_of_a_keys_run_never_claims_an_unchecked_file_was_verified(tmp_path, unchanged):
+    from shiva import ui_model
+    k, _ = _keys(False, with_identity=False)
+    f = _photo(tmp_path)
+    if unchanged:        # clean once, then run the clean copy: nothing is left to remove
+        f = run_steps([f], "", StepOptions(clean=True, encrypt=False, jpeg_mode="lossless"))[0].created
+    r = run_steps([f], k, StepOptions(clean=True, encrypt=True, jpeg_mode="lossless"))[0]
+    assert r.ok and r.unchanged is unchanged
+    row = ui_model.result_row(r, "clean", frozenset({"encrypt"}))
+    assert "and verified" not in row.text and "Encrypted" in row.text
+    lines = ui_model.planned_stage_lines(f, StepOptions(clean=True), frozenset({"clean", "encrypt"}), verify=False)
+    assert [x.label for x in lines] == ["Clean metadata", "Encrypt"]
+
+
+@pytest.mark.parametrize("case", ["shred without key file", "wrong key file", "no recipients"])
+def test_one_pass_refuses_before_writing_anything(tmp_path, case):
+    k, _ = _keys(False, with_identity=case != "shred without key file")
+    if case == "wrong key file":
+        k = creds.Keys(k.recipients, agecli.generate_identity(False))
+    if case == "no recipients":
+        k = creds.Keys([], None)
+    f = _photo(tmp_path); before = f.read_bytes()
+    r = run_steps([f], k, StepOptions(clean=True, encrypt=True, shred=case == "shred without key file"))[0]
+    assert not r.ok and r.error_code in ("key_needed_to_verify", "key_mismatch", "recipient_rejected")
+    assert [p.name for p in tmp_path.iterdir()] == ["a.jpg"] and f.read_bytes() == before
 
 
 def test_run_jobs_marks_key_runs_and_only_key_runs(tmp_path):

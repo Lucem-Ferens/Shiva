@@ -887,6 +887,10 @@ def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_be
             head = "Encrypted without cleaning (its metadata stays)." if uncleanable else "Cleaned, encrypted and verified."
             if r.unchanged:
                 head = unchanged_text(r, True)
+            if r.key_mode and r.recipient_count and not uncleanable:      # keys: say only what was checked
+                head = (head.replace("Encrypted and verified.", _encrypt_head(r)) if r.unchanged
+                        else "Cleaned. " + _encrypt_head(r))
+                warn = warn or _pq_unconfirmed(r)
         else:
             head, warn = _encrypt_head(r), warn or _pq_unconfirmed(r)
         if r.original_removed:
@@ -1001,11 +1005,11 @@ def _stage_label(name: str, copy: bool) -> str | None:
     return "Shred cleaned copy" if copy and name == stages.SHRED else STAGE_LABEL.get(name)
 
 
-def planned_stage_lines(path, opts, steps: frozenset, copy: bool = False) -> list[StageLine]:
+def planned_stage_lines(path, opts, steps: frozenset, copy: bool = False, verify: bool = True) -> list[StageLine]:
     """Planned stages of one item for the running state: names only. Empty unless two or more steps are ticked."""
     if len(steps) < 2:
         return []
-    names = stages.planned(path, opts)
+    names = [n for n in stages.planned(path, opts) if verify or n != stages.VERIFY]
     return [StageLine(_stage_label(n, copy)) for n in names] if len(names) >= 2 else []
 
 

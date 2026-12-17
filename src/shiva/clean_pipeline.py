@@ -4,7 +4,8 @@ trial-decrypt, then optionally shred the original.
 The original is shredded only if ALL hold: the caller asked for it, the cleaning changed no content or the caller
 confirmed the listed content changes, the original is unchanged since it was read, and the ciphertext verified.
 Unsupported files are refused unless allow_unclean is set; those are encrypted as they are, marked NOT cleaned,
-and their original is never shredded by this function."""
+and their original is never shredded by this function. With recipient keys and no key file there is no trial decrypt:
+the output is not verified and shredding is refused."""
 from __future__ import annotations
 
 import hashlib
@@ -14,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-from . import agecli, output, pipeline, storage
+from . import agecli, creds, output, pipeline, storage
 from .metadata import CleanOutcome, Unsupported, runner
 from .metadata.jpeg import REENCODE_CHANGES
 from .metadata.webp import REENCODED as WEBP_REENCODED
@@ -39,8 +40,10 @@ def clean_encrypt_verify_shred(src: Path, passphrase: str, options: dict | None 
                                confirmed_changes: Iterable[str] = (), allow_unclean: bool = False,
                                cancel: threading.Event | None = None,
                                out_dir: Path | None = None, rec=NULL) -> CleanEncryptResult:
-    if not isinstance(passphrase, str):      # this pipeline takes a password only
-        raise TypeError("clean_encrypt_verify_shred needs a password")
+    cred = creds.as_cred(passphrase)
+    cred.preflight()        # unusable recipients, or a key file that is not one of them: refused before any work
+    if shred_original and not cred.can_verify:     # no private key, no trial decrypt: nothing may be shredded
+        raise agecli.AgeError("shredding needs a key file for the trial decrypt; nothing was changed", "key_needed_to_verify")
     src = Path(src)
     base = output.dest_dir(src, out_dir)
     options = options or {}
@@ -104,16 +107,20 @@ def clean_encrypt_verify_shred(src: Path, passphrase: str, options: dict | None 
         try:
             rec.begin(ENCRYPT)
             if plain is not None:
-                want = agecli.encrypt_stream(lambda w: w.write(plain), part, passphrase, cancel)
+                want = cred.encrypt_stream(lambda w: w.write(plain), part, cancel)
                 if want != hashlib.sha256(plain).hexdigest():
                     raise agecli.AgeError("internal check failed: encrypted bytes differ from the cleaned bytes", "verify_failed")
             else:
-                want = agecli.encrypt_passphrase(src, part, passphrase, cancel=cancel)
+                want = cred.encrypt_file(src, part, cancel)
             rec.done(ENCRYPT)
-            rec.begin(VERIFY)
-            got = agecli.decrypt_hash_passphrase(part, passphrase, cancel=cancel)
-            if got != want:
-                raise agecli.AgeError("verification failed: decrypted output differs from what was encrypted", "verify_failed")
+            if cred.can_verify:
+                rec.begin(VERIFY)
+                got = cred.verify_file(part, cancel)
+                if got != want:
+                    raise agecli.AgeError("verification failed: decrypted output differs from what was encrypted",
+                                          "verify_failed")
+            else:
+                rec.skip(VERIFY)
             if snap is not None:
                 now = os.stat(src)
                 if (now.st_size, now.st_mtime_ns) != tuple(snap):
@@ -129,7 +136,8 @@ def clean_encrypt_verify_shred(src: Path, passphrase: str, options: dict | None 
             storage.prefetch_encryption(src)    # ask Windows now, before anything is published or shredded
         if not output.intact(dst, ident):
             raise agecli.AgeError(f"{dst.name} changed after verification; the original was NOT removed", "changed_after_verify")
-        rec.done(VERIFY)
+        if cred.can_verify:
+            rec.done(VERIFY)
 
         report = None
         if can_shred:

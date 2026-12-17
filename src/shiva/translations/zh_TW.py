@@ -284,6 +284,7 @@ _many({
     "Cleaned copy kept: it changed after cleaning.": "已保留清理後的副本：它在清理之後被更動過。",
     "Shred it on the Shred page if you want it gone.": "若要刪除，請到「銷毀」頁面銷毀它。",
     "Not shredded, copy kept": "未銷毀，已保留副本",
+    "Cleaned.": "已清理。",
     # button labels
     "Files ready to clean": "可清理的檔案數", "%U ready to clean.": "%U可清理。",
     "%N1 can't be cleaned.": "%N1 個無法清理。",

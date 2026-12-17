@@ -138,6 +138,7 @@ class TabPage(QWidget):
         self._results: list[tuple[m.ResultRow, object]] = []
         self._run_ticked: frozenset = frozenset()      # the ticks of the last started run: its views read only these
         self._run_opts: steps.StepOptions | None = None
+        self._run_verify = True
         # Encrypt page: files handed over from the Clean results. copies: path key -> SHA-256 of the copy as saved. An
         # entry lives while its row is listed (not until a run): a kept copy must never turn into an ordinary original.
         self.copies: dict[str, str] = {}
@@ -1255,7 +1256,7 @@ class TabPage(QWidget):
             self.win.set_status(dyn(m.unit(gone, noun) + " not found and left out of the run.") + " "
                                 + self.win.statusLine.text())
 
-    def set_running(self, run_rows: list[_Row], opts: steps.StepOptions | None = None) -> None:
+    def set_running(self, run_rows: list[_Row], opts: steps.StepOptions | None = None, verify: bool = True) -> None:
         """opts: what the worker was given (the window passes it; without it the options are read from the page)."""
         self._set_mode("running"); self._run_rows = list(run_rows); self._cap_view()
         self.nextCard.setVisible(False)
@@ -1267,6 +1268,7 @@ class TabPage(QWidget):
         self.progressWrap.setVisible(True); self.progressLabel.setVisible(True)
         self.cancelBtn.setToolTip(tr("Stops after the current item. Finished items are kept."))
         self.restore_focus()      # the primary button that had focus is hidden now
+        self._run_verify = verify        # False: keys without a key file, so no trial decrypt is planned
         self._run_opts = opts = opts or self.build_options()
         # from the options, not the boxes: taking the key out of memory re-locks the file and unticks "shred"
         self._run_ticked = frozenset(name for name, on in (("encrypt", self.tab == "clean" and opts.encrypt),
@@ -1301,7 +1303,8 @@ class TabPage(QWidget):
                     status_item(it, "Processed" if i < done else "Working..." if i == done else "Waiting", self._theme())
         cur = self._run_rows[done] if done < total else None
         self._show_stages(cur.path.name if cur else "",
-                          m.planned_stage_lines(cur.path, self._run_opts, self._run_steps, self._is_copy(cur)) if cur else [])
+                          m.planned_stage_lines(cur.path, self._run_opts, self._run_steps, self._is_copy(cur),
+                                                  self._run_verify) if cur else [])
         if done < total:
             self._progress_base = trf("Working on %N1 of %N2: %3", done + 1, total, self._run_rows[done].path.name)
         else:

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import agecli, jobs, stages, storage
+from . import agecli, creds, jobs, stages, storage
 from .jobs import JobResult
 from .stages import CLEAN, NULL, SHRED
 from .metadata import CleanCancelled, Unsupported, runner
@@ -119,9 +119,6 @@ def run_steps(paths: list[Path], passphrase: str, opts: StepOptions,
 
 
 def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> JobResult:
-    if getattr(pw, "is_keys", False) and opts.clean:     # the Clean page stays password-only
-        return JobResult(p, False, "Cleaning and encrypting to keys is not available. Nothing was changed.",
-                         error_kind="unsupported")
     if p.suffix.lower() == ".age":
         if opts.decrypt_age:                             # decrypt, never combined with other steps
             return jobs.run_jobs([p], pw, False, cancel=cancel, out_dir=opts.out_dir, sweep=False)[0]
@@ -148,10 +145,14 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
         r = clean_pipeline.clean_encrypt_verify_shred(p, pw, copts, opts.shred,
                                                       opts.confirmed_changes.get(str(p), ()),
                                                       opts.allow_unclean, cancel, opts.out_dir, rec=rec)
-        msg = f"{'Cleaned, encrypted' if r.cleaned else 'Encrypted WITHOUT cleaning'} and verified -> {r.output.name}"
+        cred = creds.as_cred(pw)
+        lead = "Cleaned, encrypted" if r.cleaned else "Encrypted WITHOUT cleaning"
+        checked = "and verified" if cred.can_verify else "but not opened to check"
+        msg = f"{lead} {checked} -> {r.output.name}"
         if r.unchanged:
             lead = "Cleaning would not change the file" if r.outcome is not None and r.outcome.kept_unclean else "Nothing to remove"
-            msg = f"{lead}; encrypted and verified -> {r.output.name}"
+            msg = f"{lead}; " + ("encrypted and verified" if cred.can_verify else "encrypted, not opened to check")
+            msg += f" -> {r.output.name}"
         if r.outcome is not None:
             msg += _describe(r.outcome)
         msg += "".join(f"; NOTE: {n}" for n in r.notes)
@@ -173,7 +174,8 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
                          removed=_labels(r.outcome.removed) if r.outcome else [],
                          changed=_labels(r.outcome.content_changed) if r.outcome else [],
                          shred_attempted=r.shred_report is not None,
-                         original_untouched=bool(r.shred_report and r.shred_report.warning and r.shred_report.untouched))
+                         original_untouched=bool(r.shred_report and r.shred_report.warning and r.shred_report.untouched),
+                         key_mode=cred.is_keys, **jobs._key_facts(cred, r.output))
     # clean only; the original is never touched
     status, fmt = runner.classify(p)
     if status != "supported":
