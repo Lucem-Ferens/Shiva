@@ -275,6 +275,49 @@
     <message><source>⚠ Warning: short password. Use 8 or more characters.</source><translation>⚠ 警告：密碼太短。使用 8 個字元以上。</translation></message>
     <message><source>✓ Passwords match</source><translation>✓ 兩次密碼相符</translation></message>
     <message><source>✗ Passwords do not match</source><translation>✗ 兩次密碼不相符</translation></message>
+    <message><source>Shred the cleaned copies after a verified encryption</source><translation>加密並驗證無誤後，銷毀清理後的副本</translation></message>
+    <message><source>Covers the cleaned copies only.</source><translation>只涵蓋清理後的副本。</translation></message>
+    <message><source>Shred the other originals after a verified encryption</source><translation>加密並驗證無誤後，銷毀其他原始檔</translation></message>
+    <message><source>Encrypt copies...</source><translation>加密副本...</translation></message>
+    <message><source>Encrypt files...</source><translation>加密檔案...</translation></message>
+    <message><source>Include files that can't be cleaned</source><translation>一併加入無法清理的檔案</translation></message>
+    <message><source>Include files that can't be cleaned (%U)</source><translation>一併加入無法清理的檔案（%U）</translation></message>
+    <message><source>Warning: their metadata stays inside the encrypted files.</source><translation>警告：它們的中繼資料會留在加密檔案裡。</translation></message>
+    <message><source>Opens the Encrypt page with these files listed. Nothing is encrypted yet.</source><translation>開啟「加密」頁面並列出這些檔案。尚未加密任何檔案。</translation></message>
+    <message><source>This run saved 1 cleaned copy without encryption.</source><translation>這次清理儲存了 1 個沒有加密的副本。</translation></message>
+    <message><source>This run saved %N1 cleaned copies without encryption.</source><translation>這次清理儲存了 %1 個沒有加密的副本。</translation></message>
+    <message><source>Cleaned copy.</source><translation>清理後的副本。</translation></message>
+    <message><source>Not cleaned.</source><translation>未清理。</translation></message>
+    <message><source>Metadata stays.</source><translation>中繼資料會保留。</translation></message>
+    <message><source>A cleaned copy in the list could not be matched.</source><translation>清單中有一個清理後的副本對不上紀錄。</translation></message>
+    <message><source>Cleaned copies: %1</source><translation>清理後的副本：%1</translation></message>
+    <message><source>Shred 1 cleaned copy after encrypting?</source><translation>加密後要銷毀 1 個清理後的副本嗎？</translation></message>
+    <message><source>Shred %N1 cleaned copies after encrypting?</source><translation>加密後要銷毀 %1 個清理後的副本嗎？</translation></message>
+    <message><source>Shred cleaned copies</source><translation>銷毀清理後的副本</translation></message>
+    <message><source>Each cleaned copy is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>每個清理後的副本，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
+    <message><source>Each file listed here is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>這裡列出的每個檔案，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
+    <message><source>A failed check keeps it.</source><translation>檢查失敗就會保留。</translation></message>
+    <message><source>Encrypt %U and shred %N1...</source><translation>加密 %U，並銷毀 %1 個...</translation></message>
+    <message><source>Each result is encrypted and verified by trial decrypt before its cleaned copy is shredded.</source><translation>每個結果都會先加密並以試解密驗證，之後才銷毀清理後的副本。</translation></message>
+    <message><source>Each result is encrypted and verified by trial decrypt before its source file is shredded.</source><translation>每個結果都會先加密並以試解密驗證，之後才銷毀來源檔案。</translation></message>
+    <message><source>Shred cleaned copy</source><translation>銷毀清理後的副本</translation></message>
+    <message><source>Cleaned copy shredded (best effort).</source><translation>已銷毀清理後的副本（盡力而為）。</translation></message>
+    <message><source>Cleaned copy kept.</source><translation>已保留清理後的副本。</translation></message>
+    <message><source>Cleaned copy kept (not shredded; see details).</source><translation>已保留清理後的副本（未銷毀；請見詳細資料）。</translation></message>
+    <message><source>The cleaned copy may be partly overwritten.</source><translation>清理後的副本可能已被部分覆寫。</translation></message>
+    <message><source>Cleaned copy unchanged.</source><translation>清理後的副本未更動。</translation></message>
+    <message><source>Cleaned copy shredded (best effort): yes</source><translation>清理後的副本已銷毀（盡力而為）：是</translation></message>
+    <message><source>Cleaned copy shredded (best effort): not completely</source><translation>清理後的副本已銷毀（盡力而為）：未完全</translation></message>
+    <message><source>Cleaned copy shredded (best effort): not shredded</source><translation>清理後的副本：未銷毀</translation></message>
+    <message><source>Original shredded (best effort): not shredded</source><translation>原始檔：未銷毀</translation></message>
+    <message><source>Old data of the cleaned copy may stay on the drive.</source><translation>清理後副本的舊資料可能留在磁碟上。</translation></message>
+    <message><source>You can't undo this.</source><translation>這無法復原。</translation></message>
+    <message><source>A cleaned copy is inside a folder that would be shredded.</source><translation>有一個清理後的副本位於即將銷毀的資料夾內。</translation></message>
+    <message><source>Remove one of them from the list.</source><translation>請從清單中移除其中一項。</translation></message>
+    <message><source>Original kept: it changed after cleaning.</source><translation>已保留原始檔：它在清理之後被更動過。</translation></message>
+    <message><source>Cleaned copy kept: it changed after cleaning.</source><translation>已保留清理後的副本：它在清理之後被更動過。</translation></message>
+    <message><source>Shred it on the Shred page if you want it gone.</source><translation>若要刪除，請到「銷毀」頁面銷毀它。</translation></message>
+    <message><source>Not shredded, copy kept</source><translation>未銷毀，已保留副本</translation></message>
     <message><source>Files ready to clean</source><translation>可清理的檔案數</translation></message>
     <message><source>%U ready to clean.</source><translation>%U可清理。</translation></message>
     <message><source>%N1 can't be cleaned.</source><translation>%N1 個無法清理。</translation></message>

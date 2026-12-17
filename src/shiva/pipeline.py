@@ -169,7 +169,7 @@ def encrypt_verify_shred(src: Path, passphrase: str, shred_original: bool = True
             report = ShredReport()
             report.warning = ("the file was NOT deleted and was not changed: its content differs from the copy "
                               "that cleaning saved")
-            report.untouched = True
+            report.untouched = report.differs = True
             rec.skip(SHRED)
         elif held is not None:
             report = ShredReport()

@@ -130,7 +130,7 @@ def _covered(text: str) -> bool:
 
 
 GUI_FILES = sorted((ROOT / "src" / "shiva" / "gui").glob("*.py"))
-GUI_WRAPPED_LITERALS = 373  # total over the package; a split or a move must not lose a file or a literal
+GUI_WRAPPED_LITERALS = 385  # total over the package; a split or a move must not lose a file or a literal
 
 
 def test_every_literal_wrapped_in_gui_has_an_entry(zh):
@@ -390,3 +390,9 @@ def test_clean_count_line_is_translated(zh):
     assert zh.dyn(" ".join(m.ready_line(1, 0, False))) == "1 個檔案可清理。"
     text = zh.dyn(" ".join(m.ready_line(3, 2, True)))
     assert text == "3 個檔案可清理。2 個無法清理。PDF 與 Office 檔案可能會先詢問要移除哪些內容。"
+
+
+def test_copy_shred_confirmation_is_translated(zh):
+    for text in (m.COPIES_BODY, m.BOTH_BODY):
+        said = zh.dyn(text)
+        assert not any(c.isascii() and c.isalpha() for c in said), said

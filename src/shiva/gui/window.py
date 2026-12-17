@@ -15,11 +15,11 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QMainWindow,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from .. import output, settings, shred, steps, storage, tokens
+from .. import output, settings, shred, stages, steps, storage, tokens
 from ..metadata import CleanError, runner
 from ..clean_pipeline import JPEG_CHANGES
 from .. import ui_model as m
-from ..i18n import dyn, tr
+from ..i18n import dyn, tr, trf
 from .dialogs import AboutShreddingDialog, ConfirmDialog, PdfDialog
 from .info_pages import AboutPage, SettingsPage
 from .page import _Row, TabPage
@@ -166,6 +166,9 @@ class MainWindow(QMainWindow):
             page.forget_keys()
             if page.rows:
                 new.pages[tab].add_paths([r.path for r in page.rows])
+            # a listed cleaned copy stays one: without its mark it could be shredded unchecked, as an original
+            new.pages[tab].copies, new.pages[tab].uncleaned = dict(page.copies), set(page.uncleaned)
+            new.pages[tab].refresh_rows()
         new.nav[self._last_tab].setChecked(True)
         view = self.view()
         new.nav[view].setChecked(True)
@@ -285,6 +288,29 @@ class MainWindow(QMainWindow):
             self.set_status(". ".join(parts))
         return added
 
+    def hand_off_to_encrypt(self, copies: list[tuple[Path, str]], unclean: list[Path]) -> None:
+        """List the cleaned copies of a Clean run (and, if asked, the files it could not clean) on the Encrypt page.
+        Nothing is encrypted. Each copy keeps the SHA-256 it was saved with."""
+        if self.busy:
+            return self._say_busy()
+        found = [(p, digest) for p, digest in copies if p.is_file()]
+        others = [p for p in unclean if p.is_file()]
+        gone = len(copies) - len(found) + len(unclean) - len(others)
+        page = self.pages["encrypt"]
+        self.set_tab("encrypt")
+        if page.mode == "results":
+            page.back_to_list()         # first: adding to a results view would clear its list
+        page.set_crypt_mode("encrypt")
+        page.copies.update({m.path_key(p): digest for p, digest in found})
+        page.uncleaned |= {m.path_key(p) for p in others}
+        self.set_status("Ready")
+        self.add_paths([p for p, _d in found] + others, "encrypt", via_nav=True)
+        page.refresh_rows(); page._ensure_probes()       # files that were already listed get their note too
+        if gone:
+            said = self.statusLine.text() if self.statusLine.text() != tr("Ready") else ""
+            self.set_status(" ".join(x for x in [said, dyn(f"{m.unit(gone, 'file')} not found.")] if x))
+        page.focus_credential()
+
     def nav_drop(self, tab: str, paths: list[Path]) -> None:
         if self.busy:
             self.set_status(tr("Wait for the current run to finish."))
@@ -388,7 +414,9 @@ class MainWindow(QMainWindow):
         notes: extra lines under the list. The one-line 'what helps' is added only if some item has a Warning."""
         n = sum(1 for i in items if not i.startswith("\t"))
         risky = any(i.startswith("\t") for i in items)
-        title, body, do = m.shred_dialog_text(opts.clean, opts.encrypt, n, opts.unknown_members == "omit")
+        copies = opts.shred_copies and bool(opts.copies)
+        what = "both" if copies and opts.shred else "copies" if copies else "originals"
+        title, body, do = m.shred_dialog_text(opts.clean, opts.encrypt, n, opts.unknown_members == "omit", what)
         notes = list(notes) + m.confirm_notes(opts.clean, opts.unknown_members == "omit")
         notes += [f"{Path(p).name}: will also remove {', '.join(cs)} (changes content)." for p, cs in changes.items()]
         dlg = ConfirmDialog(self, title, body, items, notes, do, trailer=m.TRAILER if risky else "",
@@ -488,8 +516,18 @@ class MainWindow(QMainWindow):
                 plaintext = decrypting or (opts.clean and not opts.encrypt)
                 out_notes = m.out_dir_notes(info, plaintext)
             unclean = [r for r in run_rows if r.info.can_unclean]
-            if opts.shred:
-                shred_rows = [r for r in run_rows if not r.info.can_unclean]
+            # a cleaned copy that the options do not list would be taken for an ordinary original: never start that way
+            if any(r.key in page.copies and str(r.path) not in opts.copies for r in run_rows):
+                return self.set_status("A cleaned copy in the list could not be matched. Nothing was changed.")
+            # ask the same per-item question the engine asks; a decrypted file is never shredded
+            shred_rows = [r for r in run_rows if not r.info.can_unclean and r.info.action != "decrypt"
+                          and stages.shred_plan(r.path, opts)[0]]
+            # shredding a folder takes what is inside it, with no check and whatever the copies box says
+            folders = {r.key for r in shred_rows if r.facts.is_dir}
+            if m.overlapping([r.key for r in page.rows], folders) & set(page.copies):
+                return self.set_status("A cleaned copy is inside a folder that would be shredded. "
+                                       "Remove one of them from the list. Nothing was changed.")
+            if shred_rows or (opts.clean and opts.shred):
                 items, tips = m.confirm_item_lines([
                     (m.display_path(r.path) + (f" ({r.facts.count} items)" if r.facts.is_dir and r.facts.count else ""),
                      str(r.path), self._risk_lines(r)) for r in shred_rows])
@@ -503,6 +541,9 @@ class MainWindow(QMainWindow):
                     notes.append("Files that can't be cleaned are encrypted but their originals are never shredded.")
                 if page.key_mode():
                     notes.append("The trial decrypt uses your key file.")
+                named = [r.path.name for r in shred_rows if str(r.path) in opts.copies]
+                if named and len(named) < len(shred_rows):       # both kinds: say which ones are the copies
+                    notes.append(trf("Cleaned copies: %1", ", ".join(named)))
                 if not self.confirm_shred(items, notes, changes, opts, tips):
                     return self.set_status("Cancelled. Nothing was changed.")
                 opts.confirmed_changes = {p: list(cs) for p, cs in changes.items()}  # exactly what was shown

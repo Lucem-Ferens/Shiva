@@ -162,6 +162,7 @@ class ShredReport:
     special: list[str] = field(default_factory=list)   # kinds met ("compressed", "sparse", "encrypted"), once each
     warning: str | None = None  # verified output kept, but the original was not fully removed
     untouched: bool = False     # with `warning`: the original was NOT removed and not modified (vs. possibly partly overwritten)
+    differs: bool = False       # kept because it no longer holds the content the caller meant to shred
     left: list[str] = field(default_factory=list)   # folder flow: relative paths of the files that were left in place
     caveats: list[str] = field(default_factory=lambda: [
         "Overwrite is best-effort: wear levelling on flash storage (SSDs, USB sticks), file system journals, "

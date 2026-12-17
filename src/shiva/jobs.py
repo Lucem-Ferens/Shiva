@@ -34,6 +34,7 @@ class JobResult:
     error_kind: str | None = None                       # "unsupported" | "cancelled" | "partial_shred" | "error": picks the row status
     error_code: str | None = None                       # finer reason (metadata.ARCHIVE_MEMBER ...): picks the row text; never parse `message`
     original_untouched: bool = False                    # shred_attempted but the original was neither removed nor modified
+    shred_differs: bool = False                         # kept: it no longer holds the content that was to be shredded
     renamed: bool = False                               # the output name got a number because the usual name was taken
     usual: Path | None = None                           # with `renamed`: the existing item of the usual name, left unchanged
     unchanged: bool = False                             # the cleaned bytes equal the original's (decided by comparing them)
@@ -178,6 +179,7 @@ def run_jobs(paths: list[Path], passphrase: str, shred_original: bool,
             taken = usual_item(out, usual)
             results.append(JobResult(p, True, msg, created=out, original_removed=removed,
                                      original_untouched=bool(rep is not None and rep.warning and rep.untouched),
+                                     shred_differs=bool(rep is not None and rep.differs),
                                      shred_attempted=rep is not None, renamed=taken is not None, usual=taken,
                                      **(_key_facts(cred, out) if encrypted else {})))
         except agecli.Cancelled as e:

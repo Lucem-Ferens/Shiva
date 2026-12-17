@@ -19,7 +19,7 @@ QApplication.instance() or QApplication([])
 
 
 class _Opts:
-    clean = False; encrypt = False; unknown_members = "keep"
+    clean = False; encrypt = False; unknown_members = "keep"; shred = True; shred_copies = False; copies = {}
 
 
 @pytest.fixture

@@ -85,7 +85,7 @@ def test_row_says_the_copy_was_shredded_or_kept(tmp_path):
     _src, copy, digest = _copy(tmp_path)
     _append(copy)
     kept = _row(_encrypt(copy, digest)[0])
-    assert kept.status == "Warning" and "not shredded" in kept.text
+    assert kept.status == "Warning" and "changed after cleaning" in kept.text
 
 
 def test_changed_copy_is_kept_with_both_choices(tmp_path):

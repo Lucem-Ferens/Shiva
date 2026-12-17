@@ -35,6 +35,10 @@ SHRED_BODY = ("They will be overwritten and deleted as far as the drive allows. 
               "undo this.")
 PIPE_BODY = ("Each original is overwritten and deleted as far as the drive allows, once its copy passes a trial "
              "decrypt. A failed check keeps it. You can't undo this.")
+COPIES_BODY = ("Each cleaned copy is overwritten and deleted as far as the drive allows, once its encrypted file "
+               "passes a trial decrypt. A failed check keeps it. You can't undo this.")
+BOTH_BODY = ("Each file listed here is overwritten and deleted as far as the drive allows, once its encrypted file "
+             "passes a trial decrypt. A failed check keeps it. You can't undo this.")
 NOTE_CONTENT = ("If cleaning changes content in another way, that original is kept and the result says so.")
 # Formats that can hold a JPEG which cleaning saves again (a document or archive may hold several).
 JPEG_HOLDERS = ("jpeg", "webp", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
@@ -285,6 +289,8 @@ class OptionFacts:
     fmts: frozenset = frozenset()  # formats of the listed files that will be cleaned: a setting exists only for these
     key_mode: bool = False         # Encrypt page: recipient keys instead of a password
     key_ready: bool = False        # key mode and the user's key file is chosen and usable (plain or unlocked)
+    has_copies: bool = False       # Encrypt page: some listed file is a cleaned copy handed over from Clean
+    only_copies: bool = False      # every listed file is one
 
 
 @dataclass(frozen=True)
@@ -338,8 +344,17 @@ def option_view(tab: str, crypt_mode: str, ticks, facts: OptionFacts = OptionFac
     own_shown = tab == "encrypt" and crypt_mode == "encrypt" and facts.key_mode
     shown["own_key"], enabled["own_key"] = own_shown, own_shown and facts.key_ready
     live["own_key"] = enabled["own_key"] and bool(ticks.get("own_key"))
+    # Cleaned copies have a choice of their own; "shred_after" then covers only the other files. Not one of
+    # OPTION_NAMES: only the Encrypt page ever has it.
+    encrypting = tab == "encrypt" and crypt_mode == "encrypt"
+    shown["shred_copies"] = encrypting and facts.has_copies
+    enabled["shred_copies"] = shown["shred_copies"] and (not facts.key_mode or facts.key_ready)
+    live["shred_copies"] = enabled["shred_copies"] and bool(ticks.get("shred_copies"))
+    if encrypting and facts.only_copies:
+        shown["shred_after"] = enabled["shred_after"] = live["shred_after"] = False
     # why a visible option is greyed out
-    shown["shred_after_reason"] = enabled["shred_after_reason"] = shown["shred_after"] and not enabled["shred_after"]
+    shown["shred_after_reason"] = enabled["shred_after_reason"] = any(
+        shown[n] and not enabled[n] for n in ("shred_after", "shred_copies"))
     return OptionView(shown, enabled, live)
 
 
@@ -432,7 +447,8 @@ def pw_state(pw: str, pw2: str, encrypting: bool, decrypting: bool = False) -> P
 
 
 # ---------------------------------------------------------------- button label and reason
-def primary_label(tab: str, ticked: frozenset, infos: list[RowInfo]) -> str:
+def primary_label(tab: str, ticked: frozenset, infos: list[RowInfo], n_shred: int | None = None) -> str:
+    """n_shred: how many of the files to encrypt will also be shredded (None = all of them)."""
     steps = tab_steps(tab, ticked)
     n = len(infos)
     if tab == "clean":
@@ -446,6 +462,8 @@ def primary_label(tab: str, ticked: frozenset, infos: list[RowInfo]) -> str:
         if e and d:
             s = f"Encrypt {unit(e, 'item')} and decrypt {d}"
             return s if len(s) < 30 else f"Encrypt and decrypt {unit(e + d, 'item')}"
+        if e and "shred" in steps and n_shred is not None and n_shred < e:
+            return f"Encrypt {unit(e, 'item')} and shred {n_shred}..."
         if e and "shred" in steps:
             return f"Encrypt and shred {unit(e, 'item')}..."
         if e:
@@ -469,6 +487,12 @@ def disable_reason(tab: str, ticked: frozenset, n_rows: int, n_run: int, pw_reas
     if n_run == 0:
         return "Add at least one file that can be cleaned." if "clean" in steps else "Add files or folders."
     return pw_reason
+
+
+_BEFORE_SHRED = {"originals": " before its original is shredded.",
+                 "copies": " before its cleaned copy is shredded.",
+                 "both": " before its source file is shredded."}
+COPY_NOTE, UNCLEANED_NOTE = "Cleaned copy.", "Not cleaned. Metadata stays."
 
 
 # ---------------------------------------------------------------- Clean page: count line, settings summary, next step
@@ -512,7 +536,7 @@ def next_step(results: list[JobResult], steps: frozenset, unclean: list[Path]) -
     the same result, so the two cannot be mismatched."""
     if "encrypt" in steps:
         return [], []
-    copies = [(r.created, r.created_sha256) for r in results if r.ok and r.created is not None]
+    copies = [(r.created, r.created_sha256) for r in results if r.ok and r.created is not None and r.created_sha256]
     return (copies, list(unclean)) if copies else ([], [])
 
 
@@ -535,13 +559,13 @@ def out_dir_notes(info: storage.StorageInfo, plaintext: bool) -> list[str]:
     return notes
 
 
-def options_note(steps: frozenset) -> str:
+def options_note(steps: frozenset, shreds: str = "originals") -> str:
     """The honest description of what the ticked options do (a trial decrypt exists only where encrypting).
     Shown under the file list on the Clean and Encrypt pages; steps = tab_steps(tab, ticked)."""
     parts = []
     if "encrypt" in steps and len(steps) > 1:
         parts.append("Each result is encrypted and verified by trial decrypt"
-                     + (" before its original is shredded." if "shred" in steps else "."))
+                     + (_BEFORE_SHRED[shreds] if "shred" in steps else "."))
     if "clean" in steps:
         parts.append(CLEAN_LIMITS)
     if "shred" in steps:
@@ -549,11 +573,17 @@ def options_note(steps: frozenset) -> str:
     return " ".join(parts)
 
 
-def shred_dialog_text(clean: bool, encrypt: bool, n: int, omit_parts: bool = False) -> tuple[str, str, str]:
+def shred_dialog_text(clean: bool, encrypt: bool, n: int, omit_parts: bool = False,
+                      shreds: str = "originals") -> tuple[str, str, str]:
     """(title, body, do-it button) for the destructive confirmation. Claims a trial decrypt only if one happens.
     Conditional one-sentence notes (NOTE_CONTENT, NOTE_ARCHIVE) are added by the caller as separate lines."""
     if not (clean or encrypt):
         return unit_title(SHRED_TITLE, n, "item"), SHRED_BODY, "Shred"
+    if encrypt and shreds == "copies":
+        title = "Shred 1 cleaned copy after encrypting?" if n == 1 else f"Shred {n} cleaned copies after encrypting?"
+        return title, COPIES_BODY, "Shred cleaned copies"
+    if encrypt and shreds == "both":
+        return unit_title("Shred %1 after encrypting?", n, "item"), BOTH_BODY, "Shred"
     if encrypt:
         return unit_title("Shred %1 after encrypting?", n, "original"), PIPE_BODY, "Shred originals"
     body = ("After each cleaned copy is saved and checked against the original, the original is overwritten "
@@ -714,7 +744,7 @@ def _pq_unconfirmed(r: JobResult) -> bool:
 
 
 def result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_before: int | None = None,
-               size_after: int | None = None, uncleanable: bool = False, risk_lines=()) -> ResultRow:
+               size_after: int | None = None, uncleanable: bool = False, risk_lines=(), copy: bool = False) -> ResultRow:
     """One result row. Storage jargon (the per-file notes of a shred) and the engine's own reason line of a successful
     item go to `technical`; the row says only what may remain. A successful shred at a risky location is a Warning."""
     rr = _result_row(r, tab, ticked, size_before, size_after, uncleanable)
@@ -732,7 +762,25 @@ def result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_bef
     elif tab != "shred" and r.ok and r.original_removed and risk_lines and rr.status == "Done":
         rr.status, rr.text = "Warning", rr.text + " " + risk_row_text(risk_lines)      # one event, one status (same rule as the Shred tab)
     _add_cleanup_lines(rr, r)     # last: it turns Done into Warning, which the risk rules above would then skip
+    if copy:
+        _say_copy(rr)
     return rr
+
+
+# A handed-over cleaned copy is not the user's original: its row never calls it one.
+_COPY_WORDS = (("Original shredded (best effort)", "Cleaned copy shredded (best effort)"),
+               ("Original kept", "Cleaned copy kept"), ("Original unchanged.", "Cleaned copy unchanged."),
+               ("The original may be partly overwritten.", "The cleaned copy may be partly overwritten."),
+               ("Old data of the original may stay on the drive.", "Old data of the cleaned copy may stay on the drive."))
+
+
+def _say_copy(rr: ResultRow) -> None:
+    def words(s: str) -> str:
+        for old, new in _COPY_WORDS:
+            s = s.replace(old, new)
+        return s
+    rr.text = words(rr.text)
+    rr.details = [words(x) if not x.startswith(("File: ", "Output: ", "Reason: ")) else x for x in rr.details]
 
 
 def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_before: int | None = None,
@@ -762,7 +810,8 @@ def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_be
     if pq_line:
         d.append(pq_line)
     if r.shred_attempted:
-        d.append("Original shredded (best effort): " + ("yes" if r.original_removed else "not completely"))
+        how = "yes" if r.original_removed else "not shredded" if r.original_untouched else "not completely"
+        d.append("Original shredded (best effort): " + how)
     reason = re.sub(r"^[A-Za-z_]+(?:Error|Exception|Unsupported): ", "", r.message)
     if notes:       # the engine's message may only repeat the notes: keep what is left of it
         left = reason
@@ -844,6 +893,8 @@ def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_be
             tail = " Original shredded (best effort)."
         elif r.shred_attempted and r.original_untouched:
             tail, warn = " Original kept (not shredded; see details).", True
+            if r.shred_differs:
+                tail = " Original kept: it changed after cleaning. Shred it on the Shred page if you want it gone."
         elif r.shred_attempted:
             tail, warn = " The original may be partly overwritten. Check it before use. See details.", True
         elif shred_req:
@@ -946,15 +997,19 @@ class StageLine:
     kind: str = ""          # status icon kind, empty = no icon
 
 
-def planned_stage_lines(path, opts, steps: frozenset) -> list[StageLine]:
+def _stage_label(name: str, copy: bool) -> str | None:
+    return "Shred cleaned copy" if copy and name == stages.SHRED else STAGE_LABEL.get(name)
+
+
+def planned_stage_lines(path, opts, steps: frozenset, copy: bool = False) -> list[StageLine]:
     """Planned stages of one item for the running state: names only. Empty unless two or more steps are ticked."""
     if len(steps) < 2:
         return []
     names = stages.planned(path, opts)
-    return [StageLine(STAGE_LABEL[n]) for n in names] if len(names) >= 2 else []
+    return [StageLine(_stage_label(n, copy)) for n in names] if len(names) >= 2 else []
 
 
-def shred_stage_word(r: JobResult, risky: bool = False) -> tuple[str, str]:
+def shred_stage_word(r: JobResult, risky: bool = False, copy: bool = False) -> tuple[str, str]:
     """(word, icon kind) of an attempted shred stage. The word comes from the row flags only; `risky` (the same
     risk lines the result row uses) only turns the icon of a removed original into a warning."""
     if not r.ok and r.error_kind == "unsupported":
@@ -962,18 +1017,19 @@ def shred_stage_word(r: JobResult, risky: bool = False) -> tuple[str, str]:
     if r.original_removed:
         return "Shredded (best effort)", "warning" if risky else "ok"
     if r.original_untouched:
-        return "Not shredded, original kept", "warning"
+        return "Not shredded, copy kept" if copy else "Not shredded, original kept", "warning"
     return "Not fully shredded", "error"
 
 
-def recorded_stage_lines(r: JobResult | None, steps: frozenset, risky: bool = False) -> list[StageLine]:
+def recorded_stage_lines(r: JobResult | None, steps: frozenset, risky: bool = False,
+                         copy: bool = False) -> list[StageLine]:
     """Recorded stages of one finished item. Empty (list hidden) for fewer than two steps, a missing result, fewer
     than two recorded stages, or when no stage began."""
     if r is None or len(steps) < 2 or len(r.stages) < 2 or not any(s in _BEGAN for _n, s in r.stages):
         return []
     out = []
     for name, state in r.stages:
-        label = STAGE_LABEL.get(name)
+        label = _stage_label(name, copy)
         if label is None:
             return []
         if state == stages.NOT_STARTED or (state == stages.SKIPPED and not r.ok):
@@ -981,7 +1037,7 @@ def recorded_stage_lines(r: JobResult | None, steps: frozenset, risky: bool = Fa
         elif state == stages.SKIPPED:
             word, kind = "Skipped", "skipped"
         elif name == stages.SHRED:
-            word, kind = shred_stage_word(r, risky)
+            word, kind = shred_stage_word(r, risky, copy)
         elif state == stages.DONE:
             word, kind = ("Done, some metadata not removed", "warning") if name == stages.CLEAN and r.kept else ("Done", "ok")
         elif state == stages.CANCELLED:
