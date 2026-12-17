@@ -13,7 +13,7 @@ Clean metadata, encrypt and shred files, from one small portable Windows window.
 - **Encrypt** files and folders with [age](https://github.com/FiloSottile/age): a password, or recipients' public keys
   (standard, post-quantum, SSH).
 - **Shred** files and folders: one overwrite pass, then delete (best effort).
-- Optional pipeline: clean, encrypt, verify by trial decrypt, then shred the plaintext. Every option is a checkbox, off by default.
+- Combine them when you want: clean and encrypt in one step, or encrypt the cleaned copies afterwards. Shredding after encryption happens only after a trial decrypt matches, and is off by default.
 
 Supported formats: [`docs/formats.md`](docs/formats.md).
 
