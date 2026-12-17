@@ -136,6 +136,7 @@ class TabPage(QWidget):
         self.mode = "list"                      # "list" | "running" | "results"
         self._run_rows: list[_Row] = []
         self._results: list[tuple[m.ResultRow, object]] = []
+        self._run_ticked: frozenset = frozenset()      # the ticks of the last started run: its views read only these
         self.setObjectName(f"page_{tab}")
         outer = QVBoxLayout(self)
 
@@ -1205,7 +1206,8 @@ class TabPage(QWidget):
             self.win.set_status(dyn(m.unit(gone, noun) + " not found and left out of the run.") + " "
                                 + self.win.statusLine.text())
 
-    def set_running(self, run_rows: list[_Row]) -> None:
+    def set_running(self, run_rows: list[_Row], opts: steps.StepOptions | None = None) -> None:
+        """opts: what the worker was given (the window passes it; without it the options are read from the page)."""
         self._set_mode("running"); self._run_rows = list(run_rows); self._cap_view()
         self._show_view(1)
         self.primaryBtn.setVisible(False); self.cancelBtn.setVisible(True); self.cancelBtn.setEnabled(True)
@@ -1215,7 +1217,11 @@ class TabPage(QWidget):
         self.progressWrap.setVisible(True); self.progressLabel.setVisible(True)
         self.cancelBtn.setToolTip(tr("Stops after the current item. Finished items are kept."))
         self.restore_focus()      # the primary button that had focus is hidden now
-        self._run_opts, self._run_steps = self.build_options(), self.steps()
+        self._run_opts = opts = opts or self.build_options()
+        # from the options, not the boxes: taking the key out of memory re-locks the file and unticks "shred"
+        self._run_ticked = frozenset(name for name, on in (("encrypt", self.tab == "clean" and opts.encrypt),
+                                                          ("shred", self.tab != "shred" and opts.shred)) if on)
+        self._run_steps = m.tab_steps(self.tab, self._run_ticked)
         self._t0 = self.win.clock()
         self._progress_base = ""
         self._ticker = QTimer(self); self._ticker.setInterval(1000); self._ticker.timeout.connect(self._render_progress)
@@ -1255,7 +1261,7 @@ class TabPage(QWidget):
     def show_results(self, results: list, log: list[str]) -> None:
         """Build the results table from JobResult fields only (never from message text)."""
         by_key = {m.path_key(r.path): r for r in results}
-        ticked, tab = self.ticked(), self.tab
+        ticked, tab = self._run_ticked, self.tab
         run_keys = {r.key for r in self._run_rows}
         data: list[tuple[m.ResultRow, object, _Row]] = []
         for row in self.rows:

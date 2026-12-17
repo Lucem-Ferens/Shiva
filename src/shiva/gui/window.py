@@ -513,7 +513,7 @@ class MainWindow(QMainWindow):
             if not steps.needs_passphrase(paths, opts):
                 pw = ""
             self._log = []
-            page.set_running(run_rows)
+            page.set_running(run_rows, opts)
             self._thread = QThread()
             self._worker = _Worker(paths, pw, opts)
             del pw

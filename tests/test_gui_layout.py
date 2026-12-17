@@ -179,3 +179,26 @@ def test_clean_tab_walk_follows_the_visual_order(win, tmp_path):
     assert seen[-1] is p.primaryBtn
     stops = [x for x in (p.moreOptionsRow, p.keepQualityCheck, p.outCheck, p.primaryBtn) if x in seen]
     assert [seen.index(x) for x in stops] == sorted(seen.index(x) for x in stops) and len(stops) == 4
+
+
+def test_a_run_keeps_shred_when_the_box_was_unticked_before_it_started(win, tmp_path):
+    w = win; _show(w, (960, 640))
+    w.set_tab("encrypt"); p = w.pages["encrypt"]
+    w.add_paths(_files(tmp_path, 1), "encrypt"); w.wait_for_probes()
+    opts = p.build_options(); opts.shred = True      # the box is already unticked, as after a key file re-locks
+    p.set_running(p.run_rows(), opts)
+    p._stop_ticker()
+    assert p._run_steps == {"encrypt", "shred"} and p._run_ticked == {"shred"}
+
+
+def test_a_run_is_shown_with_the_options_it_started_with(win, tmp_path):
+    w = win; _show(w, (960, 640))
+    w.set_tab("encrypt"); p = w.pages["encrypt"]
+    w.add_paths(_files(tmp_path, 1), "encrypt"); w.wait_for_probes()
+    opts = p.build_options(); opts.pdf_categories = {"x": ["info"]}
+    p.set_running(p.run_rows(), opts)
+    assert p._run_opts is opts and p._run_steps == {"encrypt"}
+    p.shredAfterCheck.setChecked(True)          # a later change must not reach the finished run's views
+    p._stop_ticker()
+    p.show_results([JobResult(p._run_rows[0].path, True, "", created=tmp_path / "item-0.bin.age")], [])
+    assert p._results[0][0].status == "Done"
