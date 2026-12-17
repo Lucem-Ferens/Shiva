@@ -48,8 +48,7 @@ def run_and_wait(win, timeout=30.0):
 # ---------------------------------------------------------------- shell
 def test_navigation_and_accessible_names(w):
     assert [b.accessibleName() for b in w.nav.values()] == [
-        "Clean metadata, Images, PDF, Office, audio, ZIP", "Encrypt, Files and folders", "Shred, Overwrite and delete",
-        "Settings, Language and saved choices", "About, Version and licence"]
+        "Clean metadata", "Encrypt", "Shred, Overwrite and delete", "Settings", "About"]
     assert w.current_tab() == "clean"
     for sc in [s for s in w.findChildren(QShortcut) if s.key().toString() == "Ctrl+3"]:
         sc.activated.emit()
@@ -339,7 +338,7 @@ def test_about_shredding_dialog_and_links(w):
     assert "securely deleted" not in html and "wear levelling" in html
     assert d.closeBtn.property("primary") and d.closeBtn.isDefault()
     w.set_tab("shred"); p = w.pages["shred"]
-    assert p.aboutShredLink.isVisibleTo(p) and p.noteLabel.text() == m.SHRED_LINE
+    assert p.aboutShredLink.isVisibleTo(p) and p.noteLabel.text() == m.SHRED_LINE + " " + m.TRAILER
     assert not w.pages["clean"].aboutShredLink.isVisibleTo(w.pages["clean"])
     opened = []
     w.show_about_shredding = lambda: opened.append(1)

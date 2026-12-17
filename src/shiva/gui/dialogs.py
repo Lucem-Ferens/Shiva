@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QListWidget, QLi
 from .. import tokens
 from .. import ui_model as m
 from ..i18n import dyn, tr, trf
-from .widgets import QLabel, safe_tip, WrapCheckBox, button_icon, status_icon
+from .widgets import QLabel, safe_tip, WrapCheckBox, button_icon, link_button, status_icon
 
 # ------------------------------------------------------------------ dialogs
 class ConfirmDialog(QDialog):
@@ -132,9 +132,9 @@ class PdfDialog(QDialog):
         super().__init__(parent)
         self.kind = kind
         self.setWindowTitle(trf("Choose what to remove from %1", name))
+        self.setMinimumWidth(480)
         box = QVBoxLayout(self)
-        n_sel = sum(1 for c in cats if c.get("selectable", True))
-        intro = QLabel(trf("Categories found: %1. Ticked ones will be removed.", n_sel))
+        intro = QLabel(tr("Ticked categories will be removed."))
         intro.setWordWrap(True); box.addWidget(intro)
         self.boxes: list[tuple[str, QCheckBox]] = []
         self.labels: dict[str, str] = {}
@@ -163,7 +163,13 @@ class PdfDialog(QDialog):
             note = QLabel(tr('Items marked "changes content" alter what readers of the document see. '
                              "Unticked items are copied unchanged. Images inside the document are cleaned too."))
             others = "documents"
-        note.setWordWrap(True); box.addWidget(note)
+        note.setWordWrap(True); note.setVisible(False)
+        self.limitsLabel = note
+        self.limitsBtn = link_button(QPushButton(tr("What this can't remove") if kind == "pdf"
+                                                 else tr("What changes content")))
+        self.limitsBtn.setAutoDefault(False); self.limitsBtn.setCheckable(True)
+        self.limitsBtn.toggled.connect(lambda on: (note.setVisible(on), self.adjustSize()))
+        box.addWidget(self.limitsBtn, 0, Qt.AlignLeft); box.addWidget(note)
         self.flattenBox = dict(self.boxes).get("flatten") if kind == "pdf" else None
         if self.flattenBox is not None:
             # flattening supersedes every other category: the others are greyed out while it is ticked

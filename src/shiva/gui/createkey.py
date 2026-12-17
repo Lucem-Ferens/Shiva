@@ -71,6 +71,7 @@ class CreateKeyDialog(QDialog):
         for w in (self.savePathEdit, self.kpwEdit, self.kpwConfirmEdit):
             w.textChanged.connect(self._update)
         self.protectCheck.toggled.connect(self._update)
+        self.typeStdRadio.toggled.connect(self._update)
         self.chooseSaveBtn.clicked.connect(self.choose_save)
         self._update()
         self.typePqRadio.setFocus()
@@ -78,18 +79,16 @@ class CreateKeyDialog(QDialog):
     # ---- form
     def _build_form(self) -> QWidget:
         w = QWidget(); lay = QVBoxLayout(w); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(tokens.SPACE[2])
-        lay.addWidget(_label(tr("A key pair has a public key that you share and a key file that you keep. People encrypt "
-                                "files with your public key. Only your key file opens them.")))
+        lay.addWidget(_label(tr("Share the public key. Keep the key file private.")))
         lay.addWidget(QLabel(tr("Key type")))
         self.typePqRadio = QRadioButton(tr("Post-quantum (recommended)")); self.typeStdRadio = QRadioButton(tr("Standard"))
         self.typePqRadio.setChecked(True)
         for r in (self.typePqRadio, self.typeStdRadio):
             r.setMinimumHeight(tokens.TARGET["radio_h"])
         lay.addWidget(self.typePqRadio)
-        lay.addWidget(_label(tr("Designed to resist attacks by future quantum computers. The public key is very long (about "
-                                "2,000 characters). Anyone opening the files needs age 1.3.0 or later.")))
+        lay.addWidget(_label(tr("Designed to resist future quantum computers. Needs age 1.3.0 or later.")))
         lay.addWidget(self.typeStdRadio)
-        lay.addWidget(_label(tr("A short public key. Works with every version of age.")))
+        lay.addWidget(_label(tr("Short public key. Works with every age version.")))
         self.stdWarning = _label("⚠ " + tr("Warning: files encrypted with a standard key could be opened by a future quantum computer."))
         self.stdWarning.setObjectName("warningNote"); lay.addWidget(self.stdWarning)
         lay.addWidget(QLabel(tr("Save the key file as")))
@@ -178,6 +177,7 @@ class CreateKeyDialog(QDialog):
             return
         protect = self.protectCheck.isChecked()
         self.pwBox.setVisible(protect); self.unprotectedHint.setVisible(not protect)
+        self.stdWarning.setVisible(self.typeStdRadio.isChecked())
         pw, pw2 = self.kpwEdit.text(), self.kpwConfirmEdit.text()
         hint = ""
         if protect and pw:

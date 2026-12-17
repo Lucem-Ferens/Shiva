@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QGroupBox, QHBoxLayout, QPushButton, QRadioButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGroupBox, QHBoxLayout, QPushButton, QRadioButton, QScrollArea, QVBoxLayout, QWidget
 
 from .. import settings, tokens
 from .. import ui_model as m
@@ -29,6 +29,7 @@ def _header(page: QWidget, key: str, outer: QVBoxLayout) -> None:
     page.pageTitle = QLabel(dyn(title)); page.pageTitle.setObjectName("pageTitle")
     page.pageScope = QLabel(dyn(scope)); page.pageScope.setObjectName("pageScope")
     outer.addWidget(page.pageTitle); outer.addWidget(page.pageScope)
+    page.pageScope.setVisible(bool(scope))
 
 
 def _link(text: str) -> QPushButton:
@@ -46,6 +47,10 @@ class SettingsPage(QWidget):
         self.setObjectName("page_settings")
         outer = QVBoxLayout(self)
         _header(self, "settings", outer)
+        body = QWidget(); cards = QVBoxLayout(body); cards.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setFocusPolicy(Qt.NoFocus)
+        scroll.setWidget(body); outer.addWidget(scroll, 1)
 
         self.languageGroup = QGroupBox(tr("Language")); self.languageGroup.setAccessibleName(tr("Language"))
         self.languageGroup.setObjectName("settingsCard")
@@ -64,10 +69,9 @@ class SettingsPage(QWidget):
         gl.addWidget(self.languageNote)
         self.applyBtn = QPushButton(tr("Apply")); self.applyBtn.setProperty("primary", True)
         self.applyBtn.clicked.connect(self.apply)
-        self.applyReason = QLabel(""); self.applyReason.setObjectName("pageScope")   # why Apply is off, as visible text
-        row = QHBoxLayout(); row.addWidget(self.applyBtn); row.addWidget(self.applyReason); row.addStretch(1)
+        row = QHBoxLayout(); row.addWidget(self.applyBtn); row.addStretch(1)
         gl.addLayout(row)
-        outer.addWidget(self.languageGroup)
+        cards.addWidget(self.languageGroup)
 
         self.generatorGroup = QGroupBox(tr("Password generator")); self.generatorGroup.setAccessibleName(tr("Password generator"))
         self.generatorGroup.setObjectName("settingsCard")
@@ -76,9 +80,8 @@ class SettingsPage(QWidget):
         self.pasteBlockCheck.setObjectName("pasteBlockCheck")
         self.pasteBlockCheck.setChecked(settings.current().get("generated_paste") == "block")
         self.pasteBlockCheck.toggled.connect(lambda on: settings.save("generated_paste", "block" if on else "allow"))
-        pasteNote = QLabel(tr("Applies only to a password made with Generate.")); pasteNote.setObjectName("pageScope"); pasteNote.setWordWrap(True)
-        gg.addWidget(self.pasteBlockCheck); gg.addWidget(pasteNote)
-        outer.addWidget(self.generatorGroup)
+        gg.addWidget(self.pasteBlockCheck)
+        cards.addWidget(self.generatorGroup)
 
         self.choicesGroup = QGroupBox(tr("Saved choices")); self.choicesGroup.setAccessibleName(tr("Saved choices"))
         self.choicesGroup.setObjectName("settingsCard")
@@ -86,8 +89,8 @@ class SettingsPage(QWidget):
         self.resetBtn = QPushButton(tr("Reset saved choices"))
         self.resetBtn.clicked.connect(win.reset_saved_choices)
         cl.addWidget(self.resetBtn); cl.addStretch(1)
-        outer.addWidget(self.choicesGroup)
-        outer.addStretch(1)
+        cards.addWidget(self.choicesGroup)
+        cards.addStretch(1)
         self.statusSlot = QVBoxLayout(); self.statusSlot.setContentsMargins(0, 0, 0, 0); outer.addLayout(self.statusSlot)
         self._saved = saved
         self._update_apply()
@@ -96,12 +99,12 @@ class SettingsPage(QWidget):
         return next(c for c, r in self.languageRadios.items() if r.isChecked())
 
     def _update_apply(self) -> None:
-        same = self.selected() == self._saved
-        self.applyBtn.setEnabled(not same)
-        hint = tr("Choose another language.") if same else ""
-        self.applyBtn.setAccessibleDescription(hint)
-        self.applyBtn.setToolTip(hint)
-        self.applyReason.setText(hint); self.applyReason.setVisible(bool(hint))
+        """Apply and what it resets show only while another language is picked."""
+        changed = self.selected() != self._saved
+        for w in (self.languageNote, self.applyBtn):
+            w.setVisible(changed)
+        self.applyBtn.setEnabled(changed)
+        self.applyBtn.setAccessibleDescription(self.languageNote.text() if changed else "")
 
     def saved_reset(self) -> None:
         """The saved language is gone (back to the system default): the radios show that."""

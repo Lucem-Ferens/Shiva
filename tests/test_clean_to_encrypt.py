@@ -202,7 +202,7 @@ def test_one_pass_window_needs_a_repeated_password_and_empties_its_fields(w):
 
 def test_one_pass_window_says_verified_only_with_a_key_file(w):
     d = onepass.CleanEncryptDialog(w, 1, 0, [])
-    assert "verified" in d.checkLine.text()
+    assert d.checkLine.isHidden()
     d.keysRadio.setChecked(True)
     assert d.checkLine.text() == "Without your key file, the results are not verified." and not d.okBtn.isEnabled()
     d.reject()

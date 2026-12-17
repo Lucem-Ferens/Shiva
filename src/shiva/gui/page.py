@@ -27,7 +27,7 @@ _EMPTY = {
     "clean": ("Add files to clean", "Drop files here.\n"
                                     "Images, PDF, Office/ODF documents, audio and ZIP are supported.\n"
                                     "Cleaned copies are saved next to the originals."),
-    "encrypt": ("Add files or folders to encrypt", "Drop anything here. To open .age files, choose Decrypt above."),
+    "encrypt": ("Add files or folders to encrypt", "Drop anything here."),
     "shred": ("Add files or folders to shred", "Items are overwritten and deleted. This can't be undone."),
 }
 
@@ -128,6 +128,7 @@ if TYPE_CHECKING:
 # ------------------------------------------------------------------ one page
 class TabPage(QWidget):
     pageStateChanged = Signal()
+    _VIEW_SHORT_H = 108      # header and two rows: the Encrypt list in a short window
 
     def __init__(self, tab: str, win: "MainWindow"):
         super().__init__()
@@ -152,6 +153,7 @@ class TabPage(QWidget):
         self.pageTitle = QLabel(dyn(title)); self.pageTitle.setObjectName("pageTitle")
         self.pageScope = QLabel(dyn(scope)); self.pageScope.setObjectName("pageScope")
         outer.addWidget(self.pageTitle); outer.addWidget(self.pageScope)
+        self.pageScope.setVisible(bool(scope))
         # body: toolbar and file table keep their height; only the options below them scroll
         # The options scroll bar always has its own gutter on the right (empty while nothing scrolls), and the toolbar and the file
         # table keep the same gutter, so every right edge on the page lines up and nothing jumps when the bar appears.
@@ -237,7 +239,9 @@ class TabPage(QWidget):
         self.resultBanner.setAccessibleName(tr("Result of the run"))
         rb = QHBoxLayout()
         self.showFolderBtn = QPushButton(tr("Show in folder")); self.copyBtn = QPushButton(tr("Copy results"))
-        rb.addWidget(self.showTechCheck); rb.addStretch(1); rb.addWidget(self.showFolderBtn); rb.addWidget(self.copyBtn)
+        self.retryBtn = QPushButton(tr("Retry failed files...")); self.retryBtn.setVisible(False)
+        rb.addWidget(self.showTechCheck); rb.addStretch(1); rb.addWidget(self.retryBtn)
+        rb.addWidget(self.showFolderBtn); rb.addWidget(self.copyBtn)
         rl.insertWidget(0, self.resultBanner)
         self.nextCard = OptionCard(); self.nextCard.setVisible(False)
         rl.insertWidget(1, self.nextCard)
@@ -263,7 +267,7 @@ class TabPage(QWidget):
         bl.addWidget(self.view, 100)       # takes the spare height; the options keep their own height first
         opts_pane = QWidget(); bl = QVBoxLayout(opts_pane); bl.setContentsMargins(0, 0, 0, 0)   # options and passphrase scroll
 
-        self.noteLabel = QLabel(dyn(m.CLEAN_LIMITS if tab == "clean" else m.SHRED_LINE if tab == "shred" else ""))
+        self.noteLabel = QLabel(dyn(m.CLEAN_LIMITS if tab == "clean" else m.SHRED_LINE + " " + m.TRAILER if tab == "shred" else ""))
         self.noteLabel.setWordWrap(True); bl.addWidget(self.noteLabel)
         self.reencodeHint = QLabel("⚠ " + dyn(m.WARN_REENCODE)); self.reencodeHint.setObjectName("reencodeHint")
         self.reencodeHint.setWordWrap(True); self.reencodeHint.setVisible(False); bl.addWidget(self.reencodeHint)
@@ -478,7 +482,7 @@ class TabPage(QWidget):
         self.moreCleanBtn.setVisible(tab == "clean")      # it has a parent now
 
         order = [self.addFilesBtn, self.addFolderBtn, self.removeSelectedBtn, self.clearBtn, self.emptyAddBtn, self.emptyFolderBtn, self.modeEncBtn, self.modeDecBtn,
-                 self.fileTable, self.encryptCopiesBtn, self.includeUncleanCheck, self.resultTable, self.showTechCheck, self.showFolderBtn, self.copyBtn, self.detailPane,
+                 self.fileTable, self.encryptCopiesBtn, self.includeUncleanCheck, self.resultTable, self.showTechCheck, self.retryBtn, self.showFolderBtn, self.copyBtn, self.detailPane,
                  self.aboutShredLink,
                  self.shredCopiesCheck, self.shredAfterCheck, self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit, self.moreOptionsRow,
                  self.keepQualityCheck, self.keepQualityMore, self.keepOrientCheck,
@@ -504,6 +508,7 @@ class TabPage(QWidget):
         self.resultTable.itemSelectionChanged.connect(self._show_details)
         self.showTechCheck.toggled.connect(self._show_details)
         self.showFolderBtn.clicked.connect(self.show_in_folder)
+        self.retryBtn.clicked.connect(self.retry_failed)
         self.copyBtn.clicked.connect(self.copy_results)
         self.primaryBtn.clicked.connect(self.start)
         self.encryptCopiesBtn.clicked.connect(self._hand_off)
@@ -693,6 +698,8 @@ class TabPage(QWidget):
     def resizeEvent(self, e) -> None:
         super().resizeEvent(e)
         self._apply_narrow()
+        if self.mode == "list":
+            self._cap_view()
 
     def _fit_result_rows(self, *_) -> None:
         """Wrapped results need their row height again whenever the Result column changes width."""
@@ -821,6 +828,25 @@ class TabPage(QWidget):
         self.refresh_rows(); self._ensure_probes()
         self.restore_focus()
 
+    def _failed_decrypts(self) -> set[str]:
+        """Row keys of the .age files the shown run could not decrypt. A folder that was decrypted but not renamed is
+        left out: running it again would write a second plaintext copy."""
+        if self.tab != "encrypt":
+            return set()
+        return {row.key for rr, jr, row in self._results
+                if jr is not None and rr.status == "Failed" and row.path.suffix.lower() == ".age"
+                and jr.error_code != "restore_incomplete"}
+
+    def retry_failed(self) -> None:
+        """Back to the list with only the failed files (the others are done) and the focus on the credential."""
+        failed = self._failed_decrypts()
+        if self.mode != "results" or not failed:
+            return
+        self.back_to_list()
+        self.rows = [r for r in self.rows if r.key in failed]
+        self.set_crypt_mode("decrypt"); self._ensure_probes()      # the switch may have been moved over the results
+        self.focus_credential()
+
     def _steps_changed(self) -> None:
         self.refresh_rows(); self._ensure_probes()
 
@@ -930,8 +956,12 @@ class TabPage(QWidget):
         """A short list is only as tall as its rows; the rest of the height goes to the options."""
         capped = self.mode == "list" and bool(self.rows)
         if capped:
-            self.view.setMaximumHeight(max(self._VIEW_MIN_H, self.fileTable.contentHeight()))
+            short = self.tab == "encrypt" and self.height() < tokens.COMPACT_H      # the inputs come first
+            low = self._VIEW_SHORT_H if short else self._VIEW_MIN_H
+            self.view.setMinimumHeight(low)
+            self.view.setMaximumHeight(low if short else max(low, self.fileTable.contentHeight()))
         else:
+            self.view.setMinimumHeight(self._VIEW_MIN_H)
             self.view.setMaximumHeight(16777215)
         # capped: the options follow the table directly and the spare height goes to the bottom spacer
         self._body_lay.setStretch(0, 0 if capped else 100); self._body_lay.setStretch(2, 1 if capped else 0)
@@ -976,12 +1006,26 @@ class TabPage(QWidget):
                 elif c == 4 and r.info.note.startswith(m.WARNING_PREFIX):    # a warning is the word and an icon
                     it.setIcon(status_icon("warning", 16, self._theme()))
                 t.setItem(i, c, it)
+            self._set_note(i, r)
             t.setToolTip("")
         t.resizeRowsToContents()
 
     def _row_note(self, r: _Row, extra=()) -> str:
         origin = (m.COPY_NOTE if r.key in self.copies else m.UNCLEANED_NOTE if r.key in self.uncleaned else "")
         return dyn(" ".join(x for x in [origin, r.info.note, *extra] if x))
+
+    def _set_note(self, i: int, r: _Row, extra=()) -> None:
+        """The Note cell. On the Shred page a row with only location risks shows their causes on one line; the full
+        sentences stay in the tooltip and the accessible text."""
+        item = self.fileTable.item(i, 4)
+        if item is None:
+            return
+        full = self._row_note(r, extra)
+        causes = m.short_risk(r.info.note) if self.tab == "shred" else []
+        sep = "\u3001" if i18n.language() == "zh_TW" else ", "
+        item.setText(trf("Warning: %1", sep.join(dyn(c) for c in causes)) if causes else full)
+        item.setToolTip(safe_tip(full) if full else "")
+        item.setData(Qt.AccessibleTextRole, full)
 
     def _sync_format_card(self, v: m.OptionView) -> None:
         card = v.shown["format_card"]
@@ -1009,12 +1053,7 @@ class TabPage(QWidget):
         warnings = "" if is_open else "\n".join(hints[n].text() for n in risky)
         self.formatWarnLabel.setText(warnings); self.formatWarnLabel.setVisible(bool(warnings))
         for i, r in enumerate(self.rows):       # the Note column says what a changed setting does to that file
-            item = self.fileTable.item(i, 4)
-            if item is None:
-                continue
-            notes = m.row_setting_note(r.facts.fmt, v.live) if r.info.run else []
-            text = self._row_note(r, notes)
-            item.setText(text); item.setToolTip(safe_tip(text) if text else "")
+            self._set_note(i, r, m.row_setting_note(r.facts.fmt, v.live) if r.info.run else [])
         self.fileTable.resizeRowsToContents()       # the notes may have changed the row heights
         self._cap_view()
 
@@ -1068,8 +1107,8 @@ class TabPage(QWidget):
         if self.tab == "encrypt":
             keys = self.key_mode()
             self.credGroup.setVisible(encrypting or decrypting or self.cryptMode == "decrypt")   # the key file can be chosen before any file is listed
-            self.credStack.setCurrentIndex(1 if keys else 0)
-            self.pwBlock.setVisible(not keys)
+            self.pwBlock.setVisible(not keys)       # one panel at a time, so neither reserves the other's height
+            self.keyPanel.setVisible(keys)
             if keys:
                 cs = self.keyPanel.cred_state()
                 cred_reason = K.cred_reason(cs, self.cryptMode == "decrypt")
@@ -1156,11 +1195,9 @@ class TabPage(QWidget):
             b.setAutoExclusive(True); b.setProperty("segment", True); b.setMinimumHeight(tokens.TARGET["button_h"]); row.addWidget(b)
         row.addStretch(1)
         self.credPasswordRadio.setChecked(True)
-        self.credHelper = QLabel(""); self.credHelper.setWordWrap(True)
         self.keyPanel = KeyPanel()
-        self.credStack = QStackedWidget()
-        self.credStack.addWidget(self.pwBlock); self.credStack.addWidget(self.keyPanel)
-        lay.addLayout(row); lay.addWidget(self.credHelper); lay.addWidget(self.credStack)
+        self.keyPanel.setVisible(False)
+        lay.addLayout(row); lay.addWidget(self.pwBlock); lay.addWidget(self.keyPanel)
         self._opt["own_key"] = self.keyPanel.ownKeyCheck
         bl.insertWidget(bl.indexOf(self.nextStepsGroup), self.credGroup)     # the required input comes before the optional ones
         self.credPasswordRadio.toggled.connect(self._credentials_changed)
@@ -1180,17 +1217,9 @@ class TabPage(QWidget):
         self._cred_helper()
 
     def _cred_helper(self) -> None:
-        dec = self.cryptMode == "decrypt"
-        if self.credKeysRadio.isChecked():
-            text = (tr("Choose the key file that matches the key the files were encrypted for.") if dec
-                    else tr("Each recipient opens the files with their own key file."))
-        else:
-            text = (tr("You type the password the files were encrypted with.") if dec
-                    else tr("You type the same password to open the files."))
-        self.credHelper.setText(text)
-        self.credHelper.setVisible(self.credKeysRadio.isChecked())      # the password panel explains itself
+        """What the password choice means, for screen readers; sighted users read the field labels."""
         self.credPasswordRadio.setAccessibleDescription(
-            tr("You type the password the files were encrypted with.") if dec
+            tr("You type the password the files were encrypted with.") if self.cryptMode == "decrypt"
             else tr("You type the same password to open the files."))
 
     def _credentials_changed(self, *_) -> None:
@@ -1273,7 +1302,7 @@ class TabPage(QWidget):
         # one item: a busy bar (no byte progress is reported); several: N of M. Elapsed seconds show after 1 s.
         self.progressBar.setRange(0, len(run_rows) if len(run_rows) > 1 else 0); self.progressBar.setValue(0)
         self.progressWrap.setVisible(True); self.progressLabel.setVisible(True)
-        self.cancelBtn.setToolTip(tr("Stops after the current item. Finished items are kept."))
+        self.cancelBtn.setToolTip(tr("Stops after the current item."))
         self.restore_focus()      # the primary button that had focus is hidden now
         self._run_verify = verify        # False: keys without a key file, so no trial decrypt is planned
         self._run_opts = opts = opts or self.build_options()
@@ -1378,6 +1407,7 @@ class TabPage(QWidget):
         self._set_banner(m.summary_level(statuses, bool(risk)), m.summary_text(statuses, tab), m.risk_causes(risk))
         self.statuses = statuses
         self._fill_offer([jr for _rr, jr, _row in data if jr is not None])
+        self.retryBtn.setVisible(bool(self._failed_decrypts()))
         self._set_mode("results"); self._cap_view()
         self._show_view(2)
         self._stop_ticker()

@@ -67,7 +67,7 @@ class CleanEncryptDialog(QDialog):
 
         self.keyPanel = KeyPanel()
         # nothing is shredded from this window, so its key file line does not speak of shredding
-        self.keyPanel.keyFile.helperLabel.setText(tr("Used to verify the encrypted files and to encrypt to your own key."))
+        self.keyPanel.keyFile.helperLabel.setText(tr("Needed to verify the encrypted files."))
         self.stack = QStackedWidget(); self.stack.addWidget(pw); self.stack.addWidget(self.keyPanel)
         scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setWidget(self.stack)
@@ -158,8 +158,8 @@ class CleanEncryptDialog(QDialog):
         off = self._paste_off()
         self.confirmEdit.setPlaceholderText(tr("Type the password. Pasting is off.") if off else "")
         # "verified" is said only when a trial decrypt will run
-        self.checkLine.setText(tr("Each result is encrypted and verified by trial decrypt.") if verified
-                               else tr("Without your key file, the results are not verified."))
+        self.checkLine.setText("" if verified else tr("Without your key file, the results are not verified."))
+        self.checkLine.setVisible(not verified)
         self.reasonLabel.setText(dyn(reason) if reason else ""); self.reasonLabel.setVisible(bool(reason))
         self.okBtn.setEnabled(reason is None)
         self.okBtn.setAccessibleDescription(self.reasonLabel.text())

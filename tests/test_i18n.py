@@ -130,7 +130,7 @@ def _covered(text: str) -> bool:
 
 
 GUI_FILES = sorted((ROOT / "src" / "shiva" / "gui").glob("*.py"))
-GUI_WRAPPED_LITERALS = 404  # total over the package; a split or a move must not lose a file or a literal
+GUI_WRAPPED_LITERALS = 400  # total over the package; a split or a move must not lose a file or a literal
 
 
 def test_every_literal_wrapped_in_gui_has_an_entry(zh):
@@ -261,7 +261,7 @@ def _scenario_texts() -> list[str]:
             "Working on 2 of 5: a.txt", "Results will be saved in X. Unlike the originals, these copies are not encrypted.",
             "Encrypt 2 files without cleaning?", "a.bin - not supported yet", "d (4 items)",
             "a.docx: will also remove comments, tracked changes (changes content).",
-            "Cancelled. Nothing was changed.", "Cancelling after the current file...", "Closing after the current file...",
+            "Cancelled. Nothing was changed.", "Cancelling after the current item...", "Closing after the current item...",
             "Files that can't be cleaned are encrypted but their originals are never shredded.", "12+ items"]
     return out
 
@@ -317,7 +317,7 @@ def test_engine_labels_are_translated(zh):
 # ---------------------------------------------------------------- the window in Chinese
 def test_window_is_chinese(zh, win):
     assert win.statusLine.text() == "就緒"
-    assert [win.nav[t].accessibleName() for t in m.TABS][:2] == ["清理中繼資料, 圖片、PDF、Office、音訊、ZIP", "加密, 檔案與資料夾"]
+    assert [win.nav[t].accessibleName() for t in m.TABS][:2] == ["清理中繼資料", "加密"]
     p = win.pages["encrypt"]
     assert p.addFilesBtn.text() == "加入檔案(&A)..." and p.modeDecBtn.text() == "解密"
     assert "加入要加密的檔案或資料夾" in p.emptyState.text()
@@ -379,7 +379,7 @@ def test_key_mode_texts_are_translated(zh):
     assert zh.dyn(K.key_summary([R.Recipient(R.STANDARD, "age1" + "q" * 58)])) == "1 把標準金鑰。"
     assert zh.dyn("Decrypted with your key file to a.txt. The .age file is kept.").startswith("已解密並存為 a.txt（使用您的私鑰檔）。")
     s = K.CredState(mode=K.MODE_KEYS, key_file=K.KF_LOCKED)
-    assert zh.dyn(K.shred_after_reason(s)) == "先解鎖您的私鑰檔。銷毀需要用它驗證每個加密後的複本。"
+    assert zh.dyn(K.shred_after_reason(s)) == "先解鎖您的私鑰檔。銷毀需要用它驗證每個加密後的副本。"
     for text in (K.cred_reason(s, True), K.NOT_RECIPIENT, K.LOSS_WARNING, *K._FAIL.values(),
                  K.key_fail_text("key_mismatch", True), K.path_problem("a.txt")):
         out = zh.dyn(text)

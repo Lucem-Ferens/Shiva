@@ -64,7 +64,7 @@ def test_defaults_and_reasons(app, tmp_path):
     d, _ = _dlg(tmp_path)
     assert d.typePqRadio.isChecked() and d.protectCheck.isChecked() and d.pwBox.isVisibleTo(d) is True
     assert not d.createBtn.isEnabled() and d.reasonLabel.text() == "Choose where to save the key file."
-    assert d.lossHint.isVisibleTo(d) and "lose this key file" in d.lossHint.text()
+    assert d.lossHint.isVisibleTo(d) and "lose the key file" in d.lossHint.text()
     d.savePathEdit.setText(str(tmp_path / "k.agekey"))
     assert d.reasonLabel.text() == "Enter a password, or untick the password box."
     d.kpwEdit.setText("abc"); assert d.reasonLabel.text() == "Repeat the password."

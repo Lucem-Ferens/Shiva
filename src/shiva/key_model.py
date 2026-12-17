@@ -159,8 +159,8 @@ KEY_FAIL_CODES = frozenset(_FAIL) | {"key_mismatch"}
 
 # ---- the Create key pair window
 EXISTS_REASON = "A file with this name already exists. Choose another name."
-LOSS_WARNING = ("Warning: if you lose this key file, or forget its password, files encrypted only to this key can't "
-                "be opened. No one can recover them. Keep a backup copy somewhere safe, away from this computer.")
+LOSS_WARNING = ("Warning: if you lose the key file or its password, files encrypted only to this key can't be opened. "
+                "Keep a backup.")
 UNPROTECTED_WARNING = ("Warning: without a password, anyone who can read this file can open your files. Shiva can't "
                        "limit who can read it.")
 SHORT_KEY_PASSWORD = "Warning: short password. Use 8 or more characters."

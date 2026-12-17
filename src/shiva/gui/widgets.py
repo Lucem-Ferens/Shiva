@@ -404,7 +404,7 @@ class NavButton(QToolButton):
         self.setObjectName("nav"); self.setCheckable(True); self.setAutoExclusive(True)
         self.setFocusPolicy(Qt.NoFocus)    # TabFocus while checked: the sidebar is one tab stop, on the selected item
         self.toggled.connect(self._roving)
-        self.setAccessibleName(f"{dyn(title)}, {dyn(sub)}")
+        self.setAccessibleName(f"{dyn(title)}, {dyn(sub)}" if sub else dyn(title))
         self.setToolTip(dyn(sub))
         self.setFixedHeight(tokens.TARGET["nav_h"])
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -420,7 +420,7 @@ class NavButton(QToolButton):
     def set_compact(self, on: bool) -> None:
         """Icon only (narrow window): the name stays as the accessible name and shows as the tooltip."""
         self.label.setVisible(not on)
-        self.setToolTip(f"{self._title}\n{self._sub}" if on else self._sub)
+        self.setToolTip("\n".join(x for x in (self._title, self._sub) if x) if on else self._sub)
         lay = self.layout(); m = tokens.SPACE[3] if not on else (tokens.SIDEBAR_ICON_W - 16) // 2 - tokens.SPACE[2] - 1
         lay.setContentsMargins(m, 0, m, 0)
 

@@ -44,7 +44,7 @@ class KeyFileRow(QWidget):
         self._public: list[str] = []
         lay = QVBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(tokens.SPACE[1])
         self.captionLabel = QLabel(tr("Your key file (optional)")); self.captionLabel.setObjectName("fieldLabel")
-        self.helperLabel = _label(tr("Used to verify the encrypted copy (required for shredding) and to encrypt to your own key."))
+        self.helperLabel = _label(tr("Needed to verify the encrypted files and to shred."))
         row = QHBoxLayout()
         self.setAcceptDrops(True)       # a key file dropped here is the key file, not a file to process
         self.keyFileEdit = QLineEdit(); self.keyFileEdit.setReadOnly(True); self.keyFileEdit.setFocusPolicy(Qt.NoFocus)
@@ -361,7 +361,7 @@ class KeyPanel(QWidget):
             return self.changed.emit()
         if not text.strip():
             self.addKeyBtn.setEnabled(False)
-            self._hint(tr("Paste a public key, or add keys from a file."))
+            self._hint("")
             return self.changed.emit()
         res = rcp.parse_recipients(text, existing=tuple(r.text for r in self._recipients))
         if res.keys:
@@ -392,6 +392,7 @@ class KeyPanel(QWidget):
 
     def _hint(self, text: str, error: bool = False) -> None:
         self.recipientHint.setText(text)
+        self.recipientHint.setVisible(bool(text))
         self.recipientHint.setObjectName("statusError" if error else "")
         self.recipientHint.style().unpolish(self.recipientHint); self.recipientHint.style().polish(self.recipientHint)
 

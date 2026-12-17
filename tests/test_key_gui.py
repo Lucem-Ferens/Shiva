@@ -60,9 +60,9 @@ def test_credentials_group_default_and_swap(win, tmp_path):
     assert p.credPasswordRadio.isChecked() and not p.keyPanel.isVisibleTo(p) and p.pwBlock.isVisibleTo(p)
     assert "credGroup" not in {c.objectName() for c in win.pages["clean"].findChildren(object)}
     _keymode(p)
-    assert p.keyPanel.isVisibleTo(p) and not p.pwBlock.isVisibleTo(p) and p.credHelper.isVisibleTo(p)
+    assert p.keyPanel.isVisibleTo(p) and not p.pwBlock.isVisibleTo(p)
     p.credPasswordRadio.setChecked(True)
-    assert p.pwBlock.isVisibleTo(p) and not p.credHelper.isVisibleTo(p)
+    assert p.pwBlock.isVisibleTo(p) and not p.keyPanel.isVisibleTo(p)
 
 
 def test_heading_and_second_radio_follow_the_mode(win, tmp_path):

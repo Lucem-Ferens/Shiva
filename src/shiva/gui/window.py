@@ -541,7 +541,8 @@ class MainWindow(QMainWindow):
                                        "Remove the folder from the list. Nothing was changed.")
             if shred_rows or (opts.clean and opts.shred):
                 items, tips = m.confirm_item_lines([
-                    (m.display_path(r.path) + (f" ({r.facts.count} items)" if r.facts.is_dir and r.facts.count else ""),
+                    (m.display_path(r.path) + (f" ({r.facts.count}{'+' if r.facts.count_capped else ''} items)"
+                                               if r.facts.is_dir and r.facts.count else ""),
                      str(r.path), self._risk_lines(r)) for r in shred_rows])
                 changes = dict(self._seen_changes) if opts.clean else {}
                 notes = list(out_notes)
@@ -606,7 +607,7 @@ class MainWindow(QMainWindow):
         if self._thread is not None and self._worker is not None:
             self._worker.cancel.set()
             self._run_page.cancelBtn.setEnabled(False)
-            self.set_status("Cancelling after the current file...")
+            self.set_status("Cancelling after the current item...")
 
     def _finished(self, results: list) -> None:
         self._thread.quit(); self._thread.wait()
@@ -629,7 +630,7 @@ class MainWindow(QMainWindow):
             self._closing = True
             self._worker.cancel.set()
             self._run_page.cancelBtn.setEnabled(False)
-            self.set_status("Closing after the current file...")
+            self.set_status("Closing after the current item...")
             event.ignore()
             return
         for page in self.pages.values():

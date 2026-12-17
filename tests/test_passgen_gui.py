@@ -78,8 +78,8 @@ def test_defaults_and_warnings():
     pw = d.previewView.toPlainText()
     assert len(pw.split("-")) >= 6 and "about 77 bits" in d.bitsLabel.text()
     assert not d.shortWarnLabel.isVisibleTo(d) and not d.errorLabel.isVisibleTo(d)
-    assert d.onlyCopyWarning.isVisibleTo(d) and d.clipboardWarning.isVisibleTo(d)
-    assert "Warning" in d.onlyCopyWarning.text() and "Warning" in d.clipboardWarning.text()
+    assert d.clipboardWarning.isVisibleTo(d) and "Warning" in d.clipboardWarning.text()
+    assert d.clipboardMore.isVisibleTo(d) and "clipboard history" in d._clipboard_help
     assert not d.replaceNote.isVisibleTo(d)
     assert d.useBtn.isDefault() and d.useBtn.property("primary") and not d.cancelBtn.autoDefault()
     d2 = dlg("typed"); assert d2.replaceNote.isVisibleTo(d2)

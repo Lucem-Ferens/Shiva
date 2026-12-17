@@ -9,13 +9,13 @@ import math
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
-from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QFrame, QHBoxLayout, QMenu, QPlainTextEdit,
+from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QFrame, QHBoxLayout, QMenu, QMessageBox, QPlainTextEdit,
                                QPushButton, QRadioButton, QScrollArea, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
 
 from .. import passgen, tokens
 from ..i18n import tr, trf
 from .clipboard import guard
-from .widgets import QLabel, WrapCheckBox, _announce
+from .widgets import QLabel, WrapCheckBox, _announce, link_button
 
 SHORT_BITS = 60        # below this the window says "short"
 
@@ -77,7 +77,6 @@ class PasswordGeneratorDialog(QDialog):
         head = QLabel(tr("Generate a password")); head.setObjectName("confirmTitle")
         head.setAccessibleName(tr("Generate a password"))
         outer.addWidget(head)
-        outer.addWidget(_label(tr("The password is made on this computer.")))
 
         # --- kind
         kindRow = QHBoxLayout(); kindRow.setSpacing(tokens.SPACE[3])
@@ -109,19 +108,23 @@ class PasswordGeneratorDialog(QDialog):
         self.copiedLabel = _label("", "copiedLabel"); self.copiedLabel.setVisible(False)
         self.bitsLabel = _label("", "bitsLabel"); self.bitsLabel.setAccessibleName(tr("Password randomness"))
         self.bitsLabel.setToolTip(tr("Each extra bit doubles the guesses needed. Assumes the attacker knows how Shiva makes passwords.")); self.bitsLabel.setAccessibleDescription(tr("Each extra bit doubles the guesses needed. Assumes the attacker knows how Shiva makes passwords."))
-        self.captionLabel = _label(tr("Anyone who guesses the password can open the file."))
         self.shortWarnLabel = _label("", "shortWarnLabel"); self.shortWarnLabel.setObjectName("statusWarning")
         self.errorLabel = _label("", "errorLabel"); self.errorLabel.setObjectName("statusError")
         self.replaceNote = _label(tr("This replaces the password you typed.")); self.replaceNote.setObjectName("replaceNote")
         self.replaceNote.setVisible(bool(current_text))
-        for w in (self.copiedLabel, self.bitsLabel, self.shortWarnLabel, self.errorLabel, self.replaceNote, self.captionLabel):
+        for w in (self.copiedLabel, self.bitsLabel, self.shortWarnLabel, self.errorLabel, self.replaceNote):
             outer.addWidget(w)
-        self.onlyCopyWarning = _label("⚠ " + tr("Warning: Shiva can't recover this password. Without it, files encrypted with it can't be opened."), "warningNote")
-        self.clipboardWarning = _label("⚠ " + trf("Warning: Copying lets other programs read the password. Windows may also keep it in "
-                                                  "clipboard history (Win+V) or sync it to other devices. Shiva asks Windows not to, and "
-                                                  "removes the password from the clipboard after %1 seconds if it is still there.", tokens.CLIPBOARD_CLEAR_S), "warningNote")
-        for w in (self.onlyCopyWarning, self.clipboardWarning):
-            w.setObjectName("warningNote"); outer.addWidget(w)
+        self.clipboardWarning = _label("\u26a0 " + tr("Warning: other programs can read a copied password."), "warningNote")
+        self._clipboard_help = trf("Copying lets other programs read the password. Windows may also keep it in clipboard "
+                                   "history (Win+V) or sync it to other devices. Shiva asks Windows not to, and removes "
+                                   "the password from the clipboard after %1 seconds if it is still there.",
+                                   tokens.CLIPBOARD_CLEAR_S)
+        self.clipboardMore = link_button(QPushButton(tr("Learn more")))
+        self.clipboardMore.setAutoDefault(False); self.clipboardMore.setToolTip(self._clipboard_help)
+        self.clipboardMore.clicked.connect(
+            lambda: QMessageBox.information(self, tr("Learn more"), self._clipboard_help))
+        self.clipboardWarning.setObjectName("warningNote"); outer.addWidget(self.clipboardWarning)
+        outer.addWidget(self.clipboardMore, 0, Qt.AlignLeft)
         self.bodyScroll = QScrollArea(); self.bodyScroll.setWidgetResizable(True); self.bodyScroll.setFrameShape(QFrame.NoFrame)
         self.bodyScroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.bodyScroll.setWidget(body)
@@ -157,7 +160,7 @@ class PasswordGeneratorDialog(QDialog):
 
         order = [self.modeWordsRadio, self.wordsSpin, self.separatorCombo, self.capitalizeCheck, self.wordNumberCheck,
                  self.lengthSpin, self.upperCheck, self.numbersCheck, self.symbolsCheck, self.previewView, self.regenBtn,
-                 self.copyBtn, self.useBtn, self.cancelBtn]
+                 self.copyBtn, self.clipboardMore, self.useBtn, self.cancelBtn]
         for a, b in zip(order, order[1:]):
             QWidget.setTabOrder(a, b)
 
@@ -187,7 +190,7 @@ class PasswordGeneratorDialog(QDialog):
         self.capitalizeCheck = WrapCheckBox(tr("Capitalize each word")); self.capitalizeCheck.setObjectName("capitalizeCheck")
         self.wordNumberCheck = WrapCheckBox(tr("Add a digit after each word")); self.wordNumberCheck.setObjectName("wordNumberCheck")
         lay.addWidget(self.capitalizeCheck); lay.addWidget(self.wordNumberCheck)
-        lay.addWidget(_label(tr("The words are English (EFF large word list). To type them, switch to an English keyboard.")))
+        lay.addWidget(_label(tr("English words: type them with an English keyboard.")))
         return w
 
     def _build_chars(self) -> QWidget:

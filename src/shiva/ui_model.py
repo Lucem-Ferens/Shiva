@@ -15,9 +15,9 @@ from .jobs import OUTPUT_EXISTS, JobResult
 from .metadata import ARCHIVE_MEMBER, runner
 
 TABS = ("clean", "encrypt", "shred")
-TITLES = {"clean": ("Clean metadata", "Images, PDF, Office, audio, ZIP"), "encrypt": ("Encrypt", "Files and folders"),
+TITLES = {"clean": ("Clean metadata", ""), "encrypt": ("Encrypt", ""),
           "shred": ("Shred", "Overwrite and delete"),
-          "settings": ("Settings", "Language and saved choices"), "about": ("About", "Version and licence")}
+          "settings": ("Settings", ""), "about": ("About", "")}
 INFO_KEYS = ("settings", "about")      # sidebar pages that are not functions
 MIN_PW = 8      # encrypting below this only WARNS; decrypting is never length-checked
 SHORT_PW_WARNING = "⚠ Warning: short password. Use 8 or more characters."
@@ -26,7 +26,7 @@ _COUNT_CAP = 100_000
 
 CLEAN_LIMITS = ("Cleaning removes known metadata only. Watermarks, visible content, the file name and its dates "
                 "are not changed.")
-SHRED_LINE = "Shredding is best effort: traces can remain. Full-disk encryption is the reliable protection."
+SHRED_LINE = "Shredding is best effort: traces can remain."
 ABOUT_LINK = "Learn about shredding"
 WHY_LINK = "Learn why shredding can fail"
 TRAILER = "Full-disk encryption is the reliable protection."
@@ -68,13 +68,12 @@ WARNING_PREFIX = "Warning:"
 RISK_CAUSE = {                         # risk sentence -> the short cause the result banner names once
     RISK_SSD: "on an SSD", RISK_REMOVABLE: "on a removable drive", RISK_NETWORK: "on a network drive",
     RISK_CLOUD: "in a cloud folder", RISK_UNKNOWN: "on a drive of unknown type",
-    RISK_SPECIAL["compressed"]: "stored compressed by Windows", RISK_SPECIAL_IN_FOLDER["compressed"]: "stored compressed by Windows",
-    RISK_SPECIAL["sparse"]: "stored as a sparse file", RISK_SPECIAL_IN_FOLDER["sparse"]: "stored as a sparse file",
+    RISK_SPECIAL["compressed"]: "stored compressed by Windows", RISK_SPECIAL_IN_FOLDER["compressed"]: "contains a file compressed by Windows",
+    RISK_SPECIAL["sparse"]: "stored as a sparse file", RISK_SPECIAL_IN_FOLDER["sparse"]: "contains a sparse file",
     RISK_SPECIAL["encrypted"]: "stored encrypted by Windows (EFS)",
-    RISK_SPECIAL_IN_FOLDER["encrypted"]: "stored encrypted by Windows (EFS)",
+    RISK_SPECIAL_IN_FOLDER["encrypted"]: "contains a file encrypted by Windows (EFS)",
 }
-LOST_PW = ("If you lose this password, your files cannot be opened. It cannot be recovered. "
-           "Store it somewhere safe.")
+LOST_PW = "If you lose this password, the files can't be opened."
 
 
 def path_key(p) -> str:
@@ -184,6 +183,15 @@ def risk_lines(drive_kind: str, cloud_provider: str | None, special: str | None 
 def risk_causes(lines) -> list[str]:
     """Each distinct cause named in a set of risk sentences, once, in order of first appearance."""
     return list(dict.fromkeys(RISK_CAUSE[ln] for ln in lines if ln in RISK_CAUSE))
+
+
+def short_risk(note: str) -> list[str]:
+    """The causes in a row note that holds nothing but risk sentences; [] for any other note."""
+    rest, causes = note, []
+    for line, cause in RISK_CAUSE.items():
+        if line in rest:
+            rest = rest.replace(line, ""); causes.append(cause)
+    return [] if rest.strip() else list(dict.fromkeys(causes))
 
 
 def confirm_item_lines(entries: list[tuple[str, str, list[str]]]) -> tuple[list[str], list[str]]:
@@ -550,13 +558,14 @@ def options_note(steps: frozenset) -> str:
     Shown under the file list on the Clean and Encrypt pages; steps = tab_steps(tab, ticked)."""
     parts = []
     if "encrypt" in steps and len(steps) > 1:
-        parts.append("Each result is encrypted and verified by trial decrypt.")
         if "shred" in steps:
-            parts.append("Shredding happens only after a result passes.")
+            parts.append("Shredding starts only after a trial decrypt passes.")
+        else:
+            parts.append("Each result is encrypted and verified by trial decrypt.")
     if "clean" in steps:
         parts.append(CLEAN_LIMITS)
     if "shred" in steps:
-        parts.append(SHRED_LINE)
+        parts.append(SHRED_LINE + " " + TRAILER)
     return " ".join(parts)
 
 
@@ -740,6 +749,8 @@ def result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_bef
         tech += [x for x in rr.details if x.startswith("Note: ")]
     if rr.status in ("Done", "Warning") and r.ok:
         tech += [x for x in rr.details if x.startswith("Reason: ")]
+    if "for details" not in rr.text:      # a row that sends the user to the details keeps the reason there
+        tech += [x for x in rr.details if x.startswith("Reason: age: ") and x not in tech]
     rr.details = [x for x in rr.details if x not in tech]
     rr.technical = tech
     if tab == "shred" and r.ok and r.original_removed and risk_lines and rr.status == "Done":

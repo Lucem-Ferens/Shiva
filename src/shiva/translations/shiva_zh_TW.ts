@@ -173,7 +173,7 @@
     <message><source>Finishing...</source><translation>即將完成...</translation></message>
     <message><source>Working on %N1 of %N2: %3</source><translation>正在處理第 %1 個，共 %2 個：%3</translation></message>
     <message><source>%N1 s</source><translation>%1 秒</translation></message>
-    <message><source>Stops after the current item. Finished items are kept.</source><translation>目前這一項完成後停止，已完成的項目會保留。</translation></message>
+    <message><source>Stops after the current item.</source><translation>目前這一項完成後停止。</translation></message>
     <message><source>Wait for the current run to finish.</source><translation>等目前的執行完成。</translation></message>
     <message><source>Nothing to do.</source><translation>沒有可以執行的事。</translation></message>
     <message><source>%N1 added to %T2</source><translation>已將 %1 個項目加入「%2」</translation></message>
@@ -184,11 +184,29 @@
     <message><source>%1: cannot be scanned (%2); it will be reported as failed.</source><translation>%1：無法掃描（%2），會列為失敗。</translation></message>
     <message><source>Cancelled. Nothing was changed.</source><translation>已取消，沒有任何變更。</translation></message>
     <message><source>%T1 Nothing was changed.</source><translation>%1沒有任何變更。</translation></message>
-    <message><source>Cancelling after the current file...</source><translation>將在目前的檔案處理完後取消...</translation></message>
-    <message><source>Closing after the current file...</source><translation>將在目前的檔案處理完後關閉...</translation></message>
+    <message><source>Drop anything here.</source><translation>把任何東西拖放到這裡。</translation></message>
+    <message><source>If you lose this password, the files can't be opened.</source><translation>密碼遺失就無法開啟檔案。</translation></message>
+    <message><source>Shredding starts only after a trial decrypt passes.</source><translation>通過試解密驗證後才會銷毀。</translation></message>
+    <message><source>Warning: %1</source><translation>警告：%1</translation></message>
+    <message><source>Needed to verify the encrypted files and to shred.</source><translation>驗證加密檔案與銷毀時需要。</translation></message>
+    <message><source>Needed to verify the encrypted files.</source><translation>驗證加密檔案時需要。</translation></message>
+    <message><source>English words: type them with an English keyboard.</source><translation>單字為英文，用英文輸入法輸入。</translation></message>
+    <message><source>Warning: other programs can read a copied password.</source><translation>警告：其他程式能讀取複製的密碼。</translation></message>
+    <message><source>Copying lets other programs read the password. Windows may also keep it in clipboard history (Win+V) or sync it to other devices. Shiva asks Windows not to, and removes the password from the clipboard after %1 seconds if it is still there.</source><translation>複製後，其他程式能讀取這個密碼。Windows 也可能把它保留在剪貼簿歷程記錄 (Win+V)，或同步到其他裝置。Shiva 會要求 Windows 不要這樣做；若密碼仍在剪貼簿中，會在 %1 秒後清除。</translation></message>
+    <message><source>Share the public key. Keep the key file private.</source><translation>公開金鑰給別人，私鑰檔自己保管。</translation></message>
+    <message><source>Designed to resist future quantum computers. Needs age 1.3.0 or later.</source><translation>設計用來抵抗未來的量子電腦。需要 age 1.3.0 以上。</translation></message>
+    <message><source>Short public key. Works with every age version.</source><translation>公開金鑰較短，任何版本的 age 都能用。</translation></message>
+    <message><source>Warning: if you lose the key file or its password, files encrypted only to this key can't be opened. Keep a backup.</source><translation>警告：遺失私鑰檔或忘記密碼，只加密給這把金鑰的檔案就無法開啟。要另外備份。</translation></message>
+    <message><source>Ticked categories will be removed.</source><translation>勾選的類別會移除。</translation></message>
+    <message><source>What this can't remove</source><translation>清理不到的內容</translation></message>
+    <message><source>What changes content</source><translation>會改變內容的項目</translation></message>
+    <message><source>Retry failed files...</source><translation>重試失敗的檔案...</translation></message>
+    <message><source>Cancelling after the current item...</source><translation>將在目前的項目處理完後取消...</translation></message>
+    <message><source>Closing after the current item...</source><translation>將在目前的項目處理完後關閉...</translation></message>
     <message><source>Files that can't be cleaned are encrypted but their originals are never shredded.</source><translation>無法清理的檔案會被加密，但它們的原始檔絕不會被銷毀。</translation></message>
     <message><source>%1 - not supported yet</source><translation>%1 - 目前尚不支援</translation></message>
     <message><source>%1 (%N2 items)</source><translation>%1（%2 個項目）</translation></message>
+    <message><source>%1 (%N2+ items)</source><translation>%1（%2+ 個項目）</translation></message>
     <message><source>No result. Check what is left. See details.</source><translation>沒有結果。檢查剩下的內容。請見詳細資料。</translation></message>
     <message><source>Choose what to remove from %1</source><translation>選擇要從 %1 移除的內容</translation></message>
     <message><source>Categories found: %1. Ticked ones will be removed.</source><translation>找到的類別：%1。已勾選的會被移除。</translation></message>
@@ -468,8 +486,8 @@
     <message><source>Original kept.</source><translation>已保留原始檔。</translation></message>
     <message><source>Nothing to remove.</source><translation>沒有可移除的項目。</translation></message>
     <message><source>Nothing else to remove.</source><translation>沒有其他可移除的項目。</translation></message>
-    <message><source>No copy was saved.</source><translation>沒有儲存複本。</translation></message>
-    <message><source>No copy was saved because cleaning would not change the file.</source><translation>清理不會改變這個檔案，所以沒有儲存複本。</translation></message>
+    <message><source>No copy was saved.</source><translation>沒有儲存副本。</translation></message>
+    <message><source>No copy was saved because cleaning would not change the file.</source><translation>清理不會改變這個檔案，所以沒有儲存副本。</translation></message>
     <message><source>Cleaning would not change the file.</source><translation>清理不會改變這個檔案。</translation></message>
     <message><source>%1 already exists and was not overwritten.</source><translation>%1 已存在，沒有被覆寫。</translation></message>
     <message><source>A number was added to the new name.</source><translation>新檔名已加上編號。</translation></message>
@@ -506,6 +524,9 @@
     <message><source>on a drive of unknown type</source><translation>位於類型不明的磁碟</translation></message>
     <message><source>stored compressed by Windows</source><translation>由 Windows 壓縮儲存</translation></message>
     <message><source>stored as a sparse file</source><translation>以稀疏檔案儲存</translation></message>
+    <message><source>contains a file compressed by Windows</source><translation>內含 Windows 壓縮的檔案</translation></message>
+    <message><source>contains a sparse file</source><translation>內含稀疏檔案</translation></message>
+    <message><source>contains a file encrypted by Windows (EFS)</source><translation>內含 Windows 加密 (EFS) 的檔案</translation></message>
     <message><source>stored encrypted by Windows (EFS)</source><translation>由 Windows 加密儲存 (EFS)</translation></message>
     <message><source>Copies may stay online.</source><translation>副本可能留在線上。</translation></message>
     <message><source>The server may keep copies.</source><translation>伺服器可能保留副本。</translation></message>
@@ -875,7 +896,7 @@
     <message><source>Shiva can't decrypt with SSH keys. Choose an age key file.</source><translation>Shiva 無法用 SSH 金鑰解密。選擇 age 私鑰檔。</translation></message>
     <message><source>Enter the key file password, then press Unlock.</source><translation>輸入私鑰檔密碼，再按「解鎖」。</translation></message>
     <message><source>Enter the key file password again.</source><translation>再輸入一次私鑰檔密碼。</translation></message>
-    <message><source>Shredding needs it to verify each encrypted copy.</source><translation>銷毀需要用它驗證每個加密後的複本。</translation></message>
+    <message><source>Shredding needs it to verify each encrypted copy.</source><translation>銷毀需要用它驗證每個加密後的副本。</translation></message>
     <message><source>Choose your key file first.</source><translation>先選擇您的私鑰檔。</translation></message>
     <message><source>Unlock your key file first.</source><translation>先解鎖您的私鑰檔。</translation></message>
     <message><source>The trial decrypt uses your key file.</source><translation>試解密會使用您的私鑰檔。</translation></message>
@@ -895,7 +916,7 @@
     <message><source>1 standard key.</source><translation>1 把標準金鑰。</translation></message>
     <message><source>%N1 standard keys.</source><translation>%1 把標準金鑰。</translation></message>
     <message><source>A key file is needed to open this file. Choose one and run again.</source><translation>開啟這個檔案需要私鑰檔。選擇一個，再執行。</translation></message>
-    <message><source>Shredding needs your key file to verify the encrypted copy first. Choose it, or turn off shredding.</source><translation>銷毀需要您的私鑰檔，才能先驗證加密後的複本。選擇私鑰檔，或關閉銷毀。</translation></message>
+    <message><source>Shredding needs your key file to verify the encrypted copy first. Choose it, or turn off shredding.</source><translation>銷毀需要您的私鑰檔，才能先驗證加密後的副本。選擇私鑰檔，或關閉銷毀。</translation></message>
     <message><source>Enter the key file password and run again.</source><translation>輸入私鑰檔密碼，再執行。</translation></message>
     <message><source>The key file password is wrong, or the key file is damaged. Check the password and run again.</source><translation>私鑰檔密碼不正確，或私鑰檔已損毀。檢查密碼後再執行。</translation></message>
     <message><source>The key file is damaged. Use a backup copy of it.</source><translation>私鑰檔已損毀。改用它的備份。</translation></message>
