@@ -439,7 +439,7 @@ def primary_label(tab: str, ticked: frozenset, infos: list[RowInfo]) -> str:
         if "encrypt" in steps and n:
             words = ("Clean, encrypt and shred" if "shred" in steps else "Clean and encrypt")
             return f"{words} {unit(n, 'file')}" + ("..." if "shred" in steps else "")
-        return f"Clean {unit(n, 'file')}" if n else "Clean"
+        return "Clean metadata"      # the count is in the line beside the button (ready_line)
     if tab == "encrypt":
         e = sum(1 for i in infos if i.action == "encrypt")
         d = sum(1 for i in infos if i.action == "decrypt")
@@ -473,6 +473,7 @@ def disable_reason(tab: str, ticked: frozenset, n_rows: int, n_run: int, pw_reas
 
 # ---------------------------------------------------------------- Clean page: count line, settings summary, next step
 ICC_FMTS = ("jpeg", "png", "gif", "webp", "tiff")           # formats whose colour profile can be kept
+OFFICE_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp")  # formats with a choice of what to remove, like PDF
 PART_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")   # containers that can hold a part that can't be cleaned
 _SETTING_PHRASES = (("keep_quality", "image data kept as it is"), ("keep_orient", "rotation tag kept"),
                     ("keep_icc", "colour profile kept"), ("chroma420", "colour detail reduced"),
@@ -490,7 +491,7 @@ def ready_line(n_run: int, n_unclean: int, asks_first: bool) -> list[str]:
     if n_unclean:
         out.append(f"{n_unclean} can't be cleaned.")
     if asks_first:
-        out.append("PDF and Office files ask what to remove first.")
+        out.append("PDF and Office files may ask what to remove first.")
     return out
 
 

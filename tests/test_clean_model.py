@@ -8,7 +8,7 @@ from shiva.jobs import JobResult
 def test_ready_line():
     assert m.ready_line(1, 0, False) == ["1 file ready to clean."]
     assert m.ready_line(3, 2, True) == ["3 files ready to clean.", "2 can't be cleaned.",
-                                        "PDF and Office files ask what to remove first."]
+                                        "PDF and Office files may ask what to remove first."]
 
 
 def test_format_summary_defaults_and_changes():

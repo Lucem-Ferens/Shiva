@@ -275,6 +275,10 @@
     <message><source>⚠ Warning: short password. Use 8 or more characters.</source><translation>⚠ 警告：密碼太短。使用 8 個字元以上。</translation></message>
     <message><source>✓ Passwords match</source><translation>✓ 兩次密碼相符</translation></message>
     <message><source>✗ Passwords do not match</source><translation>✗ 兩次密碼不相符</translation></message>
+    <message><source>Files ready to clean</source><translation>可清理的檔案數</translation></message>
+    <message><source>%U ready to clean.</source><translation>%U可清理。</translation></message>
+    <message><source>%N1 can't be cleaned.</source><translation>%N1 個無法清理。</translation></message>
+    <message><source>PDF and Office files may ask what to remove first.</source><translation>PDF 與 Office 檔案可能會先詢問要移除哪些內容。</translation></message>
     <message><source>Clean %U</source><translation>清理 %U</translation></message>
     <message><source>Encrypt %U</source><translation>加密 %U</translation></message>
     <message><source>Decrypt %U</source><translation>解密 %U</translation></message>

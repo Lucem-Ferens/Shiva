@@ -25,7 +25,7 @@ from .info_pages import AboutPage, SettingsPage
 from .page import _Row, TabPage
 from .widgets import QLabel, DimLayer, LogoMark, NavButton, _announce, _urls, apply_theme
 
-_OFFICE_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp")   # formats with an Office category dialog
+_OFFICE_FMTS = m.OFFICE_FMTS   # formats with an Office category dialog
 
 
 class _Worker(QObject):

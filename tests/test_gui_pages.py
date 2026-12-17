@@ -499,7 +499,7 @@ def test_clean_run_on_png(w, tmp_path):
     f = tmp_path / "a.png"; Image.new("RGB", (8, 8), "red").save(f, pnginfo=info)
     w.add_paths([f, mk(tmp_path, "n.bin")]); w.wait_for_probes()
     p = w.pages["clean"]
-    assert [r.info.status for r in p.rows] == ["Ready", "Not supported"] and p.primaryBtn.text() == "Clean 1 file"
+    assert [r.info.status for r in p.rows] == ["Ready", "Not supported"] and p.primaryBtn.text() == "Clean metadata"
     run_and_wait(w)
     assert (tmp_path / "a.cleaned.png").exists() and f.exists()
     t = p.resultTable

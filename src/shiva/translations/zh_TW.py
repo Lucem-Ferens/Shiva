@@ -242,6 +242,9 @@ _many({
     "⚠ Warning: short password. Use 8 or more characters.": "⚠ 警告：密碼太短。使用 8 個字元以上。",
     "✓ Passwords match": "✓ 兩次密碼相符", "✗ Passwords do not match": "✗ 兩次密碼不相符",
     # button labels
+    "Files ready to clean": "可清理的檔案數", "%U ready to clean.": "%U可清理。",
+    "%N1 can't be cleaned.": "%N1 個無法清理。",
+    "PDF and Office files may ask what to remove first.": "PDF 與 Office 檔案可能會先詢問要移除哪些內容。",
     "Clean %U": "清理 %U", "Encrypt %U": "加密 %U", "Decrypt %U": "解密 %U",
     "Encrypt %U and decrypt %N1": "加密 %U，並解密 %1 個", "Encrypt and decrypt %U": "加密並解密 %U",
     "Shred %U...": "銷毀 %U...",

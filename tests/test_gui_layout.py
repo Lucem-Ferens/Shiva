@@ -8,6 +8,9 @@ import pytest
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 pytest.importorskip("PySide6")
 
+from PIL import Image  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from shiva import storage  # noqa: E402
@@ -27,6 +30,11 @@ def win(monkeypatch):
 
 def _show(w, size):
     w.resize(*size); w.show(); QApplication.processEvents(); QApplication.processEvents()
+
+
+def _jpeg(tmp_path):
+    f = tmp_path / "a.jpg"; Image.new("RGB", (8, 8), "red").save(f, "JPEG")
+    return f
 
 
 def _files(tmp_path, n):
@@ -129,3 +137,45 @@ def test_status_text_lines_up_with_the_page_content(win):
     w.set_status('Added 1 item.')
     page = w.pages['clean']
     assert w.statusLine.mapTo(page, w.statusLine.rect().topLeft()).x() == page.pageTitle.mapTo(page, page.pageTitle.rect().topLeft()).x()
+
+
+@pytest.mark.parametrize("size", [(960, 640), (720, 440)])
+def test_clean_count_line_and_limits_order(win, tmp_path, size):
+    w = win; _show(w, size)
+    w.set_tab("clean"); p = w.pages["clean"]
+    w.add_paths([_jpeg(tmp_path), *_files(tmp_path, 1)], "clean"); w.wait_for_probes()
+    QApplication.processEvents(); QApplication.processEvents()
+    assert p.primaryBtn.text() == "Clean metadata"
+    assert p.readyLabel.isVisibleTo(p) and p.readyLabel.text() == "1 file ready to clean. 1 can't be cleaned."
+    assert not p.reasonLabel.isVisibleTo(p) and p.reason() is None
+    assert p.rect().contains(p.primaryBtn.geometry()) and p.rect().contains(p.readyLabel.geometry())
+    assert p.view.height() >= 100
+    lay = p.noteLabel.parentWidget().layout()
+    order = [lay.indexOf(x) for x in (p.reencodeHint, p.moreCard, p.outCard, p.noteLabel)]
+    assert order == sorted(order) and min(order) >= 0
+    p.set_running(p.run_rows()); assert not p.readyLabel.isVisibleTo(p)
+    p._stop_ticker()
+
+
+def test_clean_count_line_gives_way_to_the_reason(win, tmp_path):
+    w = win; _show(w, (960, 640))
+    p = w.pages["clean"]
+    w.add_paths(_files(tmp_path, 2), "clean"); w.wait_for_probes()
+    assert p.reasonLabel.isVisibleTo(p) and not p.readyLabel.isVisibleTo(p)
+
+
+def test_clean_tab_walk_follows_the_visual_order(win, tmp_path):
+    w = win; _show(w, (960, 640))
+    p = w.pages["clean"]
+    w.add_paths([_jpeg(tmp_path)], "clean"); w.wait_for_probes()
+    p.moreOptionsRow.setChecked(True); QApplication.processEvents()
+    w.activateWindow(); p.fileTable.setFocus(); QApplication.processEvents()
+    seen = []
+    for _ in range(12):
+        QTest.keyClick(QApplication.focusWidget(), Qt.Key_Tab); QApplication.processEvents()
+        seen.append(QApplication.focusWidget())
+        if seen[-1] is p.primaryBtn:
+            break
+    assert seen[-1] is p.primaryBtn
+    stops = [x for x in (p.moreOptionsRow, p.keepQualityCheck, p.outCheck, p.primaryBtn) if x in seen]
+    assert [seen.index(x) for x in stops] == sorted(seen.index(x) for x in stops) and len(stops) == 4

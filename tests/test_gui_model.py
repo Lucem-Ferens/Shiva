@@ -75,8 +75,8 @@ def test_row_notes_per_tab():
 
 
 @pytest.mark.parametrize("tab,ticked,acts,label", [
-    ("clean", (), ["clean"] * 2, "Clean 2 files"),
-    ("clean", (), [], "Clean"),
+    ("clean", (), ["clean"] * 2, "Clean metadata"),
+    ("clean", (), [], "Clean metadata"),
     ("encrypt", (), ["encrypt"] * 2, "Encrypt 2 items"),
     ("encrypt", (), ["decrypt"], "Decrypt 1 file"),
     ("encrypt", (), ["encrypt"] * 2 + ["decrypt"], "Encrypt 2 items and decrypt 1"),
@@ -84,7 +84,7 @@ def test_row_notes_per_tab():
     ("shred", (), ["shred"] * 3, "Shred 3 items..."),
     ("clean", ("encrypt",), ["clean"] * 3, "Clean and encrypt 3 files"),
     ("clean", ("encrypt", "shred"), ["clean"] * 3, "Clean, encrypt and shred 3 files..."),
-    ("clean", ("encrypt",), [], "Clean"),
+    ("clean", ("encrypt",), [], "Clean metadata"),
     ("encrypt", ("shred",), ["encrypt"] * 2, "Encrypt and shred 2 items..."),
     ("encrypt", ("shred",), ["decrypt"], "Decrypt 1 file"),
 ])

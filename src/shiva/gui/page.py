@@ -423,6 +423,8 @@ class TabPage(QWidget):
             self._build_credentials(bl)
         else:
             bl.insertWidget(bl.indexOf(self.moreCard), self.pwBlock)     # the required input comes before the optional ones
+        if tab == "clean":
+            bl.addWidget(self.noteLabel)     # what cleaning does not do reads last, under the settings
         bl.addStretch(1)       # spare height goes below the options, not into the check boxes
         # the options and the passphrase scroll only when the page is too short for them; hidden while a run or its
         # results show (what an option does comes from ui_model.option_view, never from this container's visibility)
@@ -434,6 +436,8 @@ class TabPage(QWidget):
         # --- reason line, progress, buttons
         self.reasonLabel = QLabel(""); self.reasonLabel.setWordWrap(True)
         self.reasonLabel.setAccessibleName(tr("Why the button is disabled"))
+        self.readyLabel = QLabel(""); self.readyLabel.setWordWrap(True); self.readyLabel.setVisible(False)
+        self.readyLabel.setAccessibleName(tr("Files ready to clean"))
         self.progressLabel = QLabel(""); self.progressWrap = PercentBar(); self.progressBar = self.progressWrap.bar
         # the percent sits in a pill at the filled edge (PercentBar); progressLabel carries N/M
         self.progressLabel.setVisible(False); self.progressWrap.setVisible(False)
@@ -449,6 +453,7 @@ class TabPage(QWidget):
         self.statusSlot = QVBoxLayout(); self.statusSlot.setContentsMargins(0, 0, 0, 0)    # the window's status line sits here while this page shows
         outer.addLayout(self.statusSlot)
         brow = QHBoxLayout(); brow.setContentsMargins(0, 0, tokens.SCROLLBAR_W, 0); brow.addWidget(self.reasonLabel, 1)     # same right edge as the table
+        brow.addWidget(self.readyLabel, 1)
         brow.addStretch(0)        # with no reason the buttons stay at the right instead of filling the row
         brow.addWidget(self.primaryBtn); brow.addWidget(self.cancelBtn)
         outer.addLayout(brow)
@@ -1060,11 +1065,21 @@ class TabPage(QWidget):
         self.primaryBtn.setAccessibleName(self.primaryBtn.text().replace("...", ""))
         self.primaryBtn.setAccessibleDescription(reason or ps.match_text if reason is not None else "")
         self.clearBtn.setEnabled(bool(self.rows))
+        self._sync_ready(reason is None and not shown, run_rows)
         self.moreCard.sync()
         self.outCard.sync()
         self._selection_changed()
         self.pageStateChanged.emit()
         self.win.pageStateChanged.emit()
+
+    def _sync_ready(self, enabled: bool, run_rows: list[_Row]) -> None:
+        """The count beside the Clean button, in the place of the disabled reason."""
+        show = self.tab == "clean" and enabled
+        if show:
+            unclean = sum(1 for r in self.rows if r not in run_rows and r.info.status in ("Not supported", "Can't be cleaned"))
+            asks = any(r.facts.fmt_status == "supported" and r.facts.fmt in ("pdf", *m.OFFICE_FMTS) for r in run_rows)
+            self.readyLabel.setText(dyn(" ".join(m.ready_line(len(run_rows), unclean, asks))))
+        self.readyLabel.setVisible(show)
 
     def reason(self) -> str | None:
         return self.reasonLabel.text() or None if not self.reasonLabel.isHidden() else None
@@ -1194,7 +1209,7 @@ class TabPage(QWidget):
         self._set_mode("running"); self._run_rows = list(run_rows); self._cap_view()
         self._show_view(1)
         self.primaryBtn.setVisible(False); self.cancelBtn.setVisible(True); self.cancelBtn.setEnabled(True)
-        self.reasonLabel.setVisible(False)
+        self.reasonLabel.setVisible(False); self.readyLabel.setVisible(False)
         # one item: a busy bar (no byte progress is reported); several: N of M. Elapsed seconds show after 1 s.
         self.progressBar.setRange(0, len(run_rows) if len(run_rows) > 1 else 0); self.progressBar.setValue(0)
         self.progressWrap.setVisible(True); self.progressLabel.setVisible(True)
@@ -1289,7 +1304,7 @@ class TabPage(QWidget):
         self.progressWrap.setVisible(False); self.progressLabel.setVisible(False)
         self.cancelBtn.setVisible(False); self.primaryBtn.setVisible(True)
         self.primaryBtn.setText(tr("Back to list")); self.primaryBtn.setEnabled(True)
-        self.reasonLabel.setVisible(False)
+        self.reasonLabel.setVisible(False); self.readyLabel.setVisible(False)
         if data:
             t.selectRow(m.first_problem_index(statuses))
             self._show_details()        # selectRow sends no signal when the same row stays selected
