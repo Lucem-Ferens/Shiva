@@ -116,6 +116,8 @@ def test_shred_text_claims_trial_decrypt_only_when_encrypting():
     assert "trial decrypt" not in m.options_note(frozenset({"clean"})) + m.options_note(frozenset({"encrypt"}))
     assert "trial decrypt" in m.options_note(frozenset({"encrypt", "shred"}))
     assert "trial decrypt" in m.options_note(frozenset({"clean", "encrypt", "shred"}))
+    note = m.options_note(frozenset({"encrypt", "shred"}))
+    assert "Shredding happens only after a result passes." in note and "its " not in note      # not every listed item is shredded
 
 
 def test_risk_lines_only_for_locations_worse_than_the_baseline():

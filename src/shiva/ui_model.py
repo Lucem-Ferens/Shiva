@@ -478,9 +478,6 @@ def disable_reason(tab: str, ticked: frozenset, n_rows: int, n_run: int, pw_reas
     return pw_reason
 
 
-_BEFORE_SHRED = {"originals": " before its original is shredded.",
-                 "copies": " before its cleaned copy is shredded.",
-                 "both": " before its source file is shredded."}
 COPY_NOTE, UNCLEANED_NOTE = "Cleaned copy.", "Not cleaned. Metadata stays."
 
 
@@ -548,13 +545,14 @@ def out_dir_notes(info: storage.StorageInfo, plaintext: bool) -> list[str]:
     return notes
 
 
-def options_note(steps: frozenset, shreds: str = "originals") -> str:
+def options_note(steps: frozenset) -> str:
     """The honest description of what the ticked options do (a trial decrypt exists only where encrypting).
     Shown under the file list on the Clean and Encrypt pages; steps = tab_steps(tab, ticked)."""
     parts = []
     if "encrypt" in steps and len(steps) > 1:
-        parts.append("Each result is encrypted and verified by trial decrypt"
-                     + (_BEFORE_SHRED[shreds] if "shred" in steps else "."))
+        parts.append("Each result is encrypted and verified by trial decrypt.")
+        if "shred" in steps:
+            parts.append("Shredding happens only after a result passes.")
     if "clean" in steps:
         parts.append(CLEAN_LIMITS)
     if "shred" in steps:

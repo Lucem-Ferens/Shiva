@@ -264,8 +264,7 @@ _many({
     "Each item listed here is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.": "這裡列出的每個項目，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。",
     "A failed check keeps it.": "檢查失敗就會保留。",
     "Encrypt %U and shred %N1...": "加密 %U，並銷毀 %1 個...",
-    "Each result is encrypted and verified by trial decrypt before its cleaned copy is shredded.": "每個結果都會先加密並以試解密驗證，之後才銷毀清理後的副本。",
-    "Each result is encrypted and verified by trial decrypt before its source file is shredded.": "每個結果都會先加密並以試解密驗證，之後才銷毀來源檔案。",
+    "Shredding happens only after a result passes.": "銷毀只會在結果通過驗證之後進行。",
     "Shred cleaned copy": "銷毀清理後的副本",
     "Cleaned copy shredded (best effort).": "已銷毀清理後的副本（盡力而為）。",
     "Cleaned copy kept.": "已保留清理後的副本。",
@@ -318,8 +317,6 @@ _many({
     "If you lose this password, your files cannot be opened.": "如果遺失這個密碼，您的檔案就無法開啟。",
     "It cannot be recovered.": "這個密碼無法找回。",
     "Store it somewhere safe.": "把它存放在安全的地方。",
-    "Each result is encrypted and verified by trial decrypt before its original is shredded.":
-        "每個結果都會先加密並以試解密驗證，之後才銷毀其原始檔。",
     "Each result is encrypted and verified by trial decrypt.": "每個結果都會加密並以試解密驗證。",
     "The cleaned copy is not encrypted.": "清理後的副本沒有加密。",
     # output folder notes

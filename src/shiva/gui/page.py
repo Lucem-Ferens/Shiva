@@ -1055,9 +1055,7 @@ class TabPage(QWidget):
         st = self.steps(); ticked = self.ticked()
         run_rows = self.run_rows(); infos = [r.info for r in run_rows]
         if self.tab != "shred":
-            what = ("both" if v.live["shred_copies"] and v.live["shred_after"]
-                    else "copies" if v.live["shred_copies"] else "originals")
-            self.noteLabel.setText(dyn(m.options_note(st, what)))
+            self.noteLabel.setText(dyn(m.options_note(st)))
         # output folder: only where something is written (Clean and Encrypt)
         out_live = v.live["out"]
         self.outBox.setVisible(out_live)

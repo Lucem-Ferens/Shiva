@@ -298,8 +298,7 @@
     <message><source>Each item listed here is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>這裡列出的每個項目，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
     <message><source>A failed check keeps it.</source><translation>檢查失敗就會保留。</translation></message>
     <message><source>Encrypt %U and shred %N1...</source><translation>加密 %U，並銷毀 %1 個...</translation></message>
-    <message><source>Each result is encrypted and verified by trial decrypt before its cleaned copy is shredded.</source><translation>每個結果都會先加密並以試解密驗證，之後才銷毀清理後的副本。</translation></message>
-    <message><source>Each result is encrypted and verified by trial decrypt before its source file is shredded.</source><translation>每個結果都會先加密並以試解密驗證，之後才銷毀來源檔案。</translation></message>
+    <message><source>Shredding happens only after a result passes.</source><translation>銷毀只會在結果通過驗證之後進行。</translation></message>
     <message><source>Shred cleaned copy</source><translation>銷毀清理後的副本</translation></message>
     <message><source>Cleaned copy shredded (best effort).</source><translation>已銷毀清理後的副本（盡力而為）。</translation></message>
     <message><source>Cleaned copy kept.</source><translation>已保留清理後的副本。</translation></message>
@@ -354,7 +353,6 @@
     <message><source>If you lose this password, your files cannot be opened.</source><translation>如果遺失這個密碼，您的檔案就無法開啟。</translation></message>
     <message><source>It cannot be recovered.</source><translation>這個密碼無法找回。</translation></message>
     <message><source>Store it somewhere safe.</source><translation>把它存放在安全的地方。</translation></message>
-    <message><source>Each result is encrypted and verified by trial decrypt before its original is shredded.</source><translation>每個結果都會先加密並以試解密驗證，之後才銷毀其原始檔。</translation></message>
     <message><source>Each result is encrypted and verified by trial decrypt.</source><translation>每個結果都會加密並以試解密驗證。</translation></message>
     <message><source>The cleaned copy is not encrypted.</source><translation>清理後的副本沒有加密。</translation></message>
     <message><source>The output folder is cloud-synced (%1): readable copies will be uploaded and old versions may stay online.</source><translation>輸出資料夾會雲端同步（%1）：可讀的副本會被上傳，舊版本可能留在線上。</translation></message>
