@@ -308,8 +308,8 @@
     <message><source>Cleaned copy unchanged.</source><translation>清理後的副本未更動。</translation></message>
     <message><source>Cleaned copy shredded (best effort): yes</source><translation>清理後的副本已銷毀（盡力而為）：是</translation></message>
     <message><source>Cleaned copy shredded (best effort): not completely</source><translation>清理後的副本已銷毀（盡力而為）：未完全</translation></message>
-    <message><source>Cleaned copy shredded (best effort): not shredded</source><translation>清理後的副本：未銷毀</translation></message>
-    <message><source>Original shredded (best effort): not shredded</source><translation>原始檔：未銷毀</translation></message>
+    <message><source>Cleaned copy: not shredded</source><translation>清理後的副本：未銷毀</translation></message>
+    <message><source>Original: not shredded</source><translation>原始檔：未銷毀</translation></message>
     <message><source>Old data of the cleaned copy may stay on the drive.</source><translation>清理後副本的舊資料可能留在磁碟上。</translation></message>
     <message><source>You can't undo this.</source><translation>這無法復原。</translation></message>
     <message><source>A cleaned copy is inside a folder that would be shredded.</source><translation>有一個清理後的副本位於即將銷毀的資料夾內。</translation></message>

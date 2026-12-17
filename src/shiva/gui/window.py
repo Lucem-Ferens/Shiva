@@ -301,12 +301,13 @@ class MainWindow(QMainWindow):
         self.set_tab("encrypt")
         if page.mode == "results":
             page.back_to_list()         # first: adding to a results view would clear its list
-        page.set_crypt_mode("encrypt")
         page.copies.update({m.path_key(p): digest for p, digest in found})
         page.uncleaned |= {m.path_key(p) for p in others}
         self.set_status("Ready")
         self.add_paths([p for p, _d in found] + others, "encrypt", via_nav=True)
-        page.refresh_rows(); page._ensure_probes()       # files that were already listed get their note too
+        # after the files are listed: a list of only .age files switches itself to Decrypt. This also refreshes the
+        # notes of files that were already listed.
+        page.set_crypt_mode("encrypt"); page._ensure_probes()
         if gone:
             said = self.statusLine.text() if self.statusLine.text() != tr("Ready") else ""
             missing = dyn(f"{m.unit(gone, 'file')} not found.")

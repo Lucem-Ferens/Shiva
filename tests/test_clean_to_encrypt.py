@@ -304,3 +304,14 @@ def test_a_folder_holding_a_listed_copy_is_not_shredded(w, tmp_path, monkeypatch
     monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: pytest.fail("must refuse first"))
     w.start()
     assert not w.busy and copy.exists() and "inside a folder" in w.statusLine.text()
+
+
+def test_hand_off_into_a_list_of_encrypted_files_switches_to_encrypt(w, tmp_path):
+    old = tmp_path / "old.age"; old.write_bytes(b"age-encryption.org/v1")
+    w.add_paths([old], "encrypt"); w.wait_for_probes()
+    assert w.pages["encrypt"].cryptMode == "decrypt"
+    p, _src, copy = _clean_results(w, tmp_path, unclean=False)
+    p.encryptCopiesBtn.click()
+    e = _enc(w)
+    row = next(r for r in e.rows if r.path.name == copy.name)
+    assert e.cryptMode == "encrypt" and row.info.status == "Ready" and e.copies

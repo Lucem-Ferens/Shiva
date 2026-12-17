@@ -758,6 +758,7 @@ def result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_bef
 
 # A handed-over cleaned copy is not the user's original: its row never calls it one.
 _COPY_WORDS = (("Original shredded (best effort)", "Cleaned copy shredded (best effort)"),
+               ("Original: not shredded", "Cleaned copy: not shredded"),
                ("Original kept", "Cleaned copy kept"), ("Original unchanged.", "Cleaned copy unchanged."),
                ("The original may be partly overwritten.", "The cleaned copy may be partly overwritten."),
                ("Old data of the original may stay on the drive.", "Old data of the cleaned copy may stay on the drive."),
@@ -804,8 +805,9 @@ def _result_row(r: JobResult, tab: str, ticked: frozenset = frozenset(), size_be
     if pq_line:
         d.append(pq_line)
     if r.shred_attempted:
-        how = "yes" if r.original_removed else "not shredded" if r.original_untouched else "not completely"
-        d.append("Original shredded (best effort): " + how)
+        how = "yes" if r.original_removed else "not completely"
+        d.append("Original: not shredded" if r.original_untouched and not r.original_removed
+                 else "Original shredded (best effort): " + how)
     reason = re.sub(r"^[A-Za-z_]+(?:Error|Exception|Unsupported): ", "", r.message)
     if notes:       # the engine's message may only repeat the notes: keep what is left of it
         left = reason
