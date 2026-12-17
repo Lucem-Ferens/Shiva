@@ -4,7 +4,7 @@ import os
 import pytest
 from PIL import Image
 
-from shiva import agecli, ui_model
+from shiva import agecli, stages, ui_model
 from shiva.steps import StepOptions, run_steps
 
 pytestmark = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
@@ -21,7 +21,7 @@ def _copy(tmp_path):
 
 
 def _encrypt(copy, digest, extra=()):
-    return run_steps([copy, *extra], PW, StepOptions(encrypt=True, shred_copies={str(copy): digest}))
+    return run_steps([copy, *extra], PW, StepOptions(encrypt=True, copies={str(copy): digest}, shred_copies=True))
 
 
 def _new_times(p):
@@ -88,8 +88,24 @@ def test_row_says_the_copy_was_shredded_or_kept(tmp_path):
     assert kept.status == "Warning" and "not shredded" in kept.text
 
 
-def test_changed_copy_is_kept_even_with_shred_all(tmp_path):
+def test_changed_copy_is_kept_with_both_choices(tmp_path):
     _src, copy, digest = _copy(tmp_path)
     _append(copy)
-    r = run_steps([copy], PW, StepOptions(encrypt=True, shred=True, shred_copies={str(copy): digest}))[0]
+    r = run_steps([copy], PW, StepOptions(encrypt=True, shred=True, copies={str(copy): digest}, shred_copies=True))[0]
     assert copy.exists() and r.original_untouched and ("shred", "skipped") in r.stages
+
+
+@pytest.mark.parametrize("edited", [False, True])
+@pytest.mark.parametrize("originals,copies", [(False, False), (True, False), (False, True), (True, True)])
+def test_each_choice_covers_only_its_own_items(tmp_path, originals, copies, edited):
+    _src, copy, digest = _copy(tmp_path)
+    if edited:
+        _append(copy)
+    other = tmp_path / "other.bin"; other.write_bytes(b"an original")
+    opts = StepOptions(encrypt=True, shred=originals, copies={str(copy): digest}, shred_copies=copies)
+    planned = [("shred" in stages.planned(p, opts)) for p in (copy, other)]
+    res = run_steps([copy, other], PW, opts)
+    assert all(r.ok and r.created.exists() for r in res)
+    assert planned == [copies, originals]
+    assert copy.exists() == (edited or not copies) and other.exists() != originals
+    assert res[0].original_removed == (copies and not edited) and res[0].original_untouched == (copies and edited)

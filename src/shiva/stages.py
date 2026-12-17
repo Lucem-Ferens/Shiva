@@ -12,6 +12,15 @@ DONE, FAILED, CANCELLED, SKIPPED, NOT_STARTED, ATTEMPTED = (
     "done", "failed", "cancelled", "skipped", "not_started", "attempted")
 
 
+def shred_plan(path, opts) -> tuple[bool, str | None]:
+    """(shred this item after encrypting, SHA-256 it must still have). A cleaned copy listed in opts.copies follows
+    opts.shred_copies alone and is always checked against its hash; every other item follows opts.shred."""
+    expected = getattr(opts, "copies", {}).get(str(path)) if opts.encrypt and not opts.clean else None
+    if expected is None:
+        return opts.shred, None
+    return (True, expected) if opts.shred_copies else (False, None)
+
+
 def planned(path, opts) -> tuple[str, ...]:
     """The stages a run would pass for this item, from the options only (no file access)."""
     if Path(path).suffix.lower() == ".age":
@@ -23,7 +32,7 @@ def planned(path, opts) -> tuple[str, ...]:
         out.append(CLEAN)
     if opts.encrypt:
         out += [ENCRYPT, VERIFY]
-    if opts.shred or (opts.encrypt and not opts.clean and str(path) in getattr(opts, "shred_copies", {})):
+    if shred_plan(path, opts)[0]:
         out.append(SHRED)
     return tuple(out)
 

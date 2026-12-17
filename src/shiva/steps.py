@@ -33,7 +33,8 @@ class StepOptions:
     jpeg_mode: str = "reencode"           # reencode | lossless (the image data is kept as it is)
     jpeg_subsampling: str = "source"      # source | 420 (re-encode only)
     unknown_members: str = "abort"      # archives (docx/xlsx/pptx/odt/ods/odp/zip): abort | omit | keep parts that cannot be cleaned
-    shred_copies: dict[str, str] = field(default_factory=dict)   # str(path) -> SHA-256: encrypt only, shred just these
+    copies: dict[str, str] = field(default_factory=dict)   # str(path) -> SHA-256 of each listed cleaned copy (encrypt only)
+    shred_copies: bool = False            # shred those copies; `shred` never applies to them (stages.shred_plan)
     out_dir: Path | None = None           # save results here instead of next to the original (None = next to it)
     confirmed_changes: dict[str, list[str]] = field(default_factory=dict)  # str(path) -> content changes the user was shown
     pdf_categories: dict[str, list[str]] = field(default_factory=dict)   # str(path) -> keys to remove (PDF and Office)
@@ -130,8 +131,8 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
                                    "Nothing was changed.", error_kind="unsupported")
     if not opts.clean:
         if opts.encrypt:
-            expected = opts.shred_copies.get(str(p))
-            return jobs.run_jobs([p], pw, opts.shred or expected is not None, cancel=cancel, out_dir=opts.out_dir,
+            shred, expected = stages.shred_plan(p, opts)
+            return jobs.run_jobs([p], pw, shred, cancel=cancel, out_dir=opts.out_dir,
                                  sweep=False, rec=rec, expected_sha256=expected)[0]
         if opts.shred:
             return _shred_only(p, rec)
