@@ -32,3 +32,14 @@ def test_building_the_main_window_shows_no_window():
         app.removeEventFilter(spy)
     w._pool.shutdown(wait=False, cancel_futures=True)
     assert shown == []
+
+
+def test_no_widget_is_left_without_a_parent():
+    """A label built but never put in a layout stays a window of its own, owned only by Python."""
+    before = set(QApplication.topLevelWidgets())
+    w = MainWindow()
+    try:
+        extra = [type(x).__name__ for x in set(QApplication.topLevelWidgets()) - before if x is not w]
+        assert [n for n in extra if n != "QMenu"] == []
+    finally:
+        w._pool.shutdown(wait=False, cancel_futures=True); w.close()

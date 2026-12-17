@@ -265,8 +265,6 @@ class TabPage(QWidget):
 
         self.noteLabel = QLabel(dyn(m.CLEAN_LIMITS if tab == "clean" else m.SHRED_LINE if tab == "shred" else ""))
         self.noteLabel.setWordWrap(True); bl.addWidget(self.noteLabel)
-        self.onePassNote = QLabel(tr("\"Clean and encrypt...\" saves no unencrypted copy."))
-        self.onePassNote.setWordWrap(True)
         self.reencodeHint = QLabel("⚠ " + dyn(m.WARN_REENCODE)); self.reencodeHint.setObjectName("reencodeHint")
         self.reencodeHint.setWordWrap(True); self.reencodeHint.setVisible(False); bl.addWidget(self.reencodeHint)
         self.aboutShredLink = QPushButton(dyn(m.ABOUT_LINK)); self.aboutShredLink.setFlat(True)
@@ -437,7 +435,8 @@ class TabPage(QWidget):
             bl.insertWidget(bl.indexOf(self.moreCard), self.pwBlock)     # the required input comes before the optional ones
         if tab == "clean":
             bl.addWidget(self.noteLabel)     # what cleaning does not do reads last, under the settings
-            bl.addWidget(self.onePassNote)
+            self.onePassNote = QLabel(tr("\"Clean and encrypt...\" saves no unencrypted copy."))
+            self.onePassNote.setWordWrap(True); bl.addWidget(self.onePassNote)
         bl.addStretch(1)       # spare height goes below the options, not into the check boxes
         # the options and the passphrase scroll only when the page is too short for them; hidden while a run or its
         # results show (what an option does comes from ui_model.option_view, never from this container's visibility)
