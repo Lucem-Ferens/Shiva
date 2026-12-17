@@ -355,6 +355,7 @@ _many({
     "JPEG and lossy WebP images, including those inside documents and archives, are saved again with a small loss of quality. Shiva keeps no copy of the original images.":
         "JPEG 與有損 WebP 圖片（包含文件與壓縮檔內的）會重新存檔，畫質會略有損失。Shiva 不會保留原始圖片的副本。",
     "Archives with parts left out lose those parts.": "有排除部分內容的壓縮檔會失去那些部分。",
+    "Not cleaned, metadata stays: %1": "未清理，中繼資料會保留：%1",
     "Their originals are kept.": "會保留它們的原始檔。",
 })
 

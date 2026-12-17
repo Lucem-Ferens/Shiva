@@ -315,3 +315,16 @@ def test_hand_off_into_a_list_of_encrypted_files_switches_to_encrypt(w, tmp_path
     e = _enc(w)
     row = next(r for r in e.rows if r.path.name == copy.name)
     assert e.cryptMode == "encrypt" and row.info.status == "Ready" and e.copies
+
+
+def test_the_confirmation_names_uncleaned_files_whose_metadata_stays(w, tmp_path, monkeypatch):
+    p, _src, _copy = _clean_results(w, tmp_path)
+    p.includeUncleanCheck.setChecked(True)
+    p.encryptCopiesBtn.click()
+    e = _enc(w)
+    e.shredAfterCheck.setChecked(True); w.wait_for_probes()
+    e.pwEdit.setText(PW); e.pwConfirmEdit.setText(PW)
+    asked = []
+    monkeypatch.setattr(w, "confirm_shred", lambda items, notes, changes, opts, tips=None: asked.append(notes) or False)
+    w.start()
+    assert len(asked) == 1 and "Not cleaned, metadata stays: notes.bin" in asked[0]

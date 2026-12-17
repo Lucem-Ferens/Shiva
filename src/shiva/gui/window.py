@@ -556,6 +556,9 @@ class MainWindow(QMainWindow):
                 named = [r.path.name for r in shred_rows if str(r.path) in opts.copies]
                 if named and len(named) < len(shred_rows):       # both kinds: say which ones are the copies
                     notes.append(trf("Cleaned copies: %1", ", ".join(named)))
+                kept = [r.path.name for r in shred_rows if r.key in page.uncleaned]
+                if kept:       # handed over as they are: shredding the original leaves the metadata in the .age file
+                    notes.append(trf("Not cleaned, metadata stays: %1", ", ".join(kept)))
                 if not self.confirm_shred(items, notes, changes, opts, tips):
                     return self.set_status("Cancelled. Nothing was changed.")
                 opts.confirmed_changes = {p: list(cs) for p, cs in changes.items()}  # exactly what was shown

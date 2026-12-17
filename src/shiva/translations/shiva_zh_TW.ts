@@ -375,6 +375,7 @@
     <message><source>If cleaning changes content in another way, that original is kept and the result says so.</source><translation>如果清理以其他方式改變了內容，該原始檔會被保留，結果中也會說明。</translation></message>
     <message><source>JPEG and lossy WebP images, including those inside documents and archives, are saved again with a small loss of quality. Shiva keeps no copy of the original images.</source><translation>JPEG 與有損 WebP 圖片（包含文件與壓縮檔內的）會重新存檔，畫質會略有損失。Shiva 不會保留原始圖片的副本。</translation></message>
     <message><source>Archives with parts left out lose those parts.</source><translation>有排除部分內容的壓縮檔會失去那些部分。</translation></message>
+    <message><source>Not cleaned, metadata stays: %1</source><translation>未清理，中繼資料會保留：%1</translation></message>
     <message><source>Their originals are kept.</source><translation>會保留它們的原始檔。</translation></message>
     <message><source>Done</source><translation>完成</translation></message>
     <message><source>Warning</source><translation>警告</translation></message>
