@@ -174,8 +174,8 @@ class TabPage(QWidget):
         mbl.addStretch(1)
         self.modeEncBtn.setChecked(True)
         self.modeBox.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)     # spare height must not widen this row
-        self.modeBox.setVisible(tab == "encrypt")
         bl.addWidget(self.modeBox)
+        self.modeBox.setVisible(tab == "encrypt")     # after it has a parent: before, it is a window of its own
         self.modeEncBtn.clicked.connect(lambda: self.set_crypt_mode("encrypt"))
         self.modeDecBtn.clicked.connect(lambda: self.set_crypt_mode("decrypt"))
         if tab == "clean":
@@ -249,9 +249,9 @@ class TabPage(QWidget):
         self.aboutShredLink = QPushButton(dyn(m.ABOUT_LINK)); self.aboutShredLink.setFlat(True)
         link_button(self.aboutShredLink)
         self.aboutShredLink.setAccessibleName(dyn(m.ABOUT_LINK))
-        self.aboutShredLink.setVisible(tab == "shred")
         self.aboutShredLink.clicked.connect(lambda: self.win.show_about_shredding())
         bl.addWidget(self.aboutShredLink, 0, Qt.AlignLeft)
+        self.aboutShredLink.setVisible(tab == "shred")
 
         # --- pipeline options (off by default): the steps always run in this order: clean, encrypt, trial decrypt, shred.
         # Clean page: "Encrypt the cleaned copies" with its children under it; Encrypt page: "Shred the originals..." in
@@ -268,7 +268,6 @@ class TabPage(QWidget):
         ng.addWidget(self.encryptCleanedCheck)
         self.encryptChildren, ecl = self._child_box()       # everything that hangs off "Encrypt the cleaned copies"
         ng.addWidget(self.encryptChildren)
-        self.nextStepsGroup.setVisible(tab != "shred")
         self.encryptCleanedCheck.setVisible(tab == "clean")
         self.encryptChildren.setVisible(tab == "clean")
         shred_host = ecl if tab == "clean" else ng           # the Encrypt page has no parent option: it sits in the group
@@ -358,6 +357,7 @@ class TabPage(QWidget):
             w.setVisible(False)
         self.formatHead.setVisible(False)
         bl.insertWidget(bl.indexOf(self.moreCard), self.nextStepsGroup)
+        self.nextStepsGroup.setVisible(tab != "shred")
 
         # --- optional output folder (off by default; results otherwise go next to the originals)
         self.outCheck = WrapCheckBox(tr("Save results in another folder")); self.outCheck.setAccessibleName(tr("Save results in another folder"))

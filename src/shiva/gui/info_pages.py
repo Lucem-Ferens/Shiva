@@ -146,8 +146,8 @@ class AboutPage(QWidget):
         outer.addWidget(self.aboutShreddingBtn, 0, Qt.AlignLeft)
         self.noticesBtn = _link(tr("Show third-party notices"))
         self.noticesBtn.clicked.connect(self.open_notices)
-        self.noticesBtn.setVisible(notices_path().is_file())
         outer.addWidget(self.noticesBtn, 0, Qt.AlignLeft)
+        self.noticesBtn.setVisible(notices_path().is_file())
         outer.addStretch(1)
         self.statusSlot = QVBoxLayout(); self.statusSlot.setContentsMargins(0, 0, 0, 0); outer.addLayout(self.statusSlot)
 
