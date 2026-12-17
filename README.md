@@ -11,7 +11,8 @@ Clean metadata, encrypt and shred files, from one small portable Windows window.
 
 - **Clean** metadata from copies of images, audio, PDF, Office and OpenDocument files and ZIP archives. Originals are never changed.
 - **Encrypt** files and folders with [age](https://github.com/FiloSottile/age): a password, or recipients' public keys
-  (standard, post-quantum, SSH).
+  (standard, post-quantum, SSH). The unmodified official age programs do the encryption; the results are ordinary age
+  files.
 - **Shred** files and folders: one overwrite pass, then delete (best effort).
 - Combine them when you want: clean and encrypt in one step, or encrypt the cleaned copies afterwards. Shredding after encryption happens only after a trial decrypt matches, and is off by default.
 
@@ -24,6 +25,23 @@ Supported formats: [`docs/formats.md`](docs/formats.md).
 3. Unzip anywhere and run `Shiva.exe`. No installer.
 
 Needs 64-bit Windows 10 or newer. The program is **not code-signed**: SmartScreen or an antivirus may warn on first run.
+
+## Built on
+
+Shiva relies on established open-source projects where they fit:
+
+| Project | Used for |
+|---|---|
+| [age](https://github.com/FiloSottile/age) | Encryption, decryption and keys |
+| [pikepdf](https://github.com/pikepdf/pikepdf) with [qpdf](https://github.com/qpdf/qpdf) | PDF cleaning |
+| [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) with PDFium | Turning PDF pages into images (optional) |
+| [Pillow](https://github.com/python-pillow/Pillow) | Reading and writing images |
+| [MAT2](https://github.com/jvoisin/mat2) (code adapted) | Office, OpenDocument and ZIP cleaning |
+| [EFF Large Wordlist](https://www.eff.org/dice) | Random-word passwords |
+| [Qt for Python](https://doc.qt.io/qtforpython-6/) | The window |
+
+Third-party downloads are pinned by hash. Other parts, shredding among them, are Shiva's own code. Shiva has not been
+independently audited, and these projects do not endorse it.
 
 ## Limits
 
