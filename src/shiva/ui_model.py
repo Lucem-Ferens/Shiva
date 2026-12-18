@@ -961,13 +961,17 @@ def summary_text(statuses: list[str], tab: str = "") -> str:
 RISK_SUMMARY = "Traces of shredded items may remain: %1."    # %1 = the distinct causes (risk_causes), each named once
 
 
-def summary_level(statuses: list[str], location_risk: bool = False) -> str:
+def summary_level(statuses: list[str], location_risk: bool = False, neutral_skips: bool = False) -> str:
     """Worst severity of a run: "error" | "warning" | "success". A shred where every item succeeded but some sit on a
-    drive or folder that may keep copies is still a warning (the green banner would read like a guarantee)."""
+    drive or folder that may keep copies is still a warning (the green banner would read like a guarantee).
+    A "Skipped" item was listed but left as it was (metadata still in it, still on the drive, not encrypted), so it
+    keeps the banner a warning. Only a file that belongs to the other Encrypt/Decrypt mode needed nothing: the caller
+    says so with neutral_skips."""
     if any(s in ("Failed", "Not fully shredded") for s in statuses):
         return "error"
-    if location_risk or any(s in ("Warning", "Not found", "Cancelled") for s in statuses):
-        return "warning"       # "Skipped" is an item the list already marked as not supported: it stays neutral
+    skipped_matters = "Skipped" in statuses and not neutral_skips
+    if location_risk or skipped_matters or any(s in ("Warning", "Not found", "Cancelled") for s in statuses):
+        return "warning"
     return "success"
 
 

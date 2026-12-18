@@ -212,8 +212,9 @@ def test_decrypt_mode_with_nothing_to_decrypt_names_its_state():
 def test_summary_level_is_the_worst_severity():
     assert m.summary_level(["Done", "Done"]) == "success"
     assert m.summary_level(["Done", "Warning"]) == "warning"
-    assert m.summary_level(["Done", "Skipped"]) == "success"      # a skip the list already showed
-    assert m.summary_level(["Done", "Skipped", "Not found"]) == "warning"
+    assert m.summary_level(["Done", "Skipped"], neutral_skips=True) == "success"      # a file for the other mode
+    assert m.summary_level(["Done", "Skipped"]) == "warning"        # listed, but left as it was
+    assert m.summary_level(["Done", "Skipped", "Not found"], neutral_skips=True) == "warning"
     assert m.summary_level(["Done", "Failed", "Warning"]) == "error"
     assert m.summary_level(["Not fully shredded"]) == "error"
     assert m.summary_level(["Done", "Done"], location_risk=True) == "warning"   # shred on a risky location

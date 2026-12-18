@@ -821,7 +821,7 @@ def test_encrypt_mode_with_nothing_to_encrypt_says_so_and_offers_the_switch(w, t
     assert e.cryptMode == "decrypt" and not e.toDecryptBtn.isVisibleTo(e)
 
 
-def test_a_skip_the_list_already_showed_leaves_the_banner_neutral(w, tmp_path):
+def test_a_skipped_file_on_the_clean_page_makes_the_banner_a_warning(w, tmp_path):
     from PIL import Image
     img = tmp_path / "a.jpg"; Image.new("RGB", (8, 8), "red").save(img, "JPEG")
     w.add_paths([img, mk(tmp_path, "notes.bin")]); w.wait_for_probes()
@@ -829,8 +829,47 @@ def test_a_skip_the_list_already_showed_leaves_the_banner_neutral(w, tmp_path):
     assert [r.info.status for r in p.rows].count("Not supported") == 1
     run_and_wait(w)
     assert p.statuses == ["Done", "Skipped"]
-    assert p.resultBanner.property("level") == "success" and "1 skipped" in p.resultBanner.text()
+    assert p.resultBanner.property("level") == "warning" and "1 skipped" in p.resultBanner.text()     # its metadata is still in it
     assert w.statusLine.isHidden()
+
+
+def _refuse_one(monkeypatch, name):
+    from shiva import shred
+    real = shred.refusal_reason
+    monkeypatch.setattr(shred, "refusal_reason", lambda p, prot=None: "program_folder" if Path(p).name == name else real(p, prot))
+
+
+def test_a_file_whose_shredding_is_refused_makes_the_shred_banner_a_warning(w, tmp_path, monkeypatch):
+    _refuse_one(monkeypatch, "refused.bin")
+    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: True)
+    w.set_tab("shred"); p = w.pages["shred"]
+    w.add_paths([mk(tmp_path, "ok.bin"), mk(tmp_path, "refused.bin")]); w.wait_for_probes()
+    run_and_wait(w)
+    assert sorted(p.statuses) == ["Done", "Skipped"]
+    assert p.resultBanner.property("level") == "warning" and (tmp_path / "refused.bin").exists()
+
+
+@needs_age
+def test_a_file_whose_shredding_is_refused_is_not_encrypted_and_the_banner_says_so(w, tmp_path, monkeypatch):
+    _refuse_one(monkeypatch, "refused.bin")
+    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: True)
+    w.set_tab("encrypt"); e = w.pages["encrypt"]
+    w.add_paths([mk(tmp_path, "ok.bin"), mk(tmp_path, "refused.bin")]); e.shredAfterCheck.setChecked(True); w.wait_for_probes()
+    e.pwEdit.setText("long enough pw"); e.pwConfirmEdit.setText("long enough pw")
+    run_and_wait(w)
+    assert sorted(e.statuses) == ["Done", "Skipped"]
+    assert e.resultBanner.property("level") == "warning"
+    assert (tmp_path / "refused.bin").exists() and not (tmp_path / "refused.bin.age").exists()
+
+
+@needs_age
+def test_a_file_of_the_other_mode_leaves_the_encrypt_banner_neutral(w, tmp_path):
+    w.set_tab("encrypt"); e = w.pages["encrypt"]
+    w.add_paths([mk(tmp_path, "ok.bin"), mk(tmp_path, "old.age")]); w.wait_for_probes()
+    e.pwEdit.setText("long enough pw"); e.pwConfirmEdit.setText("long enough pw")
+    run_and_wait(w)
+    assert sorted(e.statuses) == ["Done", "Skipped"]
+    assert e.resultBanner.property("level") == "success"
 
 
 def test_default_jpeg_resave_is_a_state_of_the_format_card_not_a_warning(w, tmp_path):

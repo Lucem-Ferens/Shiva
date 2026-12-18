@@ -1429,7 +1429,9 @@ class TabPage(QWidget):
         self.summaryLabel.setText(dyn(m.summary_text(statuses))); self.summaryLabel.setVisible(False)   # the banner says it
         risk = [ln for rr, jr, row in data if rr.status in ("Done", "Warning")
                 and (tab == "shred" or (jr is not None and jr.original_removed)) for ln in self.win._risk_lines(row)]
-        self._set_banner(m.summary_level(statuses, bool(risk)), m.summary_text(statuses, tab), m.risk_causes(risk))
+        # a skip is neutral only for a file of the other Encrypt/Decrypt mode; a file whose shredding was refused was not encrypted either
+        neutral = tab == "encrypt" and not any(rr.status == "Skipped" and row.facts.shred_refusal for rr, _jr, row in data)
+        self._set_banner(m.summary_level(statuses, bool(risk), neutral), m.summary_text(statuses, tab), m.risk_causes(risk))
         self.statuses = statuses
         self._fill_offer([jr for _rr, jr, _row in data if jr is not None])
         self.retryBtn.setVisible(bool(self._failed_decrypts()))
