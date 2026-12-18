@@ -24,7 +24,7 @@ from ..i18n import dyn, tr, trf
 from .dialogs import AboutShreddingDialog, ConfirmDialog, PdfDialog
 from .info_pages import AboutPage, SettingsPage
 from .page import _Row, TabPage
-from .widgets import QLabel, DimLayer, LogoMark, NavButton, _announce, _urls, apply_theme
+from .widgets import QLabel, DimLayer, LogoMark, NavButton, _announce, _urls, apply_theme, logo_icon
 
 _OFFICE_FMTS = m.OFFICE_FMTS   # formats with an Office category dialog
 
@@ -654,6 +654,7 @@ _KEEP: list = []     # windows made by a language switch stay referenced until t
 def main() -> int:
     app = QApplication(sys.argv[:1])   # Qt would apply -reverse, -platformpluginpath etc.
     apply_theme(app)
+    app.setWindowIcon(logo_icon())
     from .. import i18n
     saved = settings.load().get("language", "system")
     # SHIVA_LANG=en|zh_TW overrides the saved choice, which overrides the OS language; English when no catalog is found

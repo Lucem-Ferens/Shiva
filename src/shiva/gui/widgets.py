@@ -188,6 +188,14 @@ class LogoMark(QWidget):
         p.end()
 
 
+def logo_icon(sizes=(16, 20, 24, 32, 48, 64, 128, 256)) -> QIcon:
+    """The mark as a window icon, one frame per size, drawn by LogoMark (needs a QApplication)."""
+    icon = QIcon()
+    for n in sizes:
+        icon.addPixmap(LogoMark(n).grab())
+    return icon
+
+
 class DimLayer(QWidget):
     """A translucent black layer over a window while a modal dialog is open (so the page behind recedes). It never takes
     focus or mouse input, follows the window size, and is not drawn in Windows High Contrast (the user's colours stay)."""

@@ -141,13 +141,37 @@ def write_sbom(path: Path, version: str, packages: dict[str, str], age_version: 
     path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+def make_icon(path: Path) -> None:
+    """Write the exe icon from the same drawing the window uses (offscreen Qt; Pillow packs the frames)."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    import io
+    from PIL import Image
+    from PySide6.QtCore import QBuffer, QByteArray
+    from PySide6.QtWidgets import QApplication
+    from shiva.gui.widgets import LogoMark
+    app = QApplication.instance() or QApplication([])
+    frames = []
+    for n in (256, 128, 64, 48, 32, 24, 20, 16):
+        data, buf = QByteArray(), QBuffer()
+        buf.setBuffer(data)
+        buf.open(QBuffer.WriteOnly)
+        LogoMark(n).grab().save(buf, "PNG")
+        frames.append(Image.open(io.BytesIO(bytes(data))).convert("RGBA"))
+    frames[0].save(path, format="ICO", append_images=frames[1:], sizes=[f.size for f in frames])
+    del app
+
+
 def compile_app(build_dir: Path) -> Path:
     exes = sorted(AGE_DIR.glob("*.exe"))
     if not (AGE_DIR / "age.exe").is_file() or not (AGE_DIR / "age-plugin-batchpass.exe").is_file():
         die("age binaries missing; run tools/fetch_third_party.py first")
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     numeric = ".".join((re.match(r"\d+(?:\.\d+)*", version).group(0).split(".") + ["0"] * 4)[:4])   # four numbers; a pre-release suffix such as rc1 is dropped
-    cmd = [sys.executable, "-m", "nuitka", "--standalone", "--assume-yes-for-downloads",
+    build_dir.mkdir(parents=True, exist_ok=True)
+    icon = build_dir / "shiva.ico"
+    sys.path.insert(0, str(ROOT / "src"))
+    make_icon(icon)
+    cmd = [sys.executable, "-m", "nuitka", "--standalone", f"--windows-icon-from-ico={icon}", "--assume-yes-for-downloads",
            "--enable-plugin=pyside6", "--windows-console-mode=disable", "--include-package=shiva",
            "--include-package=pypdfium2", "--include-package=pypdfium2_raw",
            "--nofollow-import-to=typing_extensions",   # installed for mypy only; no runtime dependency needs it
