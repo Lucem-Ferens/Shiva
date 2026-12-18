@@ -219,3 +219,20 @@ def test_results_card_keeps_its_height_in_a_short_window(win, tmp_path):
     assert p.resultTable.viewport().height() > 0
     p.setFixedHeight(640); QApplication.processEvents()
     assert p.nextTimeLabel.isVisibleTo(p)       # a tall window shows it again
+
+
+def test_encrypt_repeat_field_is_visible_without_scrolling_at_the_minimum_size(win, tmp_path):
+    w = win; _show(w, (720, 440))
+    w.set_tab("encrypt"); p = w.pages["encrypt"]
+    w.add_paths(_files(tmp_path, 4), "encrypt"); w.wait_for_probes()
+    p.pwEdit.setText("correct horse battery"); p.pwConfirmEdit.setText("")
+    QApplication.processEvents(); QApplication.processEvents()
+    vp = p.optionsScroll.viewport()
+    for wd in (p.pwEdit, p.pwConfirmEdit):
+        assert wd.mapTo(vp, wd.rect().bottomLeft()).y() <= vp.height(), wd
+    assert p.pwConfirmEdit.mapTo(p, p.pwConfirmEdit.rect().topLeft()).y() == p.pwEdit.mapTo(p, p.pwEdit.rect().topLeft()).y()
+    assert p.modeBox.mapTo(p, p.modeBox.rect().topLeft()).y() < p.pageTitle.geometry().bottom()     # the switch is in the title row
+    w._set_busy(True)
+    assert not p.modeBox.isEnabled()          # outside the body, so it is switched off on its own
+    w._set_busy(False)
+    assert p.modeBox.isEnabled()

@@ -11,7 +11,7 @@ from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPalette
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QFileDialog, QGroupBox, QHBoxLayout, QHeaderView, QMenu,
                                QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QMessageBox, QPushButton,
-                               QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem,
+                               QGridLayout, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem,
                                QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
 
@@ -152,7 +152,9 @@ class TabPage(QWidget):
         title, scope = m.TITLES[tab]
         self.pageTitle = QLabel(dyn(title)); self.pageTitle.setObjectName("pageTitle")
         self.pageScope = QLabel(dyn(scope)); self.pageScope.setObjectName("pageScope")
-        outer.addWidget(self.pageTitle); outer.addWidget(self.pageScope)
+        self.titleRow = QHBoxLayout(); self.titleRow.setContentsMargins(0, 0, tokens.SCROLLBAR_W, 0)     # the Encrypt / Decrypt switch sits beside the title
+        self.titleRow.addWidget(self.pageTitle); self.titleRow.addStretch(1)
+        outer.addLayout(self.titleRow); outer.addWidget(self.pageScope)
         self.pageScope.setVisible(bool(scope))
         # body: toolbar and file table keep their height; only the options below them scroll
         # The options scroll bar always has its own gutter on the right (empty while nothing scrolls), and the toolbar and the file
@@ -184,7 +186,7 @@ class TabPage(QWidget):
         mbl.addStretch(1)
         self.modeEncBtn.setChecked(True)
         self.modeBox.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)     # spare height must not widen this row
-        bl.addWidget(self.modeBox)
+        self.titleRow.addWidget(self.modeBox)
         self.toEncryptBtn = link_button(QPushButton(tr("Switch to Encrypt")))      # Decrypt mode, nothing in the list is an .age file
         self.toEncryptBtn.setAccessibleName(tr("Switch to Encrypt"))
         self.toEncryptBtn.clicked.connect(lambda: self.set_crypt_mode("encrypt"))
@@ -409,7 +411,8 @@ class TabPage(QWidget):
         pwLabel = QLabel(tr("Password")); pwLabel.setObjectName("fieldLabel")
         lrow = QHBoxLayout(); lrow.setContentsMargins(0, 0, 0, 0)      # the button sits in the label row: both fields keep the same width
         lrow.addWidget(pwLabel, 1)
-        pl.addLayout(lrow)
+        self.pwCol = QWidget(); pcl = QVBoxLayout(self.pwCol); pcl.setContentsMargins(0, 0, 0, 0)    # left column: password
+        pcl.addLayout(lrow)
         prow = QHBoxLayout()
         self.pwEdit = QLineEdit(); self.pwEdit.setEchoMode(QLineEdit.Password)
         self.pwEdit.setAccessibleName(tr("Password"))
@@ -419,7 +422,7 @@ class TabPage(QWidget):
         self.pwGenerateBtn.setToolTip(tr("Generate a password (Alt+G)"))
         self._generated, self._generated_bits = "", 0
         lrow.addWidget(self.pwGenerateBtn)
-        pl.addLayout(prow)
+        pcl.addLayout(prow)
         self.strengthLabel = QLabel("")
         self.pwWarnLabel = QLabel(""); self.pwWarnLabel.setAccessibleName(tr("Password warning"))
         self.pwWarnLabel.setObjectName("statusWarning")
@@ -428,17 +431,26 @@ class TabPage(QWidget):
         _bits_tip = tr("Each extra bit doubles the guesses needed. Assumes the attacker knows how Shiva makes passwords.")
         self.pwGeneratedLabel.setToolTip(_bits_tip); self.pwGeneratedLabel.setAccessibleDescription(_bits_tip)
         self.pwGeneratedLabel.setVisible(False)
-        pl.addWidget(self.strengthLabel); pl.addWidget(self.pwGeneratedLabel); pl.addWidget(self.pwWarnLabel)
-        self.confirmBox = QWidget(); cl = QVBoxLayout(self.confirmBox); cl.setContentsMargins(0, 0, 0, 0)
-        repeatLabel = QLabel(tr("Repeat password")); repeatLabel.setObjectName("fieldLabel"); cl.addWidget(repeatLabel)
+        pcl.addWidget(self.strengthLabel); pcl.addWidget(self.pwGeneratedLabel); pcl.addWidget(self.pwWarnLabel)
+        pcl.addStretch(1)
+        self.confirmBox = QWidget(); cl = QVBoxLayout(self.confirmBox); cl.setContentsMargins(0, 0, 0, 0)    # right column: repeat
+        repeatLabel = QLabel(tr("Repeat password")); repeatLabel.setObjectName("fieldLabel")
+        repeatLabel.setMinimumHeight(self.pwGenerateBtn.sizeHint().height())     # same label row height: the two fields line up
+        cl.addWidget(repeatLabel)
         self.pwConfirmEdit = QLineEdit(); self.pwConfirmEdit.setEchoMode(QLineEdit.Password)
         self.pwConfirmEdit.setAccessibleName(tr("Repeat password"))
         self.pwReveal = Reveal([self.pwEdit, self.pwConfirmEdit])     # the eye in both fields shows or hides both
         self.matchLabel = QLabel(""); self.matchLabel.setAccessibleName(tr("Password match"))
         self.lostPwNotice = QLabel(dyn(m.LOST_PW)); self.lostPwNotice.setWordWrap(True)
-        for w in (self.pwConfirmEdit, self.matchLabel, self.lostPwNotice):
+        for w in (self.pwConfirmEdit, self.matchLabel):
             cl.addWidget(w)
-        pl.addWidget(self.confirmBox)
+        cl.addStretch(1)
+        # side by side, so the repeat field needs no scrolling in a short window; the lost-password line spans both
+        self.pwGrid = QGridLayout(); self.pwGrid.setContentsMargins(0, 0, 0, 0)
+        self.pwGrid.setHorizontalSpacing(tokens.SPACE[3])
+        self.pwGrid.addWidget(self.pwCol, 0, 0); self.pwGrid.addWidget(self.confirmBox, 0, 1)
+        self.pwGrid.setColumnStretch(0, 1); self.pwGrid.setColumnStretch(1, 1)
+        pl.addLayout(self.pwGrid); pl.addWidget(self.lostPwNotice)
         pl.addStretch(1)        # beside the taller key panel this block is stretched: the spare height goes below, not between rows
         self.pwBlock.setVisible(False)
         if tab == "encrypt":
@@ -1136,7 +1148,8 @@ class TabPage(QWidget):
                 self.keyPanel.set_own_reason(dyn(self._own_reason(cs)) if own_off else "")
         else:
             self.pwBlock.setVisible(encrypting or decrypting)
-        self.confirmBox.setVisible(ps.show_confirm)
+        self.confirmBox.setVisible(ps.show_confirm); self.lostPwNotice.setVisible(ps.show_confirm)
+        self.pwGrid.setColumnStretch(1, 1 if ps.show_confirm else 0)
         self.strengthLabel.setText(dyn(ps.strength_text)); self.strengthLabel.setVisible(bool(ps.strength_text))
         self.pwWarnLabel.setText(dyn(ps.warning)); self.pwWarnLabel.setVisible(bool(ps.warning))
         self.matchLabel.setText(dyn(ps.match_text)); self.matchLabel.setVisible(bool(ps.match_text))

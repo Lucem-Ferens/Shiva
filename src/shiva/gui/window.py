@@ -265,6 +265,7 @@ class MainWindow(QMainWindow):
         for b in self.nav.values():
             b.setEnabled(not on)
         self.current_page().body.setEnabled(not on)
+        self.current_page().modeBox.setEnabled(not on)     # beside the title, outside the body
         self.current_page().update_controls()
 
     # ---- adding files (one entry point for drop, buttons and Ctrl+O)
