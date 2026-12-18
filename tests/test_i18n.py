@@ -130,7 +130,7 @@ def _covered(text: str) -> bool:
 
 
 GUI_FILES = sorted((ROOT / "src" / "shiva" / "gui").glob("*.py"))
-GUI_WRAPPED_LITERALS = 400  # total over the package; a split or a move must not lose a file or a literal
+GUI_WRAPPED_LITERALS = 403  # total over the package; a split or a move must not lose a file or a literal
 
 
 def test_every_literal_wrapped_in_gui_has_an_entry(zh):
@@ -172,7 +172,7 @@ def _scenario_texts() -> list[str]:
     base = dict(probed=True, exists=True, classified=True, storage_done=True, counted=True)
     out: list[str] = [m.CLEAN_LIMITS, m.SHRED_LINE, m.LOST_PW, m.SHORT_PW_WARNING, m.RISK_SSD, m.RISK_REMOVABLE,
                       m.RISK_NETWORK, m.RISK_CLOUD, m.RISK_UNKNOWN, m.NOTE_CONTENT, m.NOTE_ARCHIVE,
-                      m.WARN_REENCODE]
+                      m.DEFAULT_REENCODE]
     out += [t for _k, t in m.ABOUT_SHREDDING] + [m.ABOUT_TITLE]
     out += list(m.shred.REFUSAL_TEXT.values()) + [f"Not shredded: {t} Nothing was changed." for t in m.shred.REFUSAL_TEXT.values()]
     for t in m.TITLES.values():

@@ -99,7 +99,7 @@ def test_existing_rows_are_kept_and_the_two_choices_cover_their_own_rows(w, tmp_
     e = _enc(w)
     assert [r.path.name for r in e.rows] == ["keep.bin", copy.name]
     assert e.shredCopiesCheck.isVisibleTo(e) and not e.shredCopiesCheck.isChecked() and not e.shredAfterCheck.isChecked()
-    assert "other originals" in e.shredAfterCheck.text()
+    assert "originals of the other files" in e.shredAfterCheck.text()
     e.shredAfterCheck.setChecked(True)
     o = e.build_options()
     assert o.shred and not o.shred_copies and o.copies == {str(copy): "ab" * 32}
@@ -223,8 +223,9 @@ def test_enter_in_the_key_panel_never_starts_the_one_pass(w):
     d = onepass.CleanEncryptDialog(w, 1, 0, [])
     d.show(); d.keysRadio.setChecked(True)
     d.okBtn.setEnabled(True)        # as when unlocking has just made the window complete
-    for edit in (d.keyPanel.keyFile.keyPwEdit, d.keyPanel.createKeyBtn.parentWidget()):
+    for edit in (d.keyPanel.recipientEdit, d.keyPanel.recipientTable, d.keyPanel.keyFile.keyPwEdit):
         edit.setVisible(True); edit.setFocus(); QApplication.processEvents()
+        assert edit.hasFocus()
         d.okBtn.setEnabled(True)
         QTest.keyClick(edit, Qt.Key_Return); QApplication.processEvents()
         assert d.isVisible() and d.result() != d.DialogCode.Accepted

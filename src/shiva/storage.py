@@ -36,11 +36,11 @@ class StorageInfo:
                          "Data written before BitLocker was turned on may not be covered.")
             elif self.disk_encryption == "off":
                 w.append(head + "Windows reports no BitLocker encryption for this drive. Shiva does not check other "
-                         "encryption such as VeraCrypt. Full-disk encryption is the reliable protection. "
+                         "encryption such as VeraCrypt. Full-disk encryption is the stronger protection. "
                          "Turn it on before saving sensitive files.")
             else:
                 w.append(head + "Shiva could not tell whether this drive is encrypted. Full-disk encryption is the "
-                         "reliable protection. Turn it on before saving sensitive files.")
+                         "stronger protection. Turn it on before saving sensitive files.")
         elif self.drive_kind == "removable":
             w.append("This file is on a removable drive, which is often flash memory: "
                      "overwriting cannot be guaranteed.")

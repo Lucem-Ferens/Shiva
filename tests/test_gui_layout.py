@@ -151,8 +151,9 @@ def test_clean_count_line_and_limits_order(win, tmp_path, size):
     assert p.rect().contains(p.primaryBtn.geometry()) and p.rect().contains(p.readyLabel.geometry())
     assert p.view.height() >= 100
     lay = p.noteLabel.parentWidget().layout()
-    order = [lay.indexOf(x) for x in (p.reencodeHint, p.moreCard, p.outCard, p.noteLabel)]
+    order = [lay.indexOf(x) for x in (p.moreCard, p.outCard, p.noteLabel)]
     assert order == sorted(order) and min(order) >= 0
+    assert p.moreCard.isAncestorOf(p.reencodeHint)      # the default re-save is a state of the format card
     p.set_running(p.run_rows()); assert not p.readyLabel.isVisibleTo(p)
     p._stop_ticker()
 
@@ -202,3 +203,19 @@ def test_a_run_is_shown_with_the_options_it_started_with(win, tmp_path):
     p._stop_ticker()
     p.show_results([JobResult(p._run_rows[0].path, True, "", created=tmp_path / "item-0.bin.age")], [])
     assert p._results[0][0].status == "Done"
+
+
+def test_results_card_keeps_its_height_in_a_short_window(win, tmp_path):
+    w = win; _show(w, (720, 440))
+    w.set_tab("clean"); p = w.pages["clean"]
+    jpg, other = _jpeg(tmp_path), _files(tmp_path, 1)[0]
+    w.add_paths([jpg, other], "clean"); w.wait_for_probes(); QApplication.processEvents()
+    p.set_running(p.run_rows()); p._stop_ticker()
+    p.show_results([JobResult(jpg, True, "", created=tmp_path / "a.cleaned.jpg", created_sha256="ab" * 32)], [])
+    QApplication.processEvents(); QApplication.processEvents()
+    assert p.nextCard.isVisibleTo(p) and not p.nextTimeLabel.isVisibleTo(p)     # advice for next time gives way
+    assert p.nextCard.height() >= p.nextCard.minimumSizeHint().height()
+    assert p.view.geometry().contains(p.nextCard.mapTo(p.view, p.nextCard.rect().bottomRight()))   # nothing cut off
+    assert p.resultTable.viewport().height() > 0
+    p.setFixedHeight(640); QApplication.processEvents()
+    assert p.nextTimeLabel.isVisibleTo(p)       # a tall window shows it again

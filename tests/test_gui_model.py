@@ -54,7 +54,7 @@ def test_encrypt_page_mode_switch():
     wrong_dec = m.row_info(txt, "encrypt", mode="decrypt")
     assert not wrong_dec.run and "Not an .age file" in wrong_dec.note
     wrong_enc = m.row_info(age, "encrypt", mode="encrypt")
-    assert not wrong_enc.run and "Switch to Decrypt" in wrong_enc.note
+    assert not wrong_enc.run and wrong_enc.note == "Already encrypted."
 
 
 def test_row_notes_per_tab():
@@ -194,18 +194,26 @@ def test_result_rows_from_structured_fields():
 def test_finish_text_cancel_wording():
     assert m.finish_text(["Cancelled", "Cancelled"], 2) == "Cancelled. Nothing was changed."
     t = m.finish_text(["Done", "Done", "Cancelled"], 3)
-    assert t.startswith("Cancelled. 2 done, 1 cancelled.") and "Nothing was changed" not in t
+    assert t.startswith("Originals of cancelled items are unchanged.") and "Nothing was changed" not in t
     t = m.finish_text(["Done", "Not fully shredded", "Failed", "Cancelled"], 4)     # a cancel must not hide problems
-    assert "1 not fully shredded" in t and "1 failed" in t and "Check what is left" in t and "Select a row" in t
-    assert m.finish_text(["Done", "Failed"], 2).startswith("1 done, 1 failed")
-    assert "Select a row" in m.finish_text(["Failed"], 1)
-    assert "not fully shredded" in m.finish_text(["Not fully shredded"], 1)
+    assert t == "Originals of cancelled items are unchanged. Check the items marked Not fully shredded."      # the banner carries the counts
+    assert m.finish_text(["Done", "Failed"], 2) == "" and m.finish_text(["Failed"], 1) == ""    # the banner says it
+    assert m.finish_text(["Not fully shredded"], 1) == "Check the items marked Not fully shredded."
+
+
+def test_decrypt_mode_with_nothing_to_decrypt_names_its_state():
+    none = [m.RowInfo("Not supported", "Not an .age file.", False)]
+    assert m.primary_label("encrypt", frozenset(), [], crypt_mode="decrypt") == "Decrypt"
+    assert m.primary_label("encrypt", frozenset(), [], crypt_mode="encrypt") == "Encrypt"
+    assert m.disable_reason("encrypt", frozenset(), len(none), 0, None, crypt_mode="decrypt") == "Add .age files."
+    assert m.disable_reason("encrypt", frozenset(), 0, 0, None, crypt_mode="decrypt") == "Add files or folders."
 
 
 def test_summary_level_is_the_worst_severity():
     assert m.summary_level(["Done", "Done"]) == "success"
     assert m.summary_level(["Done", "Warning"]) == "warning"
-    assert m.summary_level(["Done", "Skipped"]) == "warning"
+    assert m.summary_level(["Done", "Skipped"]) == "success"      # a skip the list already showed
+    assert m.summary_level(["Done", "Skipped", "Not found"]) == "warning"
     assert m.summary_level(["Done", "Failed", "Warning"]) == "error"
     assert m.summary_level(["Not fully shredded"]) == "error"
     assert m.summary_level(["Done", "Done"], location_risk=True) == "warning"   # shred on a risky location

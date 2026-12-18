@@ -92,7 +92,7 @@ _many({
     "Images (%U)": "圖片（%U）", "Images inside documents and archives": "文件與壓縮檔內的圖片",
     "Documents and archives (%U)": "文件與壓縮檔（%U）",
     "Also applies to pictures inside documents and archives.": "也適用於文件與壓縮檔內的圖片。",
-    "Optional next steps": "選用的後續步驟",
+    "After encrypting": "加密之後",
     "Tick \"Encrypt the cleaned copies\" first.": "先勾選「加密清理後的副本」。",
     "Available when you encrypt.": "加密時才能使用。",
     "JPEG: keep the rotation tag": "JPEG：保留旋轉標記",
@@ -176,7 +176,7 @@ _many({
     "Files that can't be cleaned are encrypted but their originals are never shredded.": "無法清理的檔案會被加密，但它們的原始檔絕不會被銷毀。",
     "%1 - not supported yet": "%1 - 目前尚不支援", "%1 (%N2 items)": "%1（%2 個項目）",
     "%1 (%N2+ items)": "%1（%2+ 個項目）",
-    "No result. Check what is left. See details.": "沒有結果。檢查剩下的內容。請見詳細資料。",
+    "No result. The state of this item is unknown. See details.": "沒有結果。無法確定此項目的狀態。請見詳細資料。",
 })
 
 # ------------------------------------------------------------------ dialogs (gui.py)
@@ -228,8 +228,9 @@ _many({
     "Checking...": "檢查中...", "Not found": "找不到", "Not supported": "不支援", "Not readable": "無法讀取",
     "Can't be cleaned": "無法清理",
     "File or folder not found.": "找不到檔案或資料夾。",
-    "Not an .age file.": "這不是 .age 檔案。", "Switch to Encrypt to encrypt it.": "切換到「加密」來加密它。",
-    "Already encrypted.": "已經加密過了。", "Switch to Decrypt to open it.": "切換到「解密」來開啟它。",
+    "Not an .age file.": "不是 .age 檔案。", "Already encrypted.": "已加密。",
+    "Add .age files.": "加入 .age 檔案。", "No files to encrypt in the list.": "清單中沒有可加密的檔案。",
+    "Switch to Encrypt": "切換到加密", "Switch to Decrypt": "切換到解密",
     "Will be decrypted.": "會解密。", "Will be encrypted.": "會加密。",
     "Also inside a listed folder.": "同時也在清單中的資料夾內。",
     "Will be shredded.": "會銷毀。",
@@ -239,7 +240,7 @@ _many({
     "Shiva runs from this folder.": "Shiva 正從這個資料夾執行。", "Shred files somewhere else.": "改為銷毀其他位置的檔案。",
     "Not shredded: %M1 Nothing was changed.": "未銷毀：%1沒有任何變更。",
     "Windows would not list the hidden data streams of %R1 (error %N2).": "Windows 無法列出 %1 的隱藏資料流（錯誤 %2）。",
-    "Encrypted. Use the Decrypt switch on the Encrypt page.": "已加密。到「加密」頁面使用「解密」切換。",
+    "Already encrypted. Use Decrypt on the Encrypt page.": "已加密。到「加密」頁面使用「解密」。",
     "Online-only cloud file. Make it available offline first.": "僅存在雲端的檔案。先設為可離線使用。",
     "Can't be read (%T1).": "無法讀取（%1）。", "access denied": "存取被拒", "file error": "檔案錯誤",
     "Metadata stays if encrypted.": "加密後中繼資料仍會保留。",
@@ -260,8 +261,7 @@ _many({
     "⚠ Warning: short password. Use 8 or more characters.": "⚠ 警告：密碼太短。使用 8 個字元以上。",
     "✓ Passwords match": "✓ 兩次密碼相符", "✗ Passwords do not match": "✗ 兩次密碼不相符",
     "Shred the cleaned copies after a verified encryption": "加密並驗證無誤後，銷毀清理後的副本",
-    "Covers the cleaned copies only.": "只涵蓋清理後的副本。",
-    "Shred the other originals after a verified encryption": "加密並驗證無誤後，銷毀其他原始檔",
+    "Shred the originals of the other files after a verified encryption": "加密並驗證無誤後，銷毀其他檔案的原始檔",
     "Encrypt copies...": "加密副本...",
     "Encrypt files...": "加密檔案...",
     "Include files that can't be cleaned": "一併加入無法清理的檔案",
@@ -306,9 +306,7 @@ _many({
     "No unencrypted copy is saved.": "不會儲存未加密的副本。", "The originals are kept.": "原始檔會保留。",
     "Used to verify the encrypted files and to encrypt to your own key.": "用來驗證加密檔案，以及加密給您自己的金鑰。",
     "Without your key file, the results are not verified.": "沒有您的私鑰檔，結果不會經過驗證。",
-    "More ways to clean": "其他清理方式", "Clean and encrypt...": "清理並加密...",
-    "Opens a menu with \"Clean and encrypt...\".": "開啟含「清理並加密...」的選單。",
-    "\"Clean and encrypt...\" saves no unencrypted copy.": "「清理並加密...」不會儲存未加密的副本。",
+    "▾ Also encrypt": "▾ 並加密", "Clean and encrypt (menu)": "清理並加密（選單）", "Clean and encrypt...": "清理並加密...",
     "Next time, use \"Clean and encrypt...\" to save no unencrypted copy.":
         "下次改用「清理並加密...」，就不會儲存未加密的副本。",
     "%U can't be cleaned and will be skipped.": "%U無法清理，將略過。",
@@ -331,7 +329,7 @@ _many({
     "Shredding overwrites items and deletes them.": "銷毀會覆寫項目並將其刪除。",
     "Results are best-effort: SSDs, cloud sync, Windows shadow copies and the file system journal can keep traces.":
         "結果只能盡力而為：SSD、雲端同步、Windows 陰影複本與檔案系統日誌都可能留下痕跡。",
-    "Full-disk encryption is the reliable protection.": "全磁碟加密才是可靠的保護。",
+    "Full-disk encryption is the stronger protection.": "全磁碟加密的保護更強。",
     "If you lose this password, your files cannot be opened.": "如果遺失這個密碼，您的檔案就無法開啟。",
     "It cannot be recovered.": "這個密碼無法找回。",
     "Store it somewhere safe.": "把它存放在安全的地方。",
@@ -370,8 +368,8 @@ _many({
         "每個清理後的副本存檔並與原始檔核對之後，會先覆寫再刪除原始檔。",
     "If cleaning changes content in another way, that original is kept and the result says so.":
         "如果清理以其他方式改變了內容，該原始檔會被保留，結果中也會說明。",
-    "JPEG and lossy WebP images, including those inside documents and archives, are saved again with a small loss of quality. Shiva keeps no copy of the original images.":
-        "JPEG 與有損 WebP 圖片（包含文件與壓縮檔內的）會重新存檔，畫質會略有損失。Shiva 不會保留原始圖片的副本。",
+    "JPEG and lossy WebP images, including those inside documents and archives, are re-encoded with a small loss of quality. Shiva keeps no copy of the original images.":
+        "JPEG 與有損 WebP 圖片（包含文件與壓縮檔內的）會重新編碼，畫質會略有損失。Shiva 不會保留原始圖片的副本。",
     "Archives with parts left out lose those parts.": "有排除部分內容的壓縮檔會失去那些部分。",
     "Not cleaned, metadata stays: %1": "未清理，中繼資料會保留：%1",
     "Their originals are kept.": "會保留它們的原始檔。",
@@ -499,10 +497,8 @@ _many({
     "stored encrypted by Windows (EFS)": "由 Windows 加密儲存 (EFS)",
     "Copies may stay online.": "副本可能留在線上。", "The server may keep copies.": "伺服器可能保留副本。",
     "Nothing was changed.": "沒有任何變更。",
-    "Cancelled items were not touched.": "已取消的項目未被更動。",
-    "Finished with a problem: not fully shredded.": "已結束，但有問題：未完全銷毀。",
-    "Check what is left.": "檢查剩下的內容。",
-    "Select a row to see why.": "選取一列可查看原因。",
+    "Originals of cancelled items are unchanged.": "已取消項目的原始檔未更動。",
+    "Check the items marked Not fully shredded.": "檢查標示為「未完全銷毀」的項目。",
     "Done.": "完成。",
     # detail lines
     "File: %R1": "檔案：%1", "Output: %R1": "輸出：%1", "Removed: %T1": "已移除：%1", "Not removed: %T1": "未移除：%1",
@@ -513,10 +509,10 @@ _many({
 
 # ------------------------------------------------------------------ storage warnings and shred caveats (engine)
 _s("This file is on an SSD: wear levelling means overwriting cannot be guaranteed. Shiva could not tell whether "
-   "this drive is encrypted. Full-disk encryption is the reliable protection. Turn it on before saving sensitive files.",
+   "this drive is encrypted. Full-disk encryption is the stronger protection. Turn it on before saving sensitive files.",
    "這個檔案位於 SSD：因損耗平均(wear levelling)，無法保證覆寫有效。",
    "Shiva 無法判斷這個磁碟是否已加密。",
-   "全磁碟加密才是可靠的保護。",
+   "全磁碟加密的保護更強。",
    "儲存敏感檔案之前先開啟。")
 _s("This file is on an SSD: wear levelling means overwriting cannot be guaranteed. Windows reports BitLocker on "
    "for this drive. It protects leftover data only while the drive is locked, such as when the computer is off "
@@ -527,11 +523,11 @@ _s("This file is on an SSD: wear levelling means overwriting cannot be guarantee
    "開啟 BitLocker 之前寫入的資料可能不在保護範圍內。")
 _s("This file is on an SSD: wear levelling means overwriting cannot be guaranteed. Windows reports no BitLocker "
    "encryption for this drive. Shiva does not check other encryption such as VeraCrypt. Full-disk encryption is the "
-   "reliable protection. Turn it on before saving sensitive files.",
+   "stronger protection. Turn it on before saving sensitive files.",
    "這個檔案位於 SSD：因損耗平均(wear levelling)，無法保證覆寫有效。",
    "Windows 回報這個磁碟沒有 BitLocker 加密。",
    "Shiva 不會檢查 VeraCrypt 等其他加密。",
-   "全磁碟加密才是可靠的保護。",
+   "全磁碟加密的保護更強。",
    "儲存敏感檔案之前先開啟。")
 _add("This file is on a removable drive, which is often flash memory: overwriting cannot be guaranteed.",
      "這個檔案位於卸除式磁碟（通常是快閃記憶體）：無法保證覆寫有效。")
@@ -546,9 +542,9 @@ _add("The file system keeps a journal, and Windows shadow copies may hold earlie
 _add("The file system keeps a journal and may write copy-on-write, and Windows shadow copies may hold earlier versions.",
      "檔案系統會保留日誌並可能採用寫入時複製，Windows 陰影複本也可能保存較早的版本。")
 _s("Overwrite is best-effort: wear levelling on flash storage (SSDs, USB sticks), file system journals, "
-   "shadow copies and cloud sync may keep copies. Full-disk encryption is the reliable protection.",
+   "shadow copies and cloud sync may keep copies. Full-disk encryption is the stronger protection.",
    "覆寫只能盡力而為：快閃儲存（SSD、USB 隨身碟）的損耗平均、檔案系統日誌、陰影複本與雲端同步都可能保留副本。",
-   "全磁碟加密才是可靠的保護。")
+   "全磁碟加密的保護更強。")
 _many({
     "NOT cleaned: %T1.": "未清理：%1。",
     "Metadata, file name, size and times of this file are unchanged.": "這個檔案的中繼資料、檔名、大小與時間都沒有改變。",
@@ -730,8 +726,9 @@ _many({
     "Text can't be selected or searched, and links, bookmarks, form fields and attachments are lost.":
         "文字將無法選取或搜尋，連結、書籤、表單欄位與附件都會消失。",
     "Warning: the cleaned copy will not contain %1.": "警告：清理後的副本不會包含 %1。",
-    "Warning: JPEG and lossy WebP images, including those inside documents and archives, are saved again with a small loss of quality.":
-        "警告：JPEG 與有損 WebP 圖片（包含文件與壓縮檔內的圖片）會重新儲存，畫質會有些微損失。",
+    "Default: JPEG and WebP images are re-encoded (slight quality loss)": "預設：JPEG 與 WebP 圖片會重新編碼（畫質略降）",
+    "Starts only after a trial decrypt passes.": "通過試解密驗證後才會銷毀。",
+    "Best effort: traces can remain.": "盡力而為：痕跡可能殘留。",
     "Warning: parts that can't be cleaned are copied as they are and may still hold personal metadata.":
         "警告：無法清理的部分會原封不動地複製，可能仍含有個人的中繼資料。",
     "Warning: these files keep their metadata inside the encrypted copy, and their originals are not deleted.":

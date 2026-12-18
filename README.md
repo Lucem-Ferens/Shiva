@@ -48,7 +48,7 @@ independently audited, and these projects do not endorse it.
 Full list: [`docs/threat-model.md`](docs/threat-model.md).
 
 - **Shredding is best effort.** On SSDs, NTFS (journal), shadow copies and cloud-synced folders, overwritten data can
-  survive. Full-disk encryption is the reliable protection.
+  survive. Full-disk encryption is the stronger protection.
 - **Cleaning removes only what it knows about.** Visible content, watermarks, pixel-noise fingerprints, file names, sizes
   and new timestamps stay. JPEG and WebP data hidden in the pixels is not reliably removed. Files over 256 MB are not cleaned.
 - **Untrusted files:** cleaning runs in a separate helper process, which is not a sandbox and has your user's rights.

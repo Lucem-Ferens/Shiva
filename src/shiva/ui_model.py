@@ -29,7 +29,8 @@ CLEAN_LIMITS = ("Cleaning removes known metadata only. Watermarks, visible conte
 SHRED_LINE = "Shredding is best effort: traces can remain."
 ABOUT_LINK = "Learn about shredding"
 WHY_LINK = "Learn why shredding can fail"
-TRAILER = "Full-disk encryption is the reliable protection."
+TRAILER = "Full-disk encryption is the stronger protection."
+SHRED_AFTER_NOTE = "Starts only after a trial decrypt passes. Best effort: traces can remain."
 SHRED_TITLE = "Shred %1?"
 SHRED_BODY = ("They will be overwritten and deleted as far as the drive allows. Shiva keeps no copy and you can't "
               "undo this.")
@@ -42,10 +43,9 @@ BOTH_BODY = ("Each item listed here is overwritten and deleted as far as the dri
 NOTE_CONTENT = ("If cleaning changes content in another way, that original is kept and the result says so.")
 # Formats that can hold a JPEG which cleaning saves again (a document or archive may hold several).
 JPEG_HOLDERS = ("jpeg", "webp", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
-NOTE_JPEG = ("JPEG and lossy WebP images, including those inside documents and archives, are saved again with a small loss of quality. "
+NOTE_JPEG = ("JPEG and lossy WebP images, including those inside documents and archives, are re-encoded with a small loss of quality. "
              "Shiva keeps no copy of the original images.")
-WARN_REENCODE = ("Warning: JPEG and lossy WebP images, including those inside documents and archives, are saved "
-                 "again with a small loss of quality.")
+DEFAULT_REENCODE = "Default: JPEG and WebP images are re-encoded (slight quality loss)"
 NOTE_ARCHIVE = "Archives with parts left out lose those parts. Their originals are kept."
 # Per-item risks: only locations worse than the NTFS baseline (SSD, removable, network, cloud, unknown drive).
 # The universal journal / shadow-copy fact lives on the "About shredding" page, not on every item.
@@ -372,16 +372,16 @@ def row_info(f: Facts, tab: str, ticked: frozenset = frozenset(), overlap: bool 
         return RowInfo("Not supported", shred.REFUSAL_TEXT[f.shred_refusal] + extra, False)
     if tab == "encrypt":
         if mode == "decrypt" and not f.is_age:
-            return RowInfo("Not supported", "Not an .age file. Switch to Encrypt to encrypt it.", False)
+            return RowInfo("Not supported", "Not an .age file.", False)
         if mode == "encrypt" and f.is_age:
-            return RowInfo("Not supported", "Already encrypted. Switch to Decrypt to open it.", False)
+            return RowInfo("Not supported", "Already encrypted.", False)
         if f.is_age:
             return RowInfo("Ready", extra.strip(), True, "decrypt")
         return RowInfo("Ready", extra.strip(), True, "encrypt")
     if tab == "shred":
         return RowInfo("Ready", (" ".join(risk_lines(f.drive_kind, f.cloud_provider, f.special, f.is_dir)) + extra).strip(), True, "shred")
     if f.is_age:
-        return RowInfo("Not supported", "Encrypted. Use the Decrypt switch on the Encrypt page.", False)
+        return RowInfo("Not supported", "Already encrypted. Use Decrypt on the Encrypt page.", False)
     if f.is_dir:
         return RowInfo("Not supported", "Folders can't be cleaned yet.", False)
     if f.placeholder:
@@ -444,8 +444,9 @@ def pw_state(pw: str, pw2: str, encrypting: bool, decrypting: bool = False) -> P
 
 
 # ---------------------------------------------------------------- button label and reason
-def primary_label(tab: str, ticked: frozenset, infos: list[RowInfo], n_shred: int | None = None) -> str:
-    """n_shred: how many of the files to encrypt will also be shredded (None = all of them)."""
+def primary_label(tab: str, ticked: frozenset, infos: list[RowInfo], n_shred: int | None = None,
+                  crypt_mode: str = "encrypt") -> str:
+    """n_shred: how many of the files to encrypt will also be shredded (None = all of them). crypt_mode: the Encrypt page switch."""
     steps = tab_steps(tab, ticked)
     n = len(infos)
     if tab == "clean":
@@ -467,12 +468,12 @@ def primary_label(tab: str, ticked: frozenset, infos: list[RowInfo], n_shred: in
             return f"Encrypt {unit(e, 'item')}"
         if d:
             return f"Decrypt {unit(d, 'file')}"
-        return "Encrypt"
+        return "Decrypt" if crypt_mode == "decrypt" else "Encrypt"
     return f"Shred {unit(n, 'item')}..." if n else "Shred"
 
 
 def disable_reason(tab: str, ticked: frozenset, n_rows: int, n_run: int, pw_reason: str | None,
-                   running: bool = False, pending: bool = False) -> str | None:
+                   running: bool = False, pending: bool = False, crypt_mode: str = "encrypt") -> str | None:
     """First failing condition only, in fixed order: running, input, steps, passphrase, match."""
     if running:
         return "Wait for the current run to finish."
@@ -482,6 +483,10 @@ def disable_reason(tab: str, ticked: frozenset, n_rows: int, n_run: int, pw_reas
         return "Checking the added items..."
     steps = tab_steps(tab, ticked)
     if n_run == 0:
+        if tab == "encrypt" and crypt_mode == "decrypt":
+            return "Add .age files."
+        if tab == "encrypt" and n_rows:       # files are listed but none can be encrypted: .age files in Encrypt mode
+            return "No files to encrypt in the list."
         return "Add at least one file that can be cleaned." if "clean" in steps else "Add files or folders."
     return pw_reason
 
@@ -961,8 +966,8 @@ def summary_level(statuses: list[str], location_risk: bool = False) -> str:
     drive or folder that may keep copies is still a warning (the green banner would read like a guarantee)."""
     if any(s in ("Failed", "Not fully shredded") for s in statuses):
         return "error"
-    if location_risk or any(s in ("Warning", "Not found", "Skipped", "Cancelled") for s in statuses):
-        return "warning"
+    if location_risk or any(s in ("Warning", "Not found", "Cancelled") for s in statuses):
+        return "warning"       # "Skipped" is an item the list already marked as not supported: it stays neutral
     return "success"
 
 
@@ -975,19 +980,17 @@ def first_problem_index(statuses: list[str]) -> int:
 
 
 def finish_text(statuses: list[str], n_run: int) -> str:
-    """Status line after a run. 'Nothing was changed' only if nothing actually ran."""
+    """Status line after a run. The results banner carries the counts, so this says only what it does not (empty
+    otherwise). 'Nothing was changed' only if nothing actually ran."""
     cancelled = statuses.count("Cancelled")
     if cancelled and cancelled == len(statuses):
         return "Cancelled. Nothing was changed."
-    if cancelled:       # say what each finished item ended as: a cancel must not hide a Failed or half-shredded row
-        s = "Cancelled. " + summary_text(statuses) + " Cancelled items were not touched."
-        if "Not fully shredded" in statuses:
-            s += " Check what is left."
-        return s + (" Select a row to see why." if "Failed" in statuses else "")
+    if cancelled:       # the banner counts what each item ended as, so a cancel cannot hide a Failed or half-shredded row
+        s = "Originals of cancelled items are unchanged."
+        return s + (" Check the items marked Not fully shredded." if "Not fully shredded" in statuses else "")
     if "Not fully shredded" in statuses:
-        return "Finished with a problem: not fully shredded. Check what is left. " + summary_text(statuses)
-    s = summary_text(statuses)
-    return s + (" Select a row to see why." if "Failed" in statuses else "")
+        return "Check the items marked Not fully shredded."
+    return ""
 
 
 # ---------------------------------------------------------------- stage list (display only)

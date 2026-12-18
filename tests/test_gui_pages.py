@@ -210,7 +210,8 @@ def test_clean_page_has_no_encryption_and_points_to_the_one_pass_menu(w, tmp_pat
     c = w.pages["clean"]
     w.add_paths([mk(tmp_path, "a.bin")]); w.wait_for_probes()
     assert not c.shredAfterCheck.isVisibleTo(c) and not c.pwBlock.isVisibleTo(c)
-    assert "trial decrypt" not in c.noteLabel.text() and "no unencrypted copy" in c.onePassNote.text()
+    assert "trial decrypt" not in c.noteLabel.text() and not hasattr(c, "onePassNote")
+    assert c.moreCleanBtn.text() == "▾ Also encrypt"      # the arrow names what it holds
     assert not c.moreCleanBtn.isEnabled()      # nothing here can be cleaned
 
 
@@ -220,13 +221,16 @@ def test_encrypt_page_delete_originals_option(w, tmp_path):
     assert e.shredAfterCheck.isVisibleTo(e) and not e.shredAfterCheck.isChecked()
     assert e.noteLabel.text() == "" and e.primaryBtn.text() == "Encrypt"
     w.add_paths([mk(tmp_path, "a.bin")]); w.wait_for_probes()
-    assert e.primaryBtn.text() == "Encrypt 1 item"
+    assert e.primaryBtn.text() == "Encrypt 1 item" and e.shredAfterCheck._desc == ""
     e.shredAfterCheck.setChecked(True); w.wait_for_probes()
-    assert e.primaryBtn.text() == "Encrypt and shred 1 item..." and "trial decrypt" in e.noteLabel.text()
+    # the consequence sits under the box that causes it, and only while the box is ticked
+    assert e.primaryBtn.text() == "Encrypt and shred 1 item..." and e.noteLabel.text() == ""
+    assert "trial decrypt" in e.shredAfterCheck._desc and m.TRAILER in e.shredAfterCheck._desc
+    assert e.shredAfterCheck.accessibleDescription() == e.shredAfterCheck._desc
     e.pwEdit.setText("long enough pw"); e.pwConfirmEdit.setText("long enough pw")
     assert e.primaryBtn.isEnabled()
     e.set_crypt_mode("decrypt")
-    assert (not e.shredAfterCheck.isEnabled()) and not e.shredAfterCheck.isChecked() and e.noteLabel.text() == ""
+    assert (not e.shredAfterCheck.isEnabled()) and not e.shredAfterCheck.isChecked() and e.shredAfterCheck._desc == ""
 
 
 def test_encrypt_page_delete_originals_declined_changes_nothing(w, tmp_path, monkeypatch):
@@ -426,7 +430,8 @@ def test_shred_run_builds_results_table(w, tmp_path, monkeypatch):
     assert "Reason:" not in p.detailPane.toPlainText()          # engine text is behind the checkbox
     p.showTechCheck.setChecked(True)
     assert "Reason:" in p.detailPane.toPlainText() and p.summaryLabel.text() == "1 done."
-    assert w.statusLine.text() == "1 done." and p.primaryBtn.text() == "Back to list" and p.primaryBtn.isEnabled()
+    assert p.resultBanner.text().endswith("1 shredded (best effort).")
+    assert w.statusLine.isHidden() and p.primaryBtn.text() == "Back to list" and p.primaryBtn.isEnabled()   # the banner is the only summary
     assert "gone.bin" in p.results_text()
     p.primaryBtn.click()                                    # Back to list: shredded item is gone, list empty
     assert p.mode == "list" and not p.rows
@@ -671,7 +676,7 @@ def test_clear_list_after_a_failed_run_resets_the_status_line(w, tmp_path):
     p = w.pages["clean"]                                                    # an archive with a part that cannot be cleaned fails
     w.add_paths([_docx_unknown(tmp_path)]); w.wait_for_probes()
     run_and_wait(w)
-    assert p.statuses == ["Failed"] and "failed" in w.statusLine.text().lower()
+    assert p.statuses == ["Failed"] and "failed" in p.resultBanner.text().lower() and w.statusLine.isHidden()
     p.clear_list()
     assert w.statusLine.text() == "Ready"
     # leaving the results with "Back to list" does not keep the old result text either
@@ -787,3 +792,66 @@ def test_back_to_list_keeps_the_format_settings_and_notes_fit(w, tmp_path):
     p.back_to_list(); w.wait_for_probes()
     o = p.build_options()
     assert o.keep_icc and o.jpeg_mode == "lossless" and p.keepIccCheck.isChecked()
+
+
+def test_decrypt_mode_with_only_plain_files_says_so_and_offers_the_switch(w, tmp_path):
+    e = w.pages["encrypt"]; w.set_tab("encrypt")
+    e.set_crypt_mode("decrypt")
+    assert not e.toEncryptBtn.isVisibleTo(e)                      # nothing listed yet
+    w.add_paths([mk(tmp_path, "a.txt"), mk(tmp_path, "b.png")]); w.wait_for_probes()
+    assert e.cryptMode == "decrypt" and e.primaryBtn.text() == "Decrypt" and not e.primaryBtn.isEnabled()
+    assert e.reasonLabel.text() == "Add .age files."
+    assert e.toEncryptBtn.isVisibleTo(e)
+    assert all(e.fileTable.item(i, 4).text() == "Not an .age file." for i in range(2))
+    e.toEncryptBtn.click(); w.wait_for_probes()
+    assert e.cryptMode == "encrypt" and e.primaryBtn.text() == "Encrypt 2 items" and not e.toEncryptBtn.isVisibleTo(e)
+
+
+def test_encrypt_mode_with_nothing_to_encrypt_says_so_and_offers_the_switch(w, tmp_path):
+    e = w.pages["encrypt"]; w.set_tab("encrypt")
+    assert not e.toDecryptBtn.isVisibleTo(e)                      # nothing listed yet
+    w.add_paths([mk(tmp_path, "a.zip.age"), mk(tmp_path, "gone.txt")]); w.wait_for_probes()
+    assert e.cryptMode == "encrypt" and e.toDecryptBtn.isHidden()      # the text file can still be encrypted
+    e.rows[1].facts.exists = False; e.refresh_rows(); e.update_controls()     # it vanished: only the .age file is left
+    assert e.cryptMode == "encrypt" and not e.primaryBtn.isEnabled()
+    assert e.reasonLabel.text() == "No files to encrypt in the list."
+    assert e.toDecryptBtn.isVisibleTo(e) and not e.toEncryptBtn.isVisibleTo(e)
+    assert e.fileTable.item(0, 4).text() == "Already encrypted."
+    e.toDecryptBtn.click(); w.wait_for_probes()
+    assert e.cryptMode == "decrypt" and not e.toDecryptBtn.isVisibleTo(e)
+
+
+def test_a_skip_the_list_already_showed_leaves_the_banner_neutral(w, tmp_path):
+    from PIL import Image
+    img = tmp_path / "a.jpg"; Image.new("RGB", (8, 8), "red").save(img, "JPEG")
+    w.add_paths([img, mk(tmp_path, "notes.bin")]); w.wait_for_probes()
+    p = w.pages["clean"]
+    assert [r.info.status for r in p.rows].count("Not supported") == 1
+    run_and_wait(w)
+    assert p.statuses == ["Done", "Skipped"]
+    assert p.resultBanner.property("level") == "success" and "1 skipped" in p.resultBanner.text()
+    assert w.statusLine.isHidden()
+
+
+def test_default_jpeg_resave_is_a_state_of_the_format_card_not_a_warning(w, tmp_path):
+    from PIL import Image
+    img = tmp_path / "a.jpg"; Image.new("RGB", (8, 8), "red").save(img, "JPEG")
+    w.add_paths([img]); w.wait_for_probes()
+    p = w.pages["clean"]
+    assert p.formatSummaryLabel.text() == m.DEFAULT_REENCODE and "Warning" not in m.DEFAULT_REENCODE
+    assert not p.formatWarnLabel.isVisibleTo(p) and not p.reencodeHint.isVisibleTo(p)
+    p.moreOptionsRow.setChecked(True); p.keepIccCheck.setChecked(True)
+    assert p.formatSummaryLabel.text().startswith("Changed:") and p.reencodeHint.isVisibleTo(p)   # still re-encoded
+
+
+def test_empty_clean_page_leaves_out_what_the_card_already_says(w):
+    p = w.pages["clean"]
+    assert not p.reasonLabel.isVisibleTo(p) and not p.addFolderBtn.isVisibleTo(p) and p.nextStepsGroup.isHidden()
+
+
+def test_a_heading_over_a_single_box_is_left_out(w, tmp_path):
+    e = w.pages["encrypt"]; w.set_tab("encrypt")
+    w.add_paths([mk(tmp_path, "a.bin"), mk(tmp_path, "b.bin")]); w.wait_for_probes()
+    assert e.nextStepsGroup.isVisibleTo(e) and e.nextStepsGroup.title() == ""
+    e.copies[e.rows[0].key] = "0" * 64; e.refresh_rows()      # a handed-over copy adds the second box
+    assert e.nextStepsGroup.title() == "After encrypting"
