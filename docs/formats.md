@@ -59,16 +59,19 @@ helper process with a memory limit; it is not a security sandbox (see the README
 | MP3, FLAC, OGG, Opus | done | byte-level tag removal (ID3v1/v2, APEv2, Lyrics3, FLAC blocks, Vorbis comments), audio-payload hash check; M4A/MP4 not supported |
 | DOCX, XLSX, PPTX, ODT/ODS/ODP | done | port of mat2 office logic, in memory; per-category selection dialog (unticked = copied unchanged); comments, tracked changes and glossary count as content changes and are unticked by default; theme and numbering always kept; signed or encrypted files refused; embedded images cleaned (JPEGs follow the same mode as standalone files) |
 | ZIP | done | images, audio, nested zips and office files inside are cleaned (office files inside ignore the category choice and are cleaned with every category); other members: refuse (default), omit or keep via options |
-| M4A/MP4/MOV/AVI/WAV/AIFF | later | needs bundled ffmpeg/ExifTool and a licence check of that binary |
+| WAV | done | byte-level RIFF chunk whitelist: only the format, fact and audio data chunks are kept, byte for byte (checked by hash). Removed: LIST/INFO tags, broadcast extension (bext), iXML, ID3, XMP, cart, DISP and padding. Cue points, sampler and instrument loop data, ACID data and cue labels are removed too and count as content changes. Refused: RF64/BW64 (over 4 GB), damaged or truncated files, more than 16 bytes after the container, streaming size |
+| SVG | done | XML level, in memory; everything outside the SVG, XLink and XML namespaces is removed (Inkscape, Adobe, Sketch, Figma, Affinity, RDF, Dublin Core, licence data), plus `data-*` attributes, metadata elements, XML and CSS comments, processing instructions and the DOCTYPE. Images embedded as `data:` URIs (attributes, `url()` and style text) are cleaned with the image and audio cleaners and checked; nested SVG data is cleaned the same way (3 levels). A payload with no cleaner follows the same option as ZIP members (refuse by default, omit or keep). Kept: the title and description text and element ids (editors may store layer names there; they can carry free text). Refused: scripts, event attributes, any link or reference to something outside the file, foreign objects with content, a DOCTYPE with an internal subset (this includes entity declarations), compressed SVG |
+| EPUB | done | port of mat2 epub logic plus more: authors, dates, rights, descriptive and calibre metadata (also inside EPUB 3 collections), extra identifiers, navigation-file author and generator, container metadata, bookmarks, operating-system leftovers, comments and generator tags in pages and CSS comments are removed; the book identifier is replaced with a random one (a reader may forget the reading position of that copy); the last-modified date is reset; images and audio inside, and images embedded as `data:` links in pages and CSS, are cleaned; fonts are copied unchanged. Title and language stay (they are the book's visible content). Members the book does not list, and members with no cleaner, follow the ZIP option (refuse by default). Refused: encrypted, signed or DRM books, and books whose fonts are scrambled with the identifier (not supported yet) |
+| M4A/MP4/MOV/AVI/AIFF | later | needs bundled ffmpeg/ExifTool and a licence check of that binary |
 | BMP, HEIC, AVIF, JXL, RAW | later | needs bundled ExifTool |
-| EPUB, SVG, HTML/CSS, torrent | later | port from mat2 |
+| HTML/CSS, torrent | later | port from mat2 |
 | Encrypted/signed PDF, XFA-only PDF | no | refused |
 | Anything else | no | reported "not cleaned" |
 What cleaning does not cover (shown in the result): pixel-noise fingerprints, watermarks, visible text, file name, size,
 and the new file's timestamps.
 
 ## Differences from MAT2
-The Office, OpenDocument and ZIP cleaners are ported from MAT2; the other formats are Shiva's own code. MAT2 does not run
+The Office, OpenDocument, ZIP and EPUB cleaners are ported from MAT2; the other formats are Shiva's own code. MAT2 does not run
 on Windows (it needs GTK and Poppler). MAT2 behaviour as read in its source, November 2026:
 | Format | MAT2 | Shiva |
 |---|---|---|
@@ -77,7 +80,9 @@ on Windows (it needs GTK and Poppler). MAT2 behaviour as read in its source, Nov
 | WEBP | Decoded and saved again | See the WEBP row above |
 | PDF | Draws every page as a picture by default | You choose what to remove and the text stays searchable; flattening is an option |
 | TIFF | Supported | See the TIFF row above |
-| Video, HEIC, SVG, WAV | Supported | Not supported yet |
+| Video, HEIC | Supported | Not supported yet |
+| SVG | Draws the file again through a rendering library, which also drops ids, titles and comments | Structure kept: metadata, editor namespaces, comments and embedded image metadata removed; ids, title and description stay |
+| EPUB | Removes the creator and similar fields, empties title and language, replaces the identifier | Also removes collection metadata, bookmarks and calibre data, and cleans embedded `data:` images; replaces the identifier; keeps title and language. Unlisted members follow the ZIP option |
 
 ## Generated passwords
 The optional Generate window makes random words (EFF large word list) or random characters from the operating system's

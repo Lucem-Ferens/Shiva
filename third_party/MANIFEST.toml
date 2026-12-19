@@ -36,10 +36,10 @@ last_reviewed = "2026-12-14"
 [mat2]
 kind = "ported"
 repo = "jvoisin/mat2"
-version = "0.15.0"          # exact base: tag 0.15.0, libmat2/office.py and libmat2/archive.py (read 2026-11-02)
+version = "0.15.0"          # exact base: tag 0.15.0, libmat2/office.py, libmat2/archive.py (read 2026-11-02) and libmat2/epub.py (read 2026-12-19)
 license = "LGPL-3.0-or-later"
-ported_to = "src/shiva/metadata/office.py, src/shiva/metadata/zipclean.py"   # per-file headers name the upstream file and our changes
-# Not ported from mat2 (own code, GPL): jpeg.py, png.py, gif.py, webp.py, audio.py, pdf.py (mat2 uses GdkPixbuf/Poppler/mutagen differently).
+ported_to = "src/shiva/metadata/office.py, src/shiva/metadata/zipclean.py, src/shiva/metadata/epub.py"   # per-file headers name the upstream file and our changes
+# Not ported from mat2 (own code, GPL): jpeg.py, png.py, gif.py, webp.py, audio.py, wav.py, svg.py, pdf.py (mat2 uses GdkPixbuf/Poppler/mutagen differently).
 security_critical = true
 update_mechanism = "monthly manual diff of upstream vs base version"
 last_reviewed = "2026-12-14"

@@ -1058,5 +1058,55 @@
     <message><source>Add more characters.</source><translation>增加字元數。</translation></message>
     <message><source>The cleaning helper returned far more data than expected and was stopped; the file was not changed</source><translation>清理程序回傳的資料遠多於預期，已被停止；檔案沒有變更</translation></message>
     <message><source>The cleaning helper sent an answer that could not be read; the file was not changed</source><translation>清理程序傳回的答覆無法讀取；檔案沒有變更</translation></message>
+    <message><source>BWF broadcast extension (bext)</source><translation>BWF 廣播擴充區塊 (bext)</translation></message>
+    <message><source>iXML</source><translation>iXML</translation></message>
+    <message><source>ID3 tag</source><translation>ID3 標籤</translation></message>
+    <message><source>cart</source><translation>cart</translation></message>
+    <message><source>DISP</source><translation>DISP</translation></message>
+    <message><source>padding chunks</source><translation>填充區塊</translation></message>
+    <message><source>unknown chunks</source><translation>未知區塊</translation></message>
+    <message><source>LIST/INFO tags</source><translation>LIST/INFO 標籤</translation></message>
+    <message><source>LIST labels and notes (adtl)</source><translation>LIST 標籤與註記 (adtl)</translation></message>
+    <message><source>cue points</source><translation>提示點</translation></message>
+    <message><source>sampler loop data (smpl)</source><translation>取樣器循環資料 (smpl)</translation></message>
+    <message><source>instrument data (inst)</source><translation>樂器資料 (inst)</translation></message>
+    <message><source>ACID loop data</source><translation>ACID 循環資料</translation></message>
+    <message><source>Inkscape data</source><translation>Inkscape 資料</translation></message>
+    <message><source>Adobe data</source><translation>Adobe 資料</translation></message>
+    <message><source>Sketch data</source><translation>Sketch 資料</translation></message>
+    <message><source>Figma data</source><translation>Figma 資料</translation></message>
+    <message><source>Affinity data</source><translation>Affinity 資料</translation></message>
+    <message><source>RDF metadata</source><translation>RDF 中繼資料</translation></message>
+    <message><source>Dublin Core metadata</source><translation>Dublin Core 中繼資料</translation></message>
+    <message><source>licence metadata</source><translation>授權中繼資料</translation></message>
+    <message><source>data in other namespaces</source><translation>其他命名空間的資料</translation></message>
+    <message><source>editor attributes</source><translation>編輯器屬性</translation></message>
+    <message><source>metadata element</source><translation>中繼資料元素</translation></message>
+    <message><source>generator note</source><translation>產生器註記</translation></message>
+    <message><source>title and description</source><translation>標題與描述</translation></message>
+    <message><source>title/description text removed</source><translation>已移除標題與描述文字</translation></message>
+    <message><source>title/description text</source><translation>標題與描述文字</translation></message>
+    <message><source>DOCTYPE declaration</source><translation>DOCTYPE 宣告</translation></message>
+    <message><source>XML comments</source><translation>XML 註解</translation></message>
+    <message><source>CSS comments</source><translation>CSS 註解</translation></message>
+    <message><source>processing instructions</source><translation>處理指令</translation></message>
+    <message><source>embedded file</source><translation>內嵌檔案</translation></message>
+    <message><source>authors, contributors and publisher</source><translation>作者、貢獻者與出版者</translation></message>
+    <message><source>publication dates</source><translation>出版日期</translation></message>
+    <message><source>rights, description, subjects and other descriptive metadata</source><translation>權利、描述、主題與其他描述性中繼資料</translation></message>
+    <message><source>application and descriptive tags (calibre and others)</source><translation>應用程式與描述標籤（calibre 等）</translation></message>
+    <message><source>extra identifiers (ISBN and others)</source><translation>額外識別碼（ISBN 等）</translation></message>
+    <message><source>last-modified date (reset)</source><translation>最後修改日期（已重設）</translation></message>
+    <message><source>comments and processing instructions in book files</source><translation>書籍檔案中的註解與處理指令</translation></message>
+    <message><source>generator and descriptive tags in book pages</source><translation>書頁中的產生器與描述標籤</translation></message>
+    <message><source>author and generator in the table of contents</source><translation>目錄中的作者與產生器</translation></message>
+    <message><source>links to container metadata</source><translation>容器中繼資料連結</translation></message>
+    <message><source>operating-system leftovers</source><translation>作業系統遺留檔案</translation></message>
+    <message><source>reading positions and bookmarks</source><translation>閱讀位置與書籤</translation></message>
+    <message><source>iTunes metadata</source><translation>iTunes 中繼資料</translation></message>
+    <message><source>container metadata</source><translation>容器中繼資料</translation></message>
+    <message><source>title (required by EPUB)</source><translation>標題（EPUB 必備）</translation></message>
+    <message><source>book identifier (replaced with a random one)</source><translation>書籍識別碼（已換成隨機值）</translation></message>
+    <message><source>embedded fonts (copied unchanged)</source><translation>內嵌字型（原樣複製）</translation></message>
 </context>
 </TS>

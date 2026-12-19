@@ -40,7 +40,7 @@ FIXED_DATE = (1980, 1, 1, 0, 0, 0)
 _EXT_ATTR = 0o100644 << 16
 POLICIES = ("abort", "omit", "keep")
 IMAGE_KINDS = ("jpeg", "png", "gif", "webp")
-AUDIO_KINDS = ("mp3", "flac", "ogg", "opus")
+AUDIO_KINDS = ("mp3", "flac", "ogg", "opus", "wav")
 ARCHIVE_KINDS = ("zip", "docx", "xlsx", "pptx", "odt", "ods", "odp")
 
 
@@ -443,8 +443,8 @@ def sniff_blob(data: bytes) -> str | None:
         from . import office
         return office.sniff(data)
     try:
-        from . import audio
-        return audio.sniff(data)
+        from . import audio, wav
+        return wav.sniff(data) or audio.sniff(data)
     except ImportError:  # pragma: no cover
         return None
 
@@ -478,6 +478,9 @@ def _clean_blob(kind: str, name: str, data: bytes, policy: str, budget: Budget, 
         if kind == "webp":
             from . import webp
             return webp.clean_webp(data) if JPEG_SETTINGS.get()[0] == "lossless" else webp.reencode_webp(data)
+        if kind == "wav":
+            from . import wav
+            return wav.clean_wav(data, kind)
         if kind in AUDIO_KINDS:
             from . import audio
             return audio.clean_audio(data, kind)
@@ -540,6 +543,9 @@ def check_blob(name: str, original: bytes, cleaned: bytes, policy: str, ob: Budg
                 webp.check_equivalent_webp(original, cleaned)
             else:
                 webp.check_reencoded_webp(original, cleaned)
+        elif kind == "wav":
+            from . import wav
+            wav.check_equivalent_wav(original, cleaned, kind)
         elif kind in AUDIO_KINDS:
             from . import audio
             audio.check_equivalent_audio(original, cleaned, kind)

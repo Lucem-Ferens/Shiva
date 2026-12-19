@@ -1033,3 +1033,33 @@ _many({
         "清理程序回傳的資料遠多於預期，已被停止；檔案沒有變更",
     "The cleaning helper sent an answer that could not be read; the file was not changed": "清理程序傳回的答覆無法讀取；檔案沒有變更",
 })
+
+# ------------------------------------------------------------------ WAV, SVG and EPUB cleaning labels
+_many({
+    "BWF broadcast extension (bext)": "BWF 廣播擴充區塊 (bext)", "iXML": "iXML", "ID3 tag": "ID3 標籤",
+    "cart": "cart", "DISP": "DISP", "padding chunks": "填充區塊", "unknown chunks": "未知區塊",
+    "LIST/INFO tags": "LIST/INFO 標籤", "LIST labels and notes (adtl)": "LIST 標籤與註記 (adtl)",
+    "cue points": "提示點", "sampler loop data (smpl)": "取樣器循環資料 (smpl)",
+    "instrument data (inst)": "樂器資料 (inst)", "ACID loop data": "ACID 循環資料",
+    "Inkscape data": "Inkscape 資料", "Adobe data": "Adobe 資料", "Sketch data": "Sketch 資料",
+    "Figma data": "Figma 資料", "Affinity data": "Affinity 資料", "RDF metadata": "RDF 中繼資料",
+    "Dublin Core metadata": "Dublin Core 中繼資料", "licence metadata": "授權中繼資料",
+    "data in other namespaces": "其他命名空間的資料", "editor attributes": "編輯器屬性",
+    "metadata element": "中繼資料元素", "generator note": "產生器註記",
+    "title and description": "標題與描述", "title/description text removed": "已移除標題與描述文字",
+    "title/description text": "標題與描述文字", "DOCTYPE declaration": "DOCTYPE 宣告",
+    "XML comments": "XML 註解", "CSS comments": "CSS 註解", "processing instructions": "處理指令",
+    "embedded file": "內嵌檔案",
+    "authors, contributors and publisher": "作者、貢獻者與出版者", "publication dates": "出版日期",
+    "rights, description, subjects and other descriptive metadata": "權利、描述、主題與其他描述性中繼資料",
+    "application and descriptive tags (calibre and others)": "應用程式與描述標籤（calibre 等）",
+    "extra identifiers (ISBN and others)": "額外識別碼（ISBN 等）", "last-modified date (reset)": "最後修改日期（已重設）",
+    "comments and processing instructions in book files": "書籍檔案中的註解與處理指令",
+    "generator and descriptive tags in book pages": "書頁中的產生器與描述標籤",
+    "author and generator in the table of contents": "目錄中的作者與產生器",
+    "links to container metadata": "容器中繼資料連結", "operating-system leftovers": "作業系統遺留檔案",
+    "reading positions and bookmarks": "閱讀位置與書籤", "iTunes metadata": "iTunes 中繼資料",
+    "container metadata": "容器中繼資料", "title (required by EPUB)": "標題（EPUB 必備）",
+    "book identifier (replaced with a random one)": "書籍識別碼（已換成隨機值）",
+    "embedded fonts (copied unchanged)": "內嵌字型（原樣複製）",
+})

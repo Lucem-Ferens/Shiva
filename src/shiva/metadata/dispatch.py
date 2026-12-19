@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from . import CleanOutcome, Unsupported
 
-SUPPORTED = ("jpeg", "png", "pdf", "gif", "webp", "tiff", "mp3", "flac", "ogg", "opus", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
+SUPPORTED = ("jpeg", "png", "pdf", "gif", "webp", "tiff", "mp3", "flac", "ogg", "opus", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip", "wav", "svg", "epub")
 
 
 def detect(data: bytes) -> str | None:
@@ -23,8 +23,19 @@ def detect(data: bytes) -> str | None:
         return "tiff"
     if data[:2] == b"PK":
         from . import office
-        return office.sniff(data)   # "docx"|"xlsx"|"pptx"|"odt"|"ods"|"odp"|"zip"; may raise CleanError (hostile archive)
-    return audio.sniff(data)   # "mp3" | "flac" | "ogg" | "opus" | None
+        kind = office.sniff(data)   # "docx"|"xlsx"|"pptx"|"odt"|"ods"|"odp"|"zip"; may raise CleanError (hostile archive)
+        if kind is None:
+            from . import epub
+            return "epub" if epub.sniff(data) else None
+        return kind
+    from . import wav
+    if wav.sniff(data):
+        return "wav"
+    found = audio.sniff(data)   # "mp3" | "flac" | "ogg" | "opus" | None
+    if found:
+        return found
+    from . import svg
+    return "svg" if svg.sniff(data) else None
 
 
 def clean_and_check(fmt: str, data: bytes, options: dict) -> CleanOutcome:
@@ -71,6 +82,20 @@ def _clean_and_check(fmt: str, data: bytes, options: dict) -> CleanOutcome:
         keep_icc = bool(options.get("keep_icc"))
         out = tiff.clean_tiff(data, keep_icc=keep_icc)
         tiff.check_equivalent_tiff(data, out.data, keep_icc=keep_icc)
+    elif fmt == "epub":
+        from . import epub
+        um = options.get("unknown_members", "abort")
+        out = epub.clean_epub(data, unknown_members=um)
+        epub.check_equivalent_epub(data, out.data, unknown_members=um)
+    elif fmt == "svg":
+        from . import svg
+        um = options.get("unknown_members", "abort")
+        out = svg.clean_svg(data, unknown_members=um)
+        svg.check_equivalent_svg(data, out.data, unknown_members=um)
+    elif fmt == "wav":
+        from . import wav
+        out = wav.clean_wav(data, fmt)
+        wav.check_equivalent_wav(data, out.data, fmt)
     elif fmt in ("mp3", "flac", "ogg", "opus"):
         from . import audio
         out = audio.clean_audio(data, fmt)

@@ -42,7 +42,7 @@ BOTH_BODY = ("Each item listed here is overwritten and deleted as far as the dri
              "passes a trial decrypt. A failed check keeps it. You can't undo this.")
 NOTE_CONTENT = ("If cleaning changes content in another way, that original is kept and the result says so.")
 # Formats that can hold a JPEG which cleaning saves again (a document or archive may hold several).
-JPEG_HOLDERS = ("jpeg", "webp", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
+JPEG_HOLDERS = ("jpeg", "webp", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip", "epub", "svg")
 NOTE_JPEG = ("JPEG and lossy WebP images, including those inside documents and archives, are re-encoded with a small loss of quality. "
              "Shiva keeps no copy of the original images.")
 DEFAULT_REENCODE = "Default: JPEG and WebP images are re-encoded (slight quality loss)"
@@ -497,7 +497,7 @@ COPY_NOTE, UNCLEANED_NOTE = "Cleaned copy.", "Not cleaned. Metadata stays."
 # ---------------------------------------------------------------- Clean page: count line, settings summary, next step
 ICC_FMTS = ("jpeg", "png", "gif", "webp", "tiff")           # formats whose colour profile can be kept
 OFFICE_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp")  # formats with a choice of what to remove, like PDF
-PART_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")   # containers that can hold a part that can't be cleaned
+PART_FMTS = ("docx", "xlsx", "pptx", "odt", "ods", "odp", "zip", "epub", "svg")   # containers that can hold a part that can't be cleaned
 _SETTING_PHRASES = (("keep_quality", "image data kept as it is"), ("keep_orient", "rotation tag kept"),
                     ("keep_icc", "colour profile kept"), ("chroma420", "colour detail reduced"),
                     ("omit_parts", "uncleanable parts left out"), ("keep_parts", "uncleanable parts copied"))
