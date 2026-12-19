@@ -128,7 +128,8 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
     stdin (`-i -`) and `src` must be a path that age opens itself: the key never touches the disk.
 
     Returns the SHA-256 hex digest of the input (hash_input) or of age's output (hash_output).
-    On failure/cancel the partially written `dst` is left for the caller to remove or shred.
+    On failure/cancel the partially written `dst` is left for the caller to remove or shred
+    (except when the input cannot be opened: the still-empty `dst` is removed here).
     """
     d = bin_dir()
     exe = d / "age.exe"
@@ -152,7 +153,16 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
     # current position and left open for the caller.
     own_in = src is not None and not hasattr(src, "read") and identity is None
     source: Any = src            # a path or an already-open binary file
-    in_f: Any = open(source, "rb") if own_in else (source if identity is None else None)
+    try:
+        in_f: Any = open(source, "rb") if own_in else (source if identity is None else None)
+    except BaseException:
+        if out_f is not None:     # the output was just created by us and holds nothing yet
+            out_f.close()
+            try:
+                Path(str(dst)).unlink()
+            except OSError:
+                pass
+        raise
     in_name = source.name if own_in else "the file"
     try:
         # With a consumer the child reads the file directly, so we never write and read the pipes

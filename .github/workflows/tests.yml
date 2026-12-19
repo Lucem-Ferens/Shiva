@@ -62,8 +62,8 @@ jobs:
             done
           fi
           exit $code
-      - name: Coverage of the encryption and deletion modules (report only)
+      - name: Coverage of the encryption and deletion modules (minimum 88%)
         run: >
           python -m coverage combine &&
-          python -m coverage report
+          python -m coverage report --fail-under=88
           --include=src/shiva/shred.py,src/shiva/pipeline.py,src/shiva/output.py,src/shiva/agecli.py,src/shiva/steps.py,src/shiva/metadata/worker.py

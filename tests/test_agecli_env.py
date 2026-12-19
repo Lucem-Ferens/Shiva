@@ -94,3 +94,13 @@ def test_real_age_finds_its_plugin_when_the_folder_name_has_a_semicolon(monkeypa
     agecli.encrypt_passphrase(plain, tmp_path / "pw.age", "a password")
     agecli.decrypt_passphrase(tmp_path / "pw.age", tmp_path / "pw.txt", "a password")
     assert (tmp_path / "pw.txt").read_bytes() == b"plain text"
+
+
+@binaries
+def test_missing_input_leaves_no_output_file(tmp_path):
+    dst = tmp_path / "out.age"
+    with pytest.raises(OSError):
+        agecli.encrypt_passphrase(tmp_path / "absent.bin", dst, "pw")
+    assert not dst.exists()        # the output created first must not be left behind
+    dst.write_bytes(b"")           # and its handle is closed, so the name is free again
+    dst.unlink()
