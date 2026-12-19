@@ -108,7 +108,7 @@ _PAINT_OPS = frozenset(("S", "s", "f", "F", "f*", "B", "B*", "b", "b*"))
 _DRAW_OPS = frozenset(("Do", "sh", "INLINE IMAGE", "BI", "ID", "EI", "MP", "DP"))
 _MARKERS = frozenset(("BDC", "BMC", "EMC"))
 _INLINE_STRUCT_KEYS = ("/ActualText", "/Alt", "/Lang")
-_MAX_FORM_DEPTH = 8
+_MAX_FORM_DEPTH = 64
 _TOKENS = re.compile(rb"\bTr\b|\bBDC\b|\bDo\b")  # a stream without any of these has nothing to hide or strip
 _NAME_DEP = re.compile(rb"\bBDC\b|\bDo\b")
 
@@ -404,10 +404,14 @@ def _inherited(obj, key: str):
 def _form_units(key: tuple, res, off: set, seen: set, drop_hidden: bool, depth: int = 0):
     """Form XObjects reachable through /Resources /XObject, by sorted name, each object once. A form without
     /Resources of its own is yielded with ctx.skip set and not descended into."""
-    if depth > _MAX_FORM_DEPTH or not _is_dictlike(res):
+    if not _is_dictlike(res):
         return
     xo = res.get("/XObject")
     if not _is_dictlike(xo):
+        return
+    if depth > _MAX_FORM_DEPTH:
+        if any(_tc(f) == ObjectType.stream and f.get("/Subtype") == "/Form" for f in (xo[k] for k in xo.keys())):
+            raise CleanError("Form objects are nested too deeply to check.")
         return
     for name in sorted(str(k) for k in xo.keys()):
         f = xo[name]
