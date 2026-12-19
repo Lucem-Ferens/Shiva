@@ -10,7 +10,7 @@ import urllib.parse
 
 import pytest
 
-from shiva.metadata import CleanError, Unsupported
+from shiva.metadata import ARCHIVE_MEMBER, CleanError, Unsupported
 from shiva.metadata import svg
 from shiva.metadata.svg import check_equivalent_svg, clean_svg, sniff
 
@@ -94,7 +94,7 @@ def test_sketch_figma_affinity_and_other_namespaces():
     text = _text(out)
     for needle in ("serif", "sketch", "data-name", "data-figma", "other", "Layer 1"):
         assert needle not in text
-    assert {"Affinity data", "Sketch data", "editor attributes", "data in other namespaces"} <= set(out.removed)
+    assert {"Affinity data", "Sketch data", "custom data-* attributes", "data from other XML extensions"} <= set(out.removed)
 
 
 def test_comments_and_processing_instructions_removed():
@@ -107,7 +107,7 @@ def test_comments_and_processing_instructions_removed():
 def test_generator_desc_removed_but_title_and_desc_kept_by_default():
     out = _clean(_svg("<title>My logo</title><desc>Created with Sketch.</desc>" + BODY))
     assert "Created with" not in _text(out) and "My logo" in _text(out)
-    assert "generator note" in out.removed and "title/description text" in out.kept
+    assert "generator note" in out.removed and "title and description text" in out.kept
     out = _clean(_svg("<title>My logo</title><desc>A red box</desc>" + BODY))
     assert "A red box" in _text(out) and out.lossless
 
@@ -189,7 +189,7 @@ def test_embedded_svg_is_cleaned_recursively_and_depth_capped():
     out = _clean(outer)
     (payload,) = _payloads(out.data)
     assert b"inkscape" not in payload and b"<rect" in payload
-    assert any(r.startswith("embedded SVG") for r in out.removed)
+    assert any(r.startswith("embedded file") for r in out.removed)
     deep = inner
     for _ in range(svg._MAX_NESTED + 1):
         deep = _svg('<image href="%s"/>' % _uri(deep, "image/svg+xml"))
@@ -207,7 +207,7 @@ def test_unknown_embedded_payload_policies():
     data = _svg('<image href="%s"/><rect width="1" height="1"/>' % _uri(b"\x00\x01 not an image", "application/octet-stream"))
     with pytest.raises(Unsupported) as ei:
         clean_svg(data)
-    assert ei.value.code is None
+    assert ei.value.code == ARCHIVE_MEMBER
     omit = _clean(data, unknown_members="omit")
     assert b"href" not in omit.data and omit.content_changed and not omit.lossless
     keep = _clean(data, unknown_members="keep")
@@ -461,7 +461,7 @@ def test_all_data_attributes_removed_and_data_head_normalised():
     out = _clean(data)
     text = _text(out)
     assert "data-" not in text and "jdoe" not in text and "name=" not in text
-    assert 'href="data:image/png;base64,' in text and "editor attributes" in out.removed
+    assert 'href="data:image/png;base64,' in text and "custom data-* attributes" in out.removed
 
 
 def test_exported_strip_css_comments():

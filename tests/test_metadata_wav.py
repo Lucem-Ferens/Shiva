@@ -77,7 +77,7 @@ def test_dirty_file_cleaned():
     for needle in (b"Alice", b"Originator", b"secret", b"ID3", b"xmpmeta", b"cart", b"zzzz", b"JUNK", b"LIST"):
         assert needle not in out.data
     assert out.data == riff(fmt16(), chunk(b"data", PCM))
-    for item in ("LIST/INFO tags", "iXML", "ID3 tag", "XMP", "cart", "padding chunks", "unknown chunks",
+    for item in ("LIST/INFO tags", "iXML", "ID3 tag", "XMP", "broadcast automation data (cart)", "padding chunks", "unknown chunks",
                  "BWF broadcast extension (bext)"):
         assert item in out.removed
     assert not out.content_changed

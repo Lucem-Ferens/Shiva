@@ -450,7 +450,7 @@ def test_font_obfuscation_has_its_own_refusal():
     for alg in ("http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC"):
         p = epub2_parts()
         p["META-INF/encryption.xml"] = enc(alg)
-        with pytest.raises(Unsupported, match="fonts scrambled with the book's identifier; not supported yet"):
+        with pytest.raises(Unsupported, match="fonts scrambled by the book identifier are not supported yet"):
             epub.clean_epub(build(p))
     p = epub2_parts()
     p["META-INF/encryption.xml"] = enc("http://www.w3.org/2001/04/xmlenc#aes128-cbc")

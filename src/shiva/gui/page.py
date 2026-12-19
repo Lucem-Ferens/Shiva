@@ -321,7 +321,7 @@ class TabPage(QWidget):
         self.keepQualityMore.clicked.connect(
             lambda: QMessageBox.information(self, tr("Learn more"), self._keep_quality_help))
         # archive parts that can't be cleaned: three outcomes, one choice (stop is the default; it is the state with no flag set)
-        self.partsLabel = QLabel(tr("When an archive part can't be cleaned")); self.partsLabel.setObjectName("fieldLabel")
+        self.partsLabel = QLabel(tr("When a part can't be cleaned")); self.partsLabel.setObjectName("fieldLabel")
         self.abortPartsRadio = QRadioButton(tr("Don't clean the archive"))
         self.omitPartsCheck = QRadioButton(tr("Leave the part out of the copy"))
         self.keepPartsCheck = QRadioButton(tr("Copy the part as it is"))

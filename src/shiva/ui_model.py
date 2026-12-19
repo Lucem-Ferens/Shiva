@@ -638,8 +638,8 @@ STATUS_KIND = {"Done": "ok", "Processed": "ok", "Warning": "warning", "Can't be 
                "Checking...": "working", "Working...": "working", "Waiting": "pending", "Ready": "ready"}
 
 
-ARCHIVE_PART_TIP = ("The archive holds a part whose format can't be cleaned (named under Reason), so nothing was "
-                    "written. Under \"Format settings\", choose \"When an archive part can't be cleaned\" to leave such "
+ARCHIVE_PART_TIP = ("The file holds a part whose format can't be cleaned (named under Reason), so nothing was "
+                    "written. Under \"Format settings\", choose \"When a part can't be cleaned\" to leave such "
                     "parts out of the copy or copy them as they are. Copied parts may still hold metadata.")
 
 

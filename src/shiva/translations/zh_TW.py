@@ -121,7 +121,7 @@ _many({
     "saves less colour detail instead; files get smaller and thin coloured lines "
     "may blur.":
         "預設會在原始檔具有完整色彩細節時保留。此選項改存較少的色彩細節，檔案較小，但細的彩色線條可能變模糊。",
-    "When an archive part can't be cleaned": "壓縮檔中有無法清理的部分時",
+    "When a part can't be cleaned": "有無法清理的部分時",
     "Don't clean the archive": "不清理該壓縮檔",
     "Leave the part out of the copy": "從副本排除該部分",
     "Copy the part as it is": "原樣複製該部分",
@@ -449,10 +449,10 @@ _many({
     "Rename or move it, or choose another output folder.": "重新命名或移走它，或改選其他輸出資料夾。",
     "Failed. Contains a part that cannot be cleaned. Original unchanged. Learn more":
         "失敗。內含無法清理的部分。原始檔未更動。了解更多",
-    ("The archive holds a part whose format can't be cleaned (named under Reason), so nothing was written. "
-     "Under \"Format settings\", choose \"When an archive part can't be cleaned\" to leave such parts out of the copy "
+    ("The file holds a part whose format can't be cleaned (named under Reason), so nothing was written. "
+     "Under \"Format settings\", choose \"When a part can't be cleaned\" to leave such parts out of the copy "
      "or copy them as they are. Copied parts may still hold metadata."):
-        "壓縮檔內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「格式設定」的「壓縮檔中有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。",
+        "檔案內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「格式設定」的「有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。",
     "Shredded (best effort).": "已銷毀（盡力而為）。",
     "See details for limits at this location.": "此位置的限制請見詳細資料。",
     "Part of the original may remain.": "原始檔可能還有一部分殘留。",
@@ -690,6 +690,8 @@ _many({
     "embedded audio metadata": "內嵌音訊的中繼資料",
     "omitted member with an unsupported format: %1": "已排除格式不支援的成員：%1",
     "%1 was kept unchanged and may leak metadata": "%1 被原封不動地保留，可能洩漏中繼資料",
+    "omitted member with an unsupported format: embedded file": "已排除格式不支援的成員：內嵌檔案",
+    "embedded file was kept unchanged and may leak metadata": "內嵌檔案被原封不動地保留，可能洩漏中繼資料",
     steps.KEPT_UNCLEAN: "維持原樣的部分（未完全清理）",
 })
 # image, audio and archive labels
@@ -1036,30 +1038,30 @@ _many({
 
 # ------------------------------------------------------------------ WAV, SVG and EPUB cleaning labels
 _many({
-    "BWF broadcast extension (bext)": "BWF 廣播擴充區塊 (bext)", "iXML": "iXML", "ID3 tag": "ID3 標籤",
-    "cart": "cart", "DISP": "DISP", "padding chunks": "填充區塊", "unknown chunks": "未知區塊",
+    "BWF broadcast extension (bext)": "BWF 廣播擴充區塊 (bext)", "ID3 tag": "ID3 標籤",
+    "broadcast automation data (cart)": "廣播自動化資料 (cart)", "display name (DISP)": "顯示名稱 (DISP)", "padding chunks": "填充區塊", "unknown chunks": "未知區塊",
     "LIST/INFO tags": "LIST/INFO 標籤", "LIST labels and notes (adtl)": "LIST 標籤與註記 (adtl)",
     "cue points": "提示點", "sampler loop data (smpl)": "取樣器循環資料 (smpl)",
     "instrument data (inst)": "樂器資料 (inst)", "ACID loop data": "ACID 循環資料",
     "Inkscape data": "Inkscape 資料", "Adobe data": "Adobe 資料", "Sketch data": "Sketch 資料",
     "Figma data": "Figma 資料", "Affinity data": "Affinity 資料", "RDF metadata": "RDF 中繼資料",
     "Dublin Core metadata": "Dublin Core 中繼資料", "licence metadata": "授權中繼資料",
-    "data in other namespaces": "其他命名空間的資料", "editor attributes": "編輯器屬性",
+    "data from other XML extensions": "其他 XML 擴充的資料", "custom data-* attributes": "自訂 data-* 屬性",
     "metadata element": "中繼資料元素", "generator note": "產生器註記",
-    "title and description": "標題與描述", "title/description text removed": "已移除標題與描述文字",
-    "title/description text": "標題與描述文字", "DOCTYPE declaration": "DOCTYPE 宣告",
+    "title and description text": "標題與描述文字",
+    "DOCTYPE declaration": "DOCTYPE 宣告",
     "XML comments": "XML 註解", "CSS comments": "CSS 註解", "processing instructions": "處理指令",
-    "embedded file": "內嵌檔案",
-    "authors, contributors and publisher": "作者、貢獻者與出版者", "publication dates": "出版日期",
-    "rights, description, subjects and other descriptive metadata": "權利、描述、主題與其他描述性中繼資料",
+    "embedded file": "內嵌檔案", "embedded file: %T1": "內嵌檔案：%T1", "%1: embedded file: %T2": "%1：內嵌檔案：%T2",
+    "author and publisher fields": "作者與出版者欄位", "publication dates": "出版日期",
+    "rights and descriptive fields": "權利與描述欄位",
     "application and descriptive tags (calibre and others)": "應用程式與描述標籤（calibre 等）",
-    "extra identifiers (ISBN and others)": "額外識別碼（ISBN 等）", "last-modified date (reset)": "最後修改日期（已重設）",
+    "extra identifiers (ISBN and others)": "額外識別碼（ISBN 等）", "last-modified date (set to a fixed date)": "最後修改日期（已設為固定值）",
     "comments and processing instructions in book files": "書籍檔案中的註解與處理指令",
     "generator and descriptive tags in book pages": "書頁中的產生器與描述標籤",
     "author and generator in the table of contents": "目錄中的作者與產生器",
-    "links to container metadata": "容器中繼資料連結", "operating-system leftovers": "作業系統遺留檔案",
+    "links to other metadata files": "指向其他中繼資料檔案的連結", "operating-system leftovers": "作業系統遺留檔案",
     "reading positions and bookmarks": "閱讀位置與書籤", "iTunes metadata": "iTunes 中繼資料",
-    "container metadata": "容器中繼資料", "title (required by EPUB)": "標題（EPUB 必備）",
-    "book identifier (replaced with a random one)": "書籍識別碼（已換成隨機值）",
+    "book container metadata": "書籍容器中繼資料", "title (required by EPUB)": "標題（EPUB 必備）",
+    "book identifier (replaced)": "書籍識別碼（已替換）",
     "embedded fonts (copied unchanged)": "內嵌字型（原樣複製）",
 })

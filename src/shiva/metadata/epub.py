@@ -42,22 +42,22 @@ _EDITOR_NS = frozenset([
 FIXED_MODIFIED = "1980-01-01T00:00:00Z"
 
 # Removal notes (CleanOutcome.removed) and kept notes (CleanOutcome.kept).
-C_PEOPLE = "authors, contributors and publisher"
+C_PEOPLE = "author and publisher fields"
 C_DATES = "publication dates"
-C_DESC = "rights, description, subjects and other descriptive metadata"
+C_DESC = "rights and descriptive fields"
 C_TAGS = "application and descriptive tags (calibre and others)"
 C_IDS = "extra identifiers (ISBN and others)"
-C_MODIFIED = "last-modified date (reset)"
+C_MODIFIED = "last-modified date (set to a fixed date)"
 C_COMMENTS = "comments and processing instructions in book files"
 C_PAGES = "generator and descriptive tags in book pages"
 C_NCX = "author and generator in the table of contents"
-C_LINKS = "links to container metadata"
+C_LINKS = "links to other metadata files"
 C_OS = "operating-system leftovers"
 C_BOOKMARKS = "reading positions and bookmarks"
 C_APPLE = "iTunes metadata"
-C_CONTMETA = "container metadata"
+C_CONTMETA = "book container metadata"
 K_TITLE = "title (required by EPUB)"
-C_ID = "book identifier (replaced with a random one)"
+C_ID = "book identifier (replaced)"
 K_FONTS = "embedded fonts (copied unchanged)"
 
 # Package metadata that stays (everything else in <metadata> goes).
@@ -406,8 +406,8 @@ def _open_epub(data: bytes, budget: zc.Budget):
     for n in by:
         if n.lower() in _REFUSED:
             if n.lower() == "meta-inf/encryption.xml" and _only_obfuscation(by[n].data):
-                raise Unsupported("fonts scrambled with the book's identifier; not supported yet")
-            raise Unsupported("The book is encrypted, signed or protected by DRM (%s); it is refused" % n)
+                raise Unsupported("Books with fonts scrambled by the book identifier are not supported yet.")
+            raise Unsupported("The book is encrypted, signed or DRM-protected (%s). Not supported." % n)
     mt = by.get("mimetype")
     if mt is None or mt.data.strip() != MIMETYPE:
         raise CleanError("The file is not a valid EPUB (no mimetype member)")

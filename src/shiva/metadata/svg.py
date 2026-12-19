@@ -56,7 +56,7 @@ _CATEGORIES = (
     ("http://creativecommons.org/", "licence metadata"),
     ("http://web.resource.org/cc/", "licence metadata"),
 )
-_OTHER_NS = "data in other namespaces"
+_OTHER_NS = "data from other XML extensions"
 _GENERATOR_DESC = re.compile(r"\s*Created with\b", re.IGNORECASE)
 _SNIFF_RE = re.compile(
     r"\A(?>\s+|<\?xml[^?]*(?:\?(?!>)[^?]*)*\?>|<!--[^-]*(?:-(?!->)[^-]*)*-->|<!DOCTYPE[^>\[]*(?:\[[^\]]*\])?\s*>)*"
@@ -96,7 +96,7 @@ def _check_href(value: str) -> bool:
         return False
     if v.lower().startswith("data:"):
         return True
-    raise Unsupported("SVG has an external reference (link or image)")
+    raise Unsupported("SVG refers to something outside the file (link or image)")
 
 
 def _anim_ok(local: str, get) -> None:
@@ -109,7 +109,7 @@ def _anim_ok(local: str, get) -> None:
     for key in _ANIM_VALUES:
         for part in (get(key) or "").split(";"):
             if part.strip() and not part.strip().startswith("#"):
-                raise Unsupported("SVG animates a link to an external reference")
+                raise Unsupported("SVG animates a link to something outside the file")
 
 
 # ---------------------------------------------------------------- CSS helpers
@@ -197,7 +197,7 @@ def _scan_css(text: str, on_url) -> str:
             i = close + 1
             continue
         if c in "@-iIsS" and _CSS_BAD.match(text, i):
-            raise Unsupported("SVG imports or references an external resource in CSS")
+            raise Unsupported("SVG CSS imports or refers to something outside the file")
         i += 1
     out.append(text[last:])
     return "".join(out)
@@ -248,7 +248,7 @@ def _embed(uri: str, ctx: _Ctx, depth: int) -> str | None:
             raise Unsupported("SVG embeds SVG images nested too deeply")
         sub = _clean(raw, ctx.dt, ctx.policy, depth + 1, ctx.budget)
         for r in sub.removed:
-            _note(out.removed, "embedded SVG: " + r)
+            _note(out.removed, "embedded file: " + r)
         for lst, dst in ((sub.content_changed, out.content_changed), (sub.warnings, out.warnings),
                          (sub.kept_unclean, out.kept_unclean)):
             for item in lst:
@@ -259,7 +259,8 @@ def _embed(uri: str, ctx: _Ctx, depth: int) -> str | None:
         cleaned = zc.clean_member(_EMBED, raw, ctx.policy, ctx.budget, 0, tmp)
     except Unsupported as exc:
         if exc.code == zc.ARCHIVE_MEMBER:
-            raise Unsupported("SVG embeds data that cannot be cleaned (%s)" % (_head_key(head) or "unknown type")) from exc
+            raise Unsupported("SVG embeds data that cannot be cleaned (%s)" % (_head_key(head) or "unknown type"),
+                              code=zc.ARCHIVE_MEMBER) from exc
         raise
     for lst, dst in ((tmp.removed, out.removed), (tmp.content_changed, out.content_changed),
                      (tmp.warnings, out.warnings), (tmp.kept_unclean, out.kept_unclean)):
@@ -274,7 +275,7 @@ def _css_arg(arg: str, embed) -> str:
         return arg
     if a.lower().startswith("data:"):
         return embed(a) or "#"
-    raise Unsupported("SVG has an external reference (url)")
+    raise Unsupported("SVG refers to something outside the file (url() in CSS)")
 
 
 def clean_data_uris(value, *, budget: zc.Budget, unknown_members: str = "abort", depth: int = 0,
@@ -300,7 +301,7 @@ def clean_data_uris(value, *, budget: zc.Budget, unknown_members: str = "abort",
 
     if whole:
         if not text.strip().lower().startswith("data:"):
-            raise Unsupported("SVG has an external reference (link or image)")
+            raise Unsupported("SVG refers to something outside the file (link or image)")
         res: str | None = embed(text.strip())
     else:
         res = _scan_css(text, lambda arg: _css_arg(arg, embed))
@@ -484,7 +485,7 @@ def clean_svg(data: bytes, *, drop_title_desc: bool = False, unknown_members: st
 
 def _clean(data: bytes, drop_title_desc: bool, policy: str, depth: int, budget: zc.Budget) -> CleanOutcome:
     if data[:2] == b"\x1f\x8b":
-        raise Unsupported("SVGZ (gzip-compressed SVG) is not supported; unpack it first")
+        raise Unsupported("SVGZ (compressed SVG) is not supported. Unpack it first.")
     root, flags = _parse(data)
     out = CleanOutcome(data=b"")
 
@@ -517,7 +518,7 @@ def _clean(data: bytes, drop_title_desc: bool, policy: str, depth: int, budget: 
                 drop_attr_note(u)
                 continue
             if u == "" and loc.startswith("data-"):
-                _note(out.removed, "editor attributes")
+                _note(out.removed, "custom data-* attributes")
                 continue
             if u == "" and loc.lower().startswith("on"):
                 raise Unsupported("SVG has a script event handler (%s)" % loc)
@@ -556,13 +557,13 @@ def _clean(data: bytes, drop_title_desc: bool, policy: str, depth: int, budget: 
                 raise Unsupported("SVG contains a foreignObject (embedded foreign content)")
             if loc in ("title", "desc"):
                 if drop_title_desc:
-                    _note(out.removed, "title and description")
-                    _note(out.content_changed, "title/description text removed")
+                    _note(out.removed, "title and description text")
+                    _note(out.content_changed, "title and description text")
                     continue
                 if loc == "desc" and _GENERATOR_DESC.match(_text_of(c)) and all(isinstance(x, str) for x in c.children):
                     _note(out.removed, "generator note")
                     continue
-                _note(out.kept, "title/description text")
+                _note(out.kept, "title and description text")
             if loc == "style":
                 if all(isinstance(x, str) for x in c.children):
                     c.children = [rewrite_css(_text_of(c))] if c.children else []

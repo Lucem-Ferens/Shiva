@@ -126,7 +126,7 @@
     <message><source>Add folder (Ctrl+Shift+O)</source><translation>加入資料夾（Ctrl+Shift+O）</translation></message>
     <message><source>The picture itself is not touched, but the image data is copied as it is. It can still hold leftover pixels beyond the image edge (for example from cropping), compression tables that can identify the camera or program, and extra bytes inside the image data. Data hidden in the pixels themselves stays too.</source><translation>圖片本身不會被更動，但影像資料會原樣複製，因此可能仍留有超出圖片邊緣的殘餘像素（例如裁切後留下的）、可辨識相機或程式的壓縮表，以及影像資料內多餘的位元組。藏在像素本身的資料也會保留。</translation></message>
     <message><source>By default, full colour detail is kept if the original had it. This option saves less colour detail instead; files get smaller and thin coloured lines may blur.</source><translation>預設會在原始檔具有完整色彩細節時保留。此選項改存較少的色彩細節，檔案較小，但細的彩色線條可能變模糊。</translation></message>
-    <message><source>When an archive part can't be cleaned</source><translation>壓縮檔中有無法清理的部分時</translation></message>
+    <message><source>When a part can't be cleaned</source><translation>有無法清理的部分時</translation></message>
     <message><source>Don't clean the archive</source><translation>不清理該壓縮檔</translation></message>
     <message><source>Leave the part out of the copy</source><translation>從副本排除該部分</translation></message>
     <message><source>Copy the part as it is</source><translation>原樣複製該部分</translation></message>
@@ -474,7 +474,7 @@
     <message><source>The output file %1 already exists in %2.</source><translation>%2 中已有輸出檔案 %1。</translation></message>
     <message><source>Rename or move it, or choose another output folder.</source><translation>重新命名或移走它，或改選其他輸出資料夾。</translation></message>
     <message><source>Failed. Contains a part that cannot be cleaned. Original unchanged. Learn more</source><translation>失敗。內含無法清理的部分。原始檔未更動。了解更多</translation></message>
-    <message><source>The archive holds a part whose format can't be cleaned (named under Reason), so nothing was written. Under "Format settings", choose "When an archive part can't be cleaned" to leave such parts out of the copy or copy them as they are. Copied parts may still hold metadata.</source><translation>壓縮檔內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「格式設定」的「壓縮檔中有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。</translation></message>
+    <message><source>The file holds a part whose format can't be cleaned (named under Reason), so nothing was written. Under "Format settings", choose "When a part can't be cleaned" to leave such parts out of the copy or copy them as they are. Copied parts may still hold metadata.</source><translation>檔案內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「格式設定」的「有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。</translation></message>
     <message><source>Shredded (best effort).</source><translation>已銷毀（盡力而為）。</translation></message>
     <message><source>See details for limits at this location.</source><translation>此位置的限制請見詳細資料。</translation></message>
     <message><source>Part of the original may remain.</source><translation>原始檔可能還有一部分殘留。</translation></message>
@@ -708,6 +708,8 @@
     <message><source>embedded audio metadata</source><translation>內嵌音訊的中繼資料</translation></message>
     <message><source>omitted member with an unsupported format: %1</source><translation>已排除格式不支援的成員：%1</translation></message>
     <message><source>%1 was kept unchanged and may leak metadata</source><translation>%1 被原封不動地保留，可能洩漏中繼資料</translation></message>
+    <message><source>omitted member with an unsupported format: embedded file</source><translation>已排除格式不支援的成員：內嵌檔案</translation></message>
+    <message><source>embedded file was kept unchanged and may leak metadata</source><translation>內嵌檔案被原封不動地保留，可能洩漏中繼資料</translation></message>
     <message><source>parts left as they are (NOT fully cleaned)</source><translation>維持原樣的部分（未完全清理）</translation></message>
     <message><source>other APPn</source><translation>其他 APPn 區段</translation></message>
     <message><source>JFIF thumbnail</source><translation>JFIF 縮圖</translation></message>
@@ -1059,10 +1061,9 @@
     <message><source>The cleaning helper returned far more data than expected and was stopped; the file was not changed</source><translation>清理程序回傳的資料遠多於預期，已被停止；檔案沒有變更</translation></message>
     <message><source>The cleaning helper sent an answer that could not be read; the file was not changed</source><translation>清理程序傳回的答覆無法讀取；檔案沒有變更</translation></message>
     <message><source>BWF broadcast extension (bext)</source><translation>BWF 廣播擴充區塊 (bext)</translation></message>
-    <message><source>iXML</source><translation>iXML</translation></message>
     <message><source>ID3 tag</source><translation>ID3 標籤</translation></message>
-    <message><source>cart</source><translation>cart</translation></message>
-    <message><source>DISP</source><translation>DISP</translation></message>
+    <message><source>broadcast automation data (cart)</source><translation>廣播自動化資料 (cart)</translation></message>
+    <message><source>display name (DISP)</source><translation>顯示名稱 (DISP)</translation></message>
     <message><source>padding chunks</source><translation>填充區塊</translation></message>
     <message><source>unknown chunks</source><translation>未知區塊</translation></message>
     <message><source>LIST/INFO tags</source><translation>LIST/INFO 標籤</translation></message>
@@ -1079,34 +1080,34 @@
     <message><source>RDF metadata</source><translation>RDF 中繼資料</translation></message>
     <message><source>Dublin Core metadata</source><translation>Dublin Core 中繼資料</translation></message>
     <message><source>licence metadata</source><translation>授權中繼資料</translation></message>
-    <message><source>data in other namespaces</source><translation>其他命名空間的資料</translation></message>
-    <message><source>editor attributes</source><translation>編輯器屬性</translation></message>
+    <message><source>data from other XML extensions</source><translation>其他 XML 擴充的資料</translation></message>
+    <message><source>custom data-* attributes</source><translation>自訂 data-* 屬性</translation></message>
     <message><source>metadata element</source><translation>中繼資料元素</translation></message>
     <message><source>generator note</source><translation>產生器註記</translation></message>
-    <message><source>title and description</source><translation>標題與描述</translation></message>
-    <message><source>title/description text removed</source><translation>已移除標題與描述文字</translation></message>
-    <message><source>title/description text</source><translation>標題與描述文字</translation></message>
+    <message><source>title and description text</source><translation>標題與描述文字</translation></message>
     <message><source>DOCTYPE declaration</source><translation>DOCTYPE 宣告</translation></message>
     <message><source>XML comments</source><translation>XML 註解</translation></message>
     <message><source>CSS comments</source><translation>CSS 註解</translation></message>
     <message><source>processing instructions</source><translation>處理指令</translation></message>
     <message><source>embedded file</source><translation>內嵌檔案</translation></message>
-    <message><source>authors, contributors and publisher</source><translation>作者、貢獻者與出版者</translation></message>
+    <message><source>embedded file: %T1</source><translation>內嵌檔案：%T1</translation></message>
+    <message><source>%1: embedded file: %T2</source><translation>%1：內嵌檔案：%T2</translation></message>
+    <message><source>author and publisher fields</source><translation>作者與出版者欄位</translation></message>
     <message><source>publication dates</source><translation>出版日期</translation></message>
-    <message><source>rights, description, subjects and other descriptive metadata</source><translation>權利、描述、主題與其他描述性中繼資料</translation></message>
+    <message><source>rights and descriptive fields</source><translation>權利與描述欄位</translation></message>
     <message><source>application and descriptive tags (calibre and others)</source><translation>應用程式與描述標籤（calibre 等）</translation></message>
     <message><source>extra identifiers (ISBN and others)</source><translation>額外識別碼（ISBN 等）</translation></message>
-    <message><source>last-modified date (reset)</source><translation>最後修改日期（已重設）</translation></message>
+    <message><source>last-modified date (set to a fixed date)</source><translation>最後修改日期（已設為固定值）</translation></message>
     <message><source>comments and processing instructions in book files</source><translation>書籍檔案中的註解與處理指令</translation></message>
     <message><source>generator and descriptive tags in book pages</source><translation>書頁中的產生器與描述標籤</translation></message>
     <message><source>author and generator in the table of contents</source><translation>目錄中的作者與產生器</translation></message>
-    <message><source>links to container metadata</source><translation>容器中繼資料連結</translation></message>
+    <message><source>links to other metadata files</source><translation>指向其他中繼資料檔案的連結</translation></message>
     <message><source>operating-system leftovers</source><translation>作業系統遺留檔案</translation></message>
     <message><source>reading positions and bookmarks</source><translation>閱讀位置與書籤</translation></message>
     <message><source>iTunes metadata</source><translation>iTunes 中繼資料</translation></message>
-    <message><source>container metadata</source><translation>容器中繼資料</translation></message>
+    <message><source>book container metadata</source><translation>書籍容器中繼資料</translation></message>
     <message><source>title (required by EPUB)</source><translation>標題（EPUB 必備）</translation></message>
-    <message><source>book identifier (replaced with a random one)</source><translation>書籍識別碼（已換成隨機值）</translation></message>
+    <message><source>book identifier (replaced)</source><translation>書籍識別碼（已替換）</translation></message>
     <message><source>embedded fonts (copied unchanged)</source><translation>內嵌字型（原樣複製）</translation></message>
 </context>
 </TS>

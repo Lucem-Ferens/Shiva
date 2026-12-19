@@ -25,8 +25,8 @@ _NAMES = {
     b"id3 ": "ID3 tag",
     b"_pmx": "XMP",
     b"xmp ": "XMP",
-    b"cart": "cart",
-    b"disp": "DISP",
+    b"cart": "broadcast automation data (cart)",
+    b"disp": "display name (DISP)",
     b"junk": "padding chunks",
     b"pad ": "padding chunks",
 }
@@ -170,8 +170,8 @@ def clean_wav(data: bytes, fmt: str = "wav", **options) -> CleanOutcome:
     tail = len(data) - end
     if tail > 0:
         if tail > _TAIL_SLACK:
-            raise CleanError("WAV file has %d bytes after the RIFF container (possibly a hidden tag or damage); "
-                             "the file was not changed" % tail)
+            raise CleanError("WAV file has %d bytes after the audio data (a hidden tag or damage). "
+                             "The file was not changed." % tail)
         _note(out.removed, "unknown data after the audio stream")
         _note(out.content_changed, "unknown data after the audio stream")
     out.data = _assemble(data, fspan, factspan, dspan)
