@@ -67,11 +67,16 @@ def sanitize_response(h: dict) -> dict:
     out["categories"] = cats
     if "inspection" in h:
         out["inspection"] = sanitize_inspection(h["inspection"])
+    size = h.get("size")
+    if isinstance(size, list) and len(size) == 2 and all(type(n) is int and n > 0 for n in size):
+        out["size"] = size
     if "copy" in h:
         out["copy"] = sanitize_copy(h["copy"])
     return out
 
 
+MAX_PICTURE = 4_000_000               # pixels of a page picture; the window reads no longer answer
+MAX_SIDE = 10_000                     # and pixels of one side
 MAX_FINDINGS = 5000                   # more than this is cut, and the answer says so
 MAX_PAGE_TEXT = 50_000               # a whole page of text, for the text layer of a scan
 
@@ -152,6 +157,12 @@ def handle(buf: bytes) -> bytes:
             from .pdf_unhide import remove_hidden
             new, report = remove_hidden(data, faint=(req.get("options") or {}).get("faint") is True)
             return _frame({"ok": True, "copy": report}, new)
+        if req.get("op") == "page":
+            if fmt != "pdf":
+                raise Unsupported("Only pages of PDF files can be shown")
+            from .pdf_view import draw_page
+            w, h, raw = draw_page(data, req.get("page"))
+            return _frame({"ok": True, "size": [w, h]}, raw)
         out = dispatch.clean_and_check(fmt, data, req.get("options") or {})
         return _frame({"ok": True, "removed": out.removed, "kept": out.kept, "content_changed": out.content_changed,
                        "warnings": out.warnings, "kept_unclean": out.kept_unclean}, out.data)

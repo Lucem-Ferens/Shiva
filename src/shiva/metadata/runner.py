@@ -31,7 +31,8 @@ def _worker_cmd() -> list[str]:
     return [sys.executable, "-P", "-s", "-m", "shiva.metadata.worker"]  # -P: never import from the cwd
 
 
-def _call_worker(request: dict, data: bytes, cancel: threading.Event | None, timeout: float) -> tuple[dict, bytes]:
+def _call_worker(request: dict, data: bytes, cancel: threading.Event | None, timeout: float,
+                 cap: int | None = None) -> tuple[dict, bytes]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("AGE_")}
     if "__compiled__" not in globals():
         # The worker finds the package through the same sys.path entries we use (dev/test runs only).
@@ -55,16 +56,17 @@ def _call_worker(request: dict, data: bytes, cancel: threading.Event | None, tim
             proc.wait(5)
             raise CleanError("Windows would not apply the safety limits to the cleaning helper, so cleaning was stopped "
                              "before the file was read")
-        return _talk(proc, request, data, cancel, timeout)
+        return _talk(proc, request, data, cancel, timeout, cap)
     finally:
         winjob.close_limited(limit)
 
 
-def _talk(proc, request: dict, data: bytes, cancel, timeout: float) -> tuple[dict, bytes]:
+def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | None = None) -> tuple[dict, bytes]:
     payload = worker._frame(request, data)
     box: dict = {}
 
-    cap = min(MAX_RESPONSE_CAP, MEMORY_LIMIT, max(MIN_RESPONSE_CAP, 32 * len(data)))
+    if cap is None:
+        cap = min(MAX_RESPONSE_CAP, MEMORY_LIMIT, max(MIN_RESPONSE_CAP, 32 * len(data)))
 
     def feed():
         try:
@@ -174,6 +176,19 @@ def unhide_bytes(data: bytes, faint: bool = False, cancel: threading.Event | Non
     if not hdr.get("copy") or not payload.startswith(b"%PDF-"):
         raise CleanError("No copy was made: the answer of the helper was not complete")
     return payload, hdr["copy"]
+
+
+def page_picture(data: bytes, number: int, cancel: threading.Event | None = None,
+                 timeout: float = TIMEOUT_S) -> tuple[int, int, bytes]:
+    """(width, height, red-green-blue bytes) of one page of a PDF, counted from 1, see pdf_view."""
+    hdr, raw = _call_worker({"op": "page", "format": "pdf", "page": number}, data, cancel, timeout, cap=3 * worker.MAX_PICTURE + 65536)
+    if not hdr.get("ok"):
+        exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
+        raise exc(hdr.get("error", "The page could not be drawn"), code=hdr.get("code"))
+    w, h = hdr.get("size") or (0, 0)
+    if not 0 < w * h <= worker.MAX_PICTURE or max(w, h) > worker.MAX_SIDE or len(raw) != w * h * 3:
+        raise CleanError("The page could not be drawn: the answer of the helper was not complete")
+    return w, h, raw
 
 
 def clean_bytes(data: bytes, fmt: str, options: dict, cancel: threading.Event | None = None,
