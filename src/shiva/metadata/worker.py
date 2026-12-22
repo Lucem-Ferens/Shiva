@@ -1,10 +1,11 @@
 """Worker subprocess: parses untrusted files away from the process that holds the passphrase.
 
 Protocol (binary, stdin -> stdout): 4-byte big-endian header length, JSON header, then raw payload bytes.
-Request header: {"op": "clean"|"scan"|"inspect", "format": str, "options": dict}. Response header:
+Request header: {"op": "clean"|"scan"|"inspect"|"unhide", "format": str, "options": dict}. Response header:
 {"ok": bool, "error": str|None, "kind": "error"|"unsupported"|None, "removed": [...], "kept": [...],
  "content_changed": [...], "warnings": [...], "categories": [...]} followed by the cleaned bytes (clean only).
-"inspect" (PDF only) answers {"ok": bool, "inspection": dict} with the result of pdf_hidden.inspect_pdf."""
+"inspect" (PDF only) answers {"ok": bool, "inspection": dict} with the result of pdf_hidden.inspect_pdf.
+"unhide" (PDF only, option "faint") answers {"ok": bool, "copy": dict} and the new file, see pdf_unhide.remove_hidden."""
 from __future__ import annotations
 
 import json
@@ -66,6 +67,8 @@ def sanitize_response(h: dict) -> dict:
     out["categories"] = cats
     if "inspection" in h:
         out["inspection"] = sanitize_inspection(h["inspection"])
+    if "copy" in h:
+        out["copy"] = sanitize_copy(h["copy"])
     return out
 
 
@@ -108,6 +111,30 @@ def sanitize_inspection(v) -> dict:
     return out
 
 
+def sanitize_copy(v) -> dict | None:
+    """The same for the answer to "unhide". None when the answer is not complete: such a copy must not be used."""
+    if not isinstance(v, dict) or v.get("outcome") not in ("checked", "partly checked"):
+        return None
+    pages, count = v.get("pages"), v.get("removed")
+    if type(pages) is not int or pages < 1 or type(count) is not int or count < 0:
+        return None
+    lists: dict = {k: v.get(k) for k in ("pictures", "traces", "also_in", "not_searched")}
+    if not all(isinstance(x, list) and len(x) <= MAX_FINDINGS for x in lists.values()):
+        return None
+    if not all(type(n) is int and 1 <= n <= pages for n in lists["pictures"] + lists["traces"]) or not all(isinstance(x, str) for x in lists["not_searched"]):
+        return None
+    if not all(isinstance(x, dict) and isinstance(x.get("text"), str) and isinstance(x.get("where"), str) for x in lists["also_in"]):
+        return None
+    rest = sanitize_inspection({"found": [], "layers": [], "different": v.get("replaced"), **{k: v.get(k) for k in ("pages", "faint", "redact", "not_compared")}})
+    longer = any(len(x["text"]) >= 4 and x["where"] != "a bookmark title" for x in lists["also_in"])
+    if rest["incomplete"] or v["outcome"] == "checked" and (rest["not_compared"] or lists["not_searched"] or longer):
+        return None
+    return {"outcome": v["outcome"], "removed": count, "pages": pages, "pictures": lists["pictures"], "traces": lists["traces"],
+            "also_in": [{"text": _text(x["text"]), "where": _text(x["where"])} for x in lists["also_in"]],
+            "not_searched": [_text(x) for x in lists["not_searched"]], "replaced": rest["different"],
+            "faint": rest["faint"], "redact": rest["redact"], "not_compared": rest["not_compared"]}
+
+
 def handle(buf: bytes) -> bytes:
     try:
         req, data = parse_frame(buf)
@@ -119,6 +146,12 @@ def handle(buf: bytes) -> bytes:
                 raise Unsupported("Only PDF files can be checked for hidden text")
             from .pdf_hidden import inspect_pdf
             return _frame({"ok": True, "inspection": inspect_pdf(data)})
+        if req.get("op") == "unhide":
+            if fmt != "pdf":
+                raise Unsupported("Hidden text can only be taken out of PDF files")
+            from .pdf_unhide import remove_hidden
+            new, report = remove_hidden(data, faint=(req.get("options") or {}).get("faint") is True)
+            return _frame({"ok": True, "copy": report}, new)
         out = dispatch.clean_and_check(fmt, data, req.get("options") or {})
         return _frame({"ok": True, "removed": out.removed, "kept": out.kept, "content_changed": out.content_changed,
                        "warnings": out.warnings, "kept_unclean": out.kept_unclean}, out.data)

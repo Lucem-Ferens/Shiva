@@ -276,6 +276,11 @@ def test_replacement_text_that_changes_a_number(read, drawn):
     assert inspect_pdf(make(f"/Span <</ActualText ({read})>> BDC " + show(drawn) + "EMC"))["different"]
 
 
+def test_replacement_text_under_any_tag():
+    data = make("/ShivaMark <</ActualText (Pay 910) /N 1>> BDC BT /F1 12 Tf 50 110 Td (Pay 190) Tj ET EMC")
+    assert len(inspect_pdf(data)["different"]) == 1
+
+
 def test_text_of_a_comment_is_named():
     def setup(pdf, page):
         page.Annots = pikepdf.Array([pdf.make_indirect(pikepdf.Dictionary(

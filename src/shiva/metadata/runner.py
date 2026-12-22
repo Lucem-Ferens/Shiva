@@ -17,6 +17,7 @@ from . import CleanCancelled, CleanError, CleanOutcome, Unsupported, dispatch, w
 
 MAX_BYTES = 256 * 1024 * 1024   # in-memory cap; larger files are Unsupported for now (no disk staging yet)
 TIMEOUT_S = 120.0
+UNHIDE_TIMEOUT_S = 300.0          # a file is checked several times; the helper gives up by itself before this
 MEMORY_LIMIT = 2 * 1024 * 1024 * 1024   # per worker process; a user-visible trade-off
 MIN_RESPONSE_CAP = 256 * 1024 * 1024   # the window never reads more than this from the helper (or 32 times the file, if larger)
 MAX_RESPONSE_CAP = 1024 * 1024 * 1024  # and never more than this
@@ -161,6 +162,18 @@ def inspect_bytes(data: bytes, cancel: threading.Event | None = None, timeout: f
         exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
         raise exc(hdr.get("error", "The check failed"), code=hdr.get("code"))
     return hdr["inspection"]
+
+
+def unhide_bytes(data: bytes, faint: bool = False, cancel: threading.Event | None = None,
+                 timeout: float = UNHIDE_TIMEOUT_S) -> tuple[bytes, dict]:
+    """(copy of a PDF without its hidden text, report), see pdf_unhide. Raises when there is no copy that passed the check."""
+    hdr, payload = _call_worker({"op": "unhide", "format": "pdf", "options": {"faint": faint}}, data, cancel, timeout)
+    if not hdr.get("ok"):
+        exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
+        raise exc(hdr.get("error", "No copy was made"), code=hdr.get("code"))
+    if not hdr.get("copy") or not payload.startswith(b"%PDF-"):
+        raise CleanError("No copy was made: the answer of the helper was not complete")
+    return payload, hdr["copy"]
 
 
 def clean_bytes(data: bytes, fmt: str, options: dict, cancel: threading.Event | None = None,

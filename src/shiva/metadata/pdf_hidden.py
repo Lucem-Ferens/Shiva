@@ -20,6 +20,8 @@ Not found:
 - blank glyphs with no more than four different letters
 - hidden letters lying on the same visible letters, in any order, when they are whole visible words, four or more letters in
   a row from one, up to four letters on a page, or letters with a visible mark printed right beside them
+- hidden text over a picture or shape of other words that look alike
+- a second hidden print with the same character codes in another font: PDFium leaves it out
 - anything a viewer draws differently from PDFium"""
 from __future__ import annotations
 
@@ -54,6 +56,7 @@ MAX_DEPTH = 12           # nested form objects
 MAX_FORMS = 2000         # forms drawn on one page, each use counted
 SAME_SHAPE = 0.6         # likeness of a character and the ink at its place (1 is identical)
 SHOW = {"Tj", "TJ", "'", '"'}
+MARK = "/ShivaMark"      # numbers the show operators in a scratch copy, see pdf_unhide
 
 
 class _Char:
@@ -499,6 +502,9 @@ class _File:
 
     def __init__(self):
         self.unlisted: list[bytes] = []
+        self.unlisted_marks: set[int] = set()
+        self.mark = 0
+        self.drawn: set = set()                          # forms that show on the page
         self.forms = 0
         self.notes: set[str] = set()
         self.actual = False
@@ -559,12 +565,15 @@ class _File:
                 elif op == "BDC" and len(a) > 1:
                     props = a[1] if isinstance(a[1], pikepdf.Dictionary) else _entry(res, "/Properties", a[1])
                     self.actual |= props is not None and "/ActualText" in props
+                    if str(a[0]) == MARK and isinstance(n := props.get("/N"), int):
+                        self.mark = n
                 elif op == "Do":
                     x = _entry(res, "/XObject", a[0])
                     if isinstance(x, pikepdf.Stream) and x.get("/Subtype") == pikepdf.Name.Form:
                         if depth >= MAX_DEPTH or x.objgen in above:
                             self.notes.add("forms nested too deep")
                         else:
+                            self.drawn.add(x.objgen)
                             m = tuple(float(v) for v in x.get("/Matrix", _ONE))
                             self.walk(x, x.get("/Resources", res), _mul(m, ctm), depth + 1, (*above, x.objgen))
                 elif (data := _shown(ins)) is not None:
@@ -574,6 +583,7 @@ class _File:
                         sx, sy = (UNLISTED_PT, UNLISTED_PT) if sx and sy else (0, 0)
                     if font is None or min(sx, sy) < UNLISTED_PT:
                         self.unlisted.append(data)
+                        self.unlisted_marks.add(self.mark)
             except (ValueError, TypeError, IndexError, KeyError, AttributeError):
                 self.notes.add("unreadable content")
 
@@ -623,7 +633,9 @@ def _look_into(page) -> tuple[_File, bool]:
         if flags & (1 | 2 | 32):                         # Invisible, Hidden, NoView: not drawn into the page
             if f.draws_text(ap):
                 f.notes.add("text in a hidden comment or form field")
+        before = set(f.drawn)
         f.walk(ap, ap.get("/Resources", page.resources), depth=1)
+        f.drawn = before if flags & (1 | 2 | 32) else f.drawn | {ap.objgen}
     return f, bool(redact)
 
 
@@ -679,9 +691,14 @@ def _replaced(read, drawn):
 # ------------------------------------------------------------------------------------------------ the whole file
 
 def inspect_pdf(data: bytes) -> dict:
+    return _inspect(data, time.monotonic() + MAX_SECONDS)
+
+
+def _inspect(data: bytes, end: float, each=None, only=None) -> dict:
+    """each(page index, _Page, characters, _File, anything found) is called for every page while its objects are still open.
+    only: page indexes to look at; the answer says nothing about the others."""
     from .pdf_flatten import _pdfium
     pdfium = _pdfium()
-    end = time.monotonic() + MAX_SECONDS
     out: dict = {"pages": 0, "found": [], "faint": [], "layers": [], "different": [], "redact": [], "not_compared": []}
     try:
         pdf = pikepdf.open(io.BytesIO(data))
@@ -695,6 +712,8 @@ def inspect_pdf(data: bytes) -> dict:
             raise CleanError("The PDF is damaged: its pages could not be counted")
         looked = {}
         for i in range(min(total, MAX_PAGES)):
+            if only is not None and i not in only:
+                continue
             if time.monotonic() > end:
                 break
             try:
@@ -712,10 +731,12 @@ def inspect_pdf(data: bytes) -> dict:
                     if f.actual:
                         out["not_compared"].append({"page": i + 1, "what": "replacement text"})
         for i in range(total):
+            if only is not None and i not in only:
+                continue
             if i not in looked or time.monotonic() > end:
                 out["not_compared"].append({"page": i + 1, "what": "page not checked"})
                 continue
-            _inspect_page(pdfium, doc, original, i, *looked[i], out)
+            _inspect_page(pdfium, doc, original, i, *looked[i], out, each)
     except pdfium.PdfiumError as e:
         raise CleanError("The PDF could not be drawn for the check") from e
     finally:
@@ -737,7 +758,7 @@ def _flat_page(C, doc, i, f: _File):
     return page
 
 
-def _inspect_page(pdfium, doc, original, i, f: _File, redact, out):
+def _inspect_page(pdfium, doc, original, i, f: _File, redact, out, each=None):
     page = _flat_page(pdfium.raw, doc, i, f)
     if original and f.actual:
         before = _flat_page(pdfium.raw, original, i, f)
@@ -788,4 +809,6 @@ def _inspect_page(pdfium, doc, original, i, f: _File, redact, out):
     if redact:
         out["redact"].append(i + 1)
     out["not_compared"] += [{"page": i + 1, "what": w} for w in sorted(f.notes | pg.notes)]
+    if each:
+        each(i, pg, chars, f, bool(found or layer))
     page.close()
