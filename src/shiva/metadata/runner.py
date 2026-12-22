@@ -153,6 +153,16 @@ def scan_categories(path: Path, cancel: threading.Event | None = None) -> list[d
     return hdr["categories"]
 
 
+def inspect_bytes(data: bytes, cancel: threading.Event | None = None, timeout: float = TIMEOUT_S) -> dict:
+    """Text in a PDF that a program reads and a person does not see (see pdf_hidden). "incomplete" is True when a part of
+    the answer was missing or cut."""
+    hdr, _ = _call_worker({"op": "inspect", "format": "pdf"}, data, cancel, timeout)
+    if not hdr.get("ok") or "inspection" not in hdr:
+        exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
+        raise exc(hdr.get("error", "The check failed"), code=hdr.get("code"))
+    return hdr["inspection"]
+
+
 def clean_bytes(data: bytes, fmt: str, options: dict, cancel: threading.Event | None = None,
                 timeout: float = TIMEOUT_S) -> CleanOutcome:
     hdr, payload = _call_worker({"op": "clean", "format": fmt, "options": options}, data, cancel, timeout)

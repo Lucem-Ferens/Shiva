@@ -1,9 +1,10 @@
 """Worker subprocess: parses untrusted files away from the process that holds the passphrase.
 
 Protocol (binary, stdin -> stdout): 4-byte big-endian header length, JSON header, then raw payload bytes.
-Request header: {"op": "clean"|"scan", "format": str, "options": dict}. Response header:
+Request header: {"op": "clean"|"scan"|"inspect", "format": str, "options": dict}. Response header:
 {"ok": bool, "error": str|None, "kind": "error"|"unsupported"|None, "removed": [...], "kept": [...],
- "content_changed": [...], "warnings": [...], "categories": [...]} followed by the cleaned bytes (clean only)."""
+ "content_changed": [...], "warnings": [...], "categories": [...]} followed by the cleaned bytes (clean only).
+"inspect" (PDF only) answers {"ok": bool, "inspection": dict} with the result of pdf_hidden.inspect_pdf."""
 from __future__ import annotations
 
 import json
@@ -63,6 +64,47 @@ def sanitize_response(h: dict) -> dict:
             if all(isinstance(cat.get(k), str) for k in ("key", "label", "detail")) and isinstance(cat.get("content_changing"), bool):
                 cats.append(cat)                  # the category window needs these four; anything else is not a category
     out["categories"] = cats
+    if "inspection" in h:
+        out["inspection"] = sanitize_inspection(h["inspection"])
+    return out
+
+
+MAX_FINDINGS = 5000                   # more than this is cut, and the answer says so
+MAX_PAGE_TEXT = 50_000               # a whole page of text, for the text layer of a scan
+
+
+def _number(v, low, high):
+    return v if type(v) in (int, float) and low <= v <= high else None       # refuses NaN and bool
+
+
+def sanitize_inspection(v) -> dict:
+    """The same for the answer to "inspect". Anything dropped or cut sets "incomplete", so that a caller never shows
+    "nothing found" for an answer it did not get in full."""
+    v = v if isinstance(v, dict) else {}
+    pages = v.get("pages") if type(v.get("pages")) is int and v["pages"] > 0 else 0
+    out: dict = {"pages": pages, "incomplete": pages == 0}
+    fields = {"found": ("reason", "text"), "faint": ("reason", "text"), "layers": ("text",), "different": ("read", "drawn"), "not_compared": ("what",)}
+    for key, texts in fields.items():
+        raw = v.get(key)
+        out[key] = []
+        if not isinstance(raw, list) or len(raw) > MAX_FINDINGS:
+            out["incomplete"] = True
+        for x in raw[:MAX_FINDINGS] if isinstance(raw, list) else []:
+            page = _number(x.get("page"), 1, pages) if isinstance(x, dict) else None
+            if page is None or not all(isinstance(x.get(t), str) for t in texts):
+                out["incomplete"] = True
+                continue
+            item = {"page": int(page), **{t: _text(x[t], MAX_PAGE_TEXT) for t in texts}}
+            out["incomplete"] |= any(len(x[t]) > MAX_PAGE_TEXT for t in texts)
+            if key in ("found", "faint"):
+                boxes = x.get("boxes") if isinstance(x.get("boxes"), list) else []
+                item["boxes"] = kept = [b for b in boxes[:MAX_ITEMS] if isinstance(b, list) and len(b) == 4
+                                 and all(_number(n, -1e6, 1e6) is not None for n in b)]
+                out["incomplete"] |= not isinstance(x.get("boxes"), list) or len(kept) != len(boxes)
+            out[key].append(item)
+    redact = v.get("redact")
+    out["redact"] = [n for n in redact[:MAX_FINDINGS] if type(n) is int and 1 <= n <= pages] if isinstance(redact, list) else []
+    out["incomplete"] |= not isinstance(redact, list) or len(out["redact"]) != len(redact)
     return out
 
 
@@ -72,6 +114,11 @@ def handle(buf: bytes) -> bytes:
         fmt = req["format"]
         if req.get("op") == "scan":
             return _frame({"ok": True, "categories": dispatch.scan(fmt, data)})
+        if req.get("op") == "inspect":
+            if fmt != "pdf":
+                raise Unsupported("Only PDF files can be checked for hidden text")
+            from .pdf_hidden import inspect_pdf
+            return _frame({"ok": True, "inspection": inspect_pdf(data)})
         out = dispatch.clean_and_check(fmt, data, req.get("options") or {})
         return _frame({"ok": True, "removed": out.removed, "kept": out.kept, "content_changed": out.content_changed,
                        "warnings": out.warnings, "kept_unclean": out.kept_unclean}, out.data)
@@ -82,7 +129,7 @@ def handle(buf: bytes) -> bytes:
     except MemoryError:
         return _frame({"ok": False, "kind": "error", "error": "file too large to process safely"})
     except Exception as e:  # untrusted input: never let a parser bug look like success
-        return _frame({"ok": False, "kind": "error", "error": f"internal error while cleaning ({type(e).__name__})"})
+        return _frame({"ok": False, "kind": "error", "error": f"internal error while reading the file ({type(e).__name__})"})
 
 
 def main() -> int:
