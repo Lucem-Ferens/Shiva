@@ -11,7 +11,7 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 | You share a file and do not want hidden metadata (location, author, camera, revision history, comments) to travel with it | Remove the categories listed in `formats.md` and say what was removed, what was kept and what could not be checked |
 | A file is stored or sent where others may read it (cloud folder, e-mail, USB stick, lost laptop) | Encrypt it with the official age tool to a password or to recipient keys, then check that the result opens before anything is destroyed |
 | A file you no longer want sits on your drive | Overwrite and delete it, warn when the drive type makes that unreliable, and never call the result "secure deletion" |
-| A file from an untrusted source is opened for cleaning | Parse it in a separate helper process with a memory limit and a time limit, so a broken or hostile file fails the helper, not the window |
+| A file from an untrusted source is opened for checking or cleaning | Parse it in a separate helper process with a memory limit and a time limit, isolated in a Windows app container, so a broken or hostile file fails the helper and does not reach your other files or the network |
 | A tampered download or bundled program | Pin the bundled age binaries and the Python packages by version and SHA-256, check them when building, publish the SHA-256 of each release |
 
 ## Not protected against
@@ -33,7 +33,8 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
   classical public-key encryption: someone who records them today could read them if such a computer exists. Post-quantum keys
   (which Shiva creates by default) are meant to close this. A password file is symmetric; its strength is the password's strength.
 - **A flaw in a parsing library** (Pillow, pikepdf, lxml and others) triggered by a crafted file. The helper process limits
-  memory, time and starting other programs, but it is **not a sandbox**: it still has your Windows user's rights.
+  memory, time and starting other programs, and runs in a Windows app container (see trust boundary 2). What the container leaves open stays
+  open to such a file, and so does a flaw in Windows itself. If you let Shiva read a file **without isolation**, the helper has your Windows user's rights.
 
 ## Traces Shiva does not control
 
@@ -52,9 +53,14 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 1. **Shiva window** (Python, PySide6): can keep copies of a password and of an unlocked key in memory until Shiva is closed;
    neither Python nor the Qt interface library can reliably wipe them (for the page file, see the traces listed below).
    Destructive options are never remembered between runs; the interface language is kept in a small settings file next to the program.
-2. **Cleaning helper process**: reads one file, returns a cleaned copy and a report. Stopped on cancel or timeout and
-   killed with Shiva (a job object with a memory limit). Same user rights as the window: it can read your files, use the network and start
-   programs. Its answer is treated as untrusted (size-limited, checked, shown as plain text).
+2. **Helper process**: reads one file, returns what it found or a cleaned copy and a report. Stopped on cancel or timeout and
+   killed with Shiva (a job object with a memory limit); it cannot start other programs. It runs in a Windows app container without
+   capabilities: no network, and on NTFS drives only Shiva's program files and files that Windows opens to every app (for example most of
+   Program Files). It can still see the screen, the names of recent files and your user and computer name, and open files on FAT or
+   exFAT drives. For this Shiva adds one access entry to each of its program files and a Windows profile for the container; both are removed
+   when Shiva closes, or at its next start after a crash. Isolation is not possible when Shiva runs from source or from a FAT or exFAT
+   drive, and may not be when you can't change its folder. Shiva then asks each time and reads nothing until you agree; without isolation the
+   helper has the same rights as the window. Its answer is treated as untrusted (size-limited, checked, shown as plain text).
 3. **age (official binary, separate process)**: receives the password only through its environment, a private key only through
    a pipe. Shiva never puts a secret on a command line and writes no key to disk except the key file you ask it to create.
 4. **Shredding**: runs inside Shiva's own process, one held file at a time; refuses dangerous targets.

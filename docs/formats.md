@@ -67,7 +67,7 @@ Always reported: SSD wear levelling, NTFS journal, shadow copies, cloud sync can
 ## Metadata cleaning
 Never copies an unsupported file through silently. Unsupported = refused or reported "not cleaned".
 A file is read into memory whole, so a file larger than 256 MB is reported "not cleaned". Parsing runs in a
-helper process with a memory limit; it is not a security sandbox (see the README, Limits).
+helper process with a memory limit, isolated by Windows where that is possible (see the README, Limits).
 | Format | Status | Method |
 |---|---|---|
 | JPEG | done | default: decoded and saved again (quality 90, Exif rotation applied to the pixels, full colour detail kept when the original was 4:4:4 or CMYK, otherwise 4:2:0); this removes the unseen edge blocks, the compression tables and bytes inserted between or after the coded image data; the check compares size, colour mode and similarity, so the pixels are not identical to the original. Option "keep the image data as it is": lossless segment strip with a pixel-equality check, which also keeps those unseen parts (bytes after the last block, before restart markers, unused tables). In both modes data hidden inside the image coefficients (steganography) is not reliably destroyed |

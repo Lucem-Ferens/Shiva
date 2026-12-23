@@ -55,7 +55,9 @@ Full list: [`docs/threat-model.md`](docs/threat-model.md).
   order. "No hidden text found" is about these checks only. Details: [`docs/formats.md`](docs/formats.md#check-for-hidden-text).
 - **Cleaning removes only what it knows about.** Visible content, watermarks, pixel-noise fingerprints, file names, sizes
   and new timestamps stay. JPEG and WebP data hidden in the pixels is not reliably removed. Files over 256 MB are not cleaned.
-- **Untrusted files:** cleaning runs in a separate helper process, which is not a sandbox and has your user's rights.
+- **Untrusted files:** a separate helper process reads them, isolated in a Windows app container: no network, and none of your files on NTFS drives.
+  It can still see the screen, recent file names and your user name, and open files on FAT or exFAT drives. When Windows can't isolate it, Shiva
+  asks first; if you continue, the helper has your user's rights.
 - **Passwords and unlocked keys** can stay in memory until Shiva closes, and other programs on your account can read them.
 - **A lost password or key file cannot be recovered.**
 - File names stay visible in the names of `.age` files.
