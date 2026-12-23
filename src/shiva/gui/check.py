@@ -20,7 +20,7 @@ from .. import errors, i18n, output, tokens
 from .. import ui_model as m
 from ..i18n import dyn, tr, trf
 from ..metadata import CleanCancelled, CleanError, runner
-from .widgets import EmptyCard, PercentBar, QLabel, WrapCheckBox, _announce, high_contrast_active, link_button, safe_tip
+from .widgets import EmptyCard, IsolationQuestion, PercentBar, QLabel, WrapCheckBox, _announce, high_contrast_active, link_button, safe_tip
 
 if TYPE_CHECKING:
     from .window import MainWindow
@@ -57,13 +57,13 @@ class Copy:
     faint: bool
 
 
-def check_file(path: Path, cancel: threading.Event) -> Checked:
+def check_file(path: Path, cancel: threading.Event, isolated: bool) -> Checked:
     if path.stat().st_size > runner.MAX_BYTES:
         raise TooLarge("too large")
     zone = runner.zone_of(path)
     data, _snap = runner.read_snapshot(path)
     try:
-        answer = runner.inspect_bytes(data, cancel)
+        answer = runner.inspect_bytes(data, cancel, isolated=isolated)
     except CleanCancelled:
         raise
     except CleanError as e:
@@ -73,15 +73,17 @@ def check_file(path: Path, cancel: threading.Event) -> Checked:
     return Checked(path, data, zone, answer, c.groups(answer))
 
 
-def make_copy(src: Checked, faint: bool, folder: Path, cancel: threading.Event) -> Copy | str:
+def make_copy(src: Checked, faint: bool, folder: Path, cancel: threading.Event, isolated: bool) -> Copy | str:
     """The copy after its second check, by a helper that has not seen the original; or the sentence that says why there is none."""
     output.check_out_dir(folder)                      # before minutes of work, not after
-    data, report = runner.unhide_bytes(src.data, faint, cancel)
+    data, report = runner.unhide_bytes(src.data, faint, cancel, isolated=isolated)
     try:
-        second = runner.inspect_bytes(data, cancel)
+        second = runner.inspect_bytes(data, cancel, isolated=isolated)
     except CleanCancelled:
         raise
-    except CleanError:
+    except CleanError as e:
+        if e.code == errors.NOT_ISOLATED:
+            raise
         return c.NOT_FINISHED
     if not c.copy_passes(src.answer, report, second, faint):
         return c.STILL_FOUND
@@ -248,7 +250,7 @@ def _close_row(dialog: QDialog, box: QVBoxLayout) -> None:
 
 
 class CheckPage(QWidget):
-    """States: "empty", "checking", "failed" (nothing to show), "found" (the result), "making", "ready" (a copy that is not
+    """States: "empty", "ask" (Windows can't isolate the reader: go on without?), "checking", "failed" (nothing to show), "found" (the result), "making", "ready" (a copy that is not
     saved yet), "saving", "saved"."""
 
     def __init__(self, win: "MainWindow"):
@@ -258,6 +260,8 @@ class CheckPage(QWidget):
         self.checked: Checked | None = None
         self.copy: Copy | None = None
         self.saved: Path | None = None
+        self.isolated = True                           # False: the user agreed to do without, for the loaded file only
+        self._resume = self._undo = lambda: None       # after the question: go on / leave it
         self.folder: Path | None = None               # chosen after a failed save
         self.page = 1
         self._at = 0                                   # the finding that was selected when the copy was asked for
@@ -267,6 +271,7 @@ class CheckPage(QWidget):
         self._items: list[QTreeWidgetItem] = []        # the findings in order, without what was not checked
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
         self._bridge = _Bridge(); self._bridge.done.connect(self._job_done)
+        self._paused = False                           # a picture was given up for a helper of another page
         self._ticks = 0
         self._ticker = QTimer(self); self._ticker.setInterval(1000); self._ticker.timeout.connect(self._tick)
         self._wait = QTimer(self); self._wait.setSingleShot(True); self._wait.setInterval(tokens.FEEDBACK_MS)
@@ -300,6 +305,9 @@ class CheckPage(QWidget):
         self.panes = QWidget(); pl = QHBoxLayout(self.panes); pl.setContentsMargins(0, 0, 0, 0); pl.setSpacing(tokens.SPACE[3])
         self.view.addWidget(self.panes)
         self.waiting = QWidget(); self.view.addWidget(self.waiting)
+        self.question = QWidget(); ql = QVBoxLayout(self.question); ql.setContentsMargins(0, 0, 0, 0)
+        self.isolation = IsolationQuestion("Read this file without isolation"); self.isolation.box.toggled.connect(self._sync)
+        ql.addWidget(self.isolation); ql.addStretch(1); self.view.addWidget(self.question)
 
         left = QWidget(); ll = QVBoxLayout(left); ll.setContentsMargins(0, 0, 0, 0)
         self.reviewLabel = QLabel(""); self.reviewLabel.setObjectName("reviewLines"); self.reviewLabel.setWordWrap(True)
@@ -351,16 +359,18 @@ class CheckPage(QWidget):
         self.busyBar = PercentBar(); self.busyBar.bar.setRange(0, 0); self.busyBar.bar.setAccessibleName(tr("Progress")); outer.addWidget(self.busyBar)
         foot = QHBoxLayout()
         self.statusSlot = QVBoxLayout(); foot.addLayout(self.statusSlot, 1)
+        self.undoBtn = self._button("Back", lambda: self._undo())
         self.backBtn = self._button("Back to findings", self.back_to_findings)
         self.folderBtn = self._button("Choose folder...", self.choose_folder)
         self.cancelBtn = self._button("Cancel", self.cancel)
         self.primaryBtn = self._button("Make copy", self.press_primary); self.primaryBtn.setProperty("primary", True)
-        for b in (self.backBtn, self.folderBtn, self.cancelBtn, self.primaryBtn):
+        for b in (self.undoBtn, self.backBtn, self.folderBtn, self.cancelBtn, self.primaryBtn):
             foot.addWidget(b)
         outer.addLayout(foot)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self.cancel, context=Qt.WidgetWithChildrenShortcut)
         order = [self.emptyState.addBtn, self.emptyAboutBtn, self.chooseBtn, self.reviewScroll, self.tree, self.prevBtn, self.nextBtn, self.fullTextBtn,
-                 self.detail, self.faintCheck, self.aboutBtn, self.picture, self.pagePrevBtn, self.pageNextBtn, self.retryBtn, self.backBtn,
+                 self.detail, self.faintCheck, self.aboutBtn, self.picture, self.pagePrevBtn, self.pageNextBtn, self.retryBtn, self.isolation.more,
+                 self.isolation.box, self.undoBtn, self.backBtn,
                  self.folderBtn, self.cancelBtn, self.primaryBtn]
         for a, b in zip(order, order[1:]):
             QWidget.setTabOrder(a, b)
@@ -445,7 +455,7 @@ class CheckPage(QWidget):
         return self.emptyState.addBtn
 
     def set_drop_active(self, on: bool, refused: bool = False) -> None:
-        state = "" if not on else "refused" if refused or self.state == "ready" else "ok"
+        state = "" if not on else "refused" if refused or self.unsaved() else "ok"
         if self.emptyState.property("dropState") != state:
             self.emptyState.setProperty("dropState", state)
             self.emptyState.style().unpolish(self.emptyState); self.emptyState.style().polish(self.emptyState)
@@ -458,11 +468,15 @@ class CheckPage(QWidget):
         if name:
             self.open_path(Path(name))
 
+    def unsaved(self) -> bool:
+        """A copy exists only in memory: it must not be lost to another file or a new window."""
+        return self.copy is not None and self.saved is None
+
     def _refused(self) -> bool:
         if self.win.busy:
             self.win.set_status(BUSY_TEXT)
             return True
-        if self.state == "ready":
+        if self.unsaved():
             self.win.set_status("Save the copy or go back to the findings first.")
             return True
         return False
@@ -479,16 +493,42 @@ class CheckPage(QWidget):
     def open_path(self, path: Path) -> None:
         had = self.checked is not None
         self.checked = self.copy = self.saved = self.folder = None
+        self.isolated = True
         self._pictures.clear()
         self.faintCheck.setChecked(False)
         self._name(path)
         self.win.set_status("Previous results cleared." if had else "Ready")
-        self._run("checking", lambda stop: check_file(path, stop), self._check_done)
+        self._check(path)
+
+    def _check(self, path: Path) -> None:
+        isolated = self.isolated
+        self._run("checking", lambda stop: check_file(path, stop, isolated), lambda got, error: self._check_done(path, got, error))
+
+    # ---- the question, when Windows can't isolate the reader
+    def _ask(self, resume, undo=None) -> None:
+        """resume: go on once the user has agreed. undo: back to what was shown; without it only another file can be chosen."""
+        self._drop_picture()
+        self._resume, self._undo = resume, undo or (lambda: None)
+        self._show_state("ask")
+        self.undoBtn.setVisible(undo is not None)
+        self.isolation.ask()
+
+    def _go_on(self) -> None:
+        if self.isolation.box.isChecked():
+            self.isolated = False
+            self._resume()
+
+    def _return_to(self, state: str, then=lambda: None) -> None:
+        self._show_state(state)
+        then()
 
     def _name(self, path: Path) -> None:
         self.fileLabel.setText(c.one_line(path.name)); self.fileLabel.setToolTip(safe_tip(c.visible_text(str(path))))
 
-    def _check_done(self, result: Checked | None, error) -> None:
+    def _check_done(self, path: Path, result: Checked | None, error) -> None:
+        if getattr(error, "code", None) == errors.NOT_ISOLATED:
+            self._ask(lambda: self._check(path))
+            return
         if isinstance(error, CleanCancelled):
             self._show_state("empty")
             self.win.set_status("Cancelled. Nothing was changed.")
@@ -517,22 +557,23 @@ class CheckPage(QWidget):
         self.state = state
         busy = state in ("checking", "making", "saving")
         panes = state in ("found", "making", "ready", "saving", "saved")
-        self.view.setCurrentWidget(self.panes if panes else self.waiting if busy else self.view.widget(0))
+        self.view.setCurrentWidget(self.panes if panes else self.waiting if busy else self.question if state == "ask" else self.view.widget(0))
         self.panes.setEnabled(not busy)
         if state == "failed":
             self.emptyState.set_texts(text, "")
         else:
             self.emptyState.set_texts(tr("Drop one PDF to check it"), tr("Looks for text that programs read and you don't see."))
         self.fileLabel.setVisible(state != "empty")
-        self.chooseBtn.setVisible(panes and not busy)
+        self.chooseBtn.setVisible(panes and not busy or state == "ask")
+        self.undoBtn.setVisible(False)
         self.banner.setVisible(panes and bool(self.banner.text()))
         self.busyLabel.setVisible(busy); self.busyBar.setVisible(busy); self.busyLabel.setText(self._busy_text() if busy else "")
         self.cancelBtn.setVisible(state in ("checking", "making")); self.cancelBtn.setEnabled(True)
         copy = state in ("ready", "saving")
         self.reviewScroll.setVisible(copy)
         self.backBtn.setVisible(state == "ready"); self.folderBtn.setVisible(state == "ready" and self.folder is not None)
-        self.primaryBtn.setVisible(state in ("ready", "saved"))
-        self.primaryBtn.setText(tr("Save copy") if copy else tr("Show in folder") if state == "saved" else tr("Make copy"))
+        self.primaryBtn.setVisible(state in ("ready", "saved", "ask"))
+        self.primaryBtn.setText(tr("Continue") if state == "ask" else tr("Save copy") if copy else tr("Show in folder") if state == "saved" else tr("Make copy"))
         self.primaryBtn.setAccessibleName(self.primaryBtn.text())
         if state in ("checking", "making"):
             self.cancelBtn.setFocus()
@@ -542,6 +583,7 @@ class CheckPage(QWidget):
         """What depends on the box and on the kind of file."""
         a = self.checked.answer if self.checked else None
         found = self.state == "found" and a is not None
+        self.primaryBtn.setEnabled(self.state != "ask" or self.isolation.box.isChecked())
         self.faintCheck.setVisible(bool(found and a["faint"] and not a["no_copy"]))
         self.aboutBtn.setVisible(self.state in ("found", "ready"))
         lines: list[str] = []
@@ -707,6 +749,18 @@ class CheckPage(QWidget):
         if self._picture is not None:
             self._picture.cancel.set(); self._picture = None
 
+    def pause_picture(self) -> None:
+        """Another page starts a helper: end the one that draws. The picture is asked for again when this page shows."""
+        if self._picture is not None or self._wait.isActive():
+            self._drop_picture()
+            self._paused = True
+
+    def showEvent(self, e) -> None:
+        super().showEvent(e)
+        if self._paused:
+            self._paused = False
+            self._want_picture()
+
     def _want_picture(self) -> None:
         self.retryBtn.setVisible(False)
         have = self._pictures.get(self._key())
@@ -722,9 +776,10 @@ class CheckPage(QWidget):
         if self.checked is None:
             return
         self.retryBtn.setVisible(False)
-        key, data, n = self._key(), (self.copy or self.checked).data, self.page
+        key, data, n, isolated = self._key(), (self.copy or self.checked).data, self.page, self.isolated
         self.picture.show_message(trf("Loading page %1...", str(n)))
-        self._picture = self._start(lambda stop: runner.page_picture(data, n, stop), lambda got, error: self._picture_done(key, got, error))
+        self._picture = self._start(lambda stop: runner.page_picture(data, n, stop, isolated=isolated),
+                                    lambda got, error: self._picture_done(key, got, error))
 
     def _picture_done(self, key, got, error) -> None:
         if key != self._key():
@@ -732,6 +787,9 @@ class CheckPage(QWidget):
         if error is not None or got is None:
             self.picture.show_message(trf("Page %1 couldn't be drawn.", str(key[1])))
             self.retryBtn.setVisible(True)
+            if getattr(error, "code", None) == errors.NOT_ISOLATED and self._job is None and self.state in ("found", "ready", "saved"):
+                was = self.state
+                self._ask(lambda: self._return_to(was, self._ask_picture), lambda: self._return_to(was))
             return
         w, h, raw = got
         self._pictures[key] = QImage(raw, w, h, 3 * w, QImage.Format_RGB888).copy()      # rows are packed; the copy owns its bytes
@@ -741,11 +799,13 @@ class CheckPage(QWidget):
 
     # ---- the copy
     def press_primary(self) -> None:
-        {"found": self.make, "ready": self.save, "saved": self.show_in_folder}.get(self.state, lambda: None)()
+        {"found": self.make, "ready": self.save, "saved": self.show_in_folder, "ask": self._go_on}.get(self.state, lambda: None)()
 
     def start(self) -> None:
         """The primary button by keyboard while it is not there: say what is missing."""
-        if self.primaryBtn.isVisible():
+        if self.state == "ask" and not self.isolation.box.isChecked():
+            self.win.set_status("Tick \"Read this file without isolation\" first.")
+        elif self.primaryBtn.isVisible():
             self.press_primary()
         elif self.state in ("empty", "failed"):
             self.win.set_status("Choose a PDF first.")
@@ -762,7 +822,8 @@ class CheckPage(QWidget):
             return
         self.win.set_status("Ready")
         self._at = max(self._number(self.tree.currentItem()), 0)
-        self._run("making", lambda stop: make_copy(src, faint, src.path.parent, stop), self._made)
+        isolated = self.isolated
+        self._run("making", lambda stop: make_copy(src, faint, src.path.parent, stop, isolated), self._made)
 
     def _made(self, result, error) -> None:
         if isinstance(result, Copy):
@@ -775,6 +836,9 @@ class CheckPage(QWidget):
             self._show_state("ready")
             self._fill(result.groups)
             self.backBtn.setFocus()
+            return
+        if getattr(error, "code", None) == errors.NOT_ISOLATED:
+            self._ask(lambda: self._return_to("found", self.make), lambda: self._return_to("found", lambda: self.show_page(self.page)))
             return
         self._show_state("found")
         self.show_page(self.page)

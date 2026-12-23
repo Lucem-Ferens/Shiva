@@ -34,7 +34,7 @@ def classify(exc: BaseException, default: Path | None = None) -> tuple[str | Non
     code = getattr(exc, "code", None)
     if isinstance(code, str) and isinstance(exc, (agecli.AgeError, folder.FolderRefused, folder.RestoreIncomplete)):
         return code, None
-    if code == COPY_UNCHECKED:
+    if code in (COPY_UNCHECKED, NOT_ISOLATED):
         return code, None
     if isinstance(exc, FileExistsError):
         return OUTPUT_EXISTS, Path(exc.filename or (exc.args[0] if exc.args else default or "."))

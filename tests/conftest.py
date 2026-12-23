@@ -35,6 +35,22 @@ def _destroy_windows_after_each_test():
         gc.collect()
 
 
+class NoContainer:
+    """Starts helpers with the ordinary limits. Tests run from source, where the product refuses to go on without asking."""
+
+    @staticmethod
+    def start(cmd, env, memory):
+        from shiva import sandbox
+        return sandbox.start(cmd, env, memory)
+
+
+@pytest.fixture(autouse=True)
+def _helpers_without_a_container(monkeypatch, request):
+    from shiva import container
+    if request.module.__name__ != "test_container":
+        monkeypatch.setattr(container, "current", lambda: NoContainer)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _release_qt_objects_before_exit():
     """Free every window while the application still exists.

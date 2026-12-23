@@ -200,7 +200,29 @@ def test_it_cleans_the_same_way(wired):
     ask = {"op": "clean", "format": "jpeg", "options": {}}
     head, raw = runner._call_worker(ask, data, None, 60, isolated=True)
     assert head["ok"] and b"SomeCamera" in data and b"SomeCamera" not in raw
-    assert runner._call_worker(ask, data, None, 60)[1] == raw
+    assert runner._call_worker(ask, data, None, 60, isolated=False)[1] == raw
+
+
+def test_a_trial_start_says_whether_isolation_works(wired, monkeypatch):
+    assert runner.can_isolate() and not wired._running
+    monkeypatch.setattr(wired, "start", lambda *_a: (_ for _ in ()).throw(OSError("no")))
+    assert not runner.can_isolate()
+
+
+def test_the_second_attempt_comes_after_the_helper_in_the_way_has_ended(wired, monkeypatch):
+    """The wait must not hold the lock that the ending helper needs."""
+    other = wired.start([str(wired.folder / "python.exe"), "-c", "input()"], {}, MEMORY)
+    monkeypatch.setattr(container, "wait_idle", wired.wait_idle)
+    real, tries = wired.start, []
+
+    def start(*a):
+        tries.append(len(wired._running))
+        if len(tries) == 1:
+            threading.Timer(0.3, other.close).start()
+            raise OSError("locked")
+        return real(*a)
+    monkeypatch.setattr(wired, "start", start)
+    assert runner.can_isolate() and tries == [1, 0]
 
 
 def test_from_source_there_is_no_isolation():

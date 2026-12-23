@@ -303,7 +303,7 @@ def test_closing_the_window_during_a_scan_cancels_the_run_and_starts_no_worker(t
         raise AssertionError("a worker was started")
     monkeypatch.setattr(window, "_Worker", no_worker)
 
-    def slow_scan(path, cancel=None):
+    def slow_scan(path, cancel=None, *, isolated=True):
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
             if cancel is not None and cancel.is_set():

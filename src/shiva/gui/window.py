@@ -15,8 +15,8 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QMainWindow,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from .. import container, output, settings, shred, stages, steps, storage, tokens
-from ..metadata import CleanError, runner
+from .. import container, errors, output, settings, shred, stages, steps, storage, tokens
+from ..metadata import CleanCancelled, CleanError, runner
 from ..clean_pipeline import JPEG_CHANGES
 from .. import ui_model as m
 from . import onepass
@@ -71,6 +71,7 @@ class MainWindow(QMainWindow):
         self._thread: QThread | None = None
         self._worker = None
         self._closing = False
+        self._warned_copy = None                   # the unsaved copy that a first attempt to close was refused for
         self._scan_cancel = threading.Event()      # set when the window is closed during a category scan
         self.busy = False
         self._log: list[str] = []
@@ -158,7 +159,7 @@ class MainWindow(QMainWindow):
         if self.busy:
             self.set_status(tr("Wait for the current run to finish."))
             return
-        if self.checkPage.state == "ready":
+        if self.checkPage.unsaved():
             self.set_status("Language not changed: the copy on the Check page is not saved yet.")
             return
         if code not in settings.ALLOWED["language"]:
@@ -459,15 +460,27 @@ class MainWindow(QMainWindow):
             layer.remove()
 
     # ---- run preparation
-    def _scan_responsively(self, p: Path) -> list[dict]:
-        """Scan in a thread and keep the window alive meanwhile (a hostile PDF can take up to the worker timeout)."""
+    def _responsively(self, status: str, work, *args, **kw):
+        """Run work in a thread and keep the window alive meanwhile (a hostile PDF can take up to the worker timeout)."""
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
-            fut = ex.submit(runner.scan_categories, p, self._scan_cancel)
-            self.set_status(f"Scanning {p.name} ...")
+            fut = ex.submit(work, *args, **kw)
+            self.set_status(status)
             while not fut.done():
                 QApplication.processEvents()
                 time.sleep(0.02)
             return fut.result()
+
+    def _scan_responsively(self, p: Path, isolated: bool = True) -> list[dict]:
+        return self._responsively(f"Scanning {p.name} ...", runner.scan_categories, p, self._scan_cancel, isolated=isolated)
+
+    def _settle_isolation(self, page: TabPage, opts) -> bool:
+        """May the run start? With isolation when Windows allows it; without it only when the user has ticked the box."""
+        if self._responsively("Starting the file reader...", runner.can_isolate, self._scan_cancel):
+            return True
+        if page.without_isolation():
+            opts.isolated = False
+            return True
+        return False
 
     def _choose_pdfs(self, run_rows: list[_Row], opts) -> bool:
         """One dialog per PDF and per Office/ODF document. 'Use for the other PDFs/documents' is applied only to
@@ -486,8 +499,10 @@ class MainWindow(QMainWindow):
         for i, r in enumerate(files):
             p = r.path
             try:
-                cats = self._scan_responsively(p)
+                cats = self._scan_responsively(p, opts.isolated)
             except (CleanError, OSError) as e:
+                if getattr(e, "code", None) == errors.NOT_ISOLATED:
+                    raise               # not a matter of this file: ask, do not go on
                 if self._closing:       # the window was closed during the scan: the whole run is cancelled
                     return False
                 self.set_status(f"{p.name}: cannot be scanned ({e}); it will be reported as failed.")
@@ -529,10 +544,22 @@ class MainWindow(QMainWindow):
         if self.busy or not run_rows:
             return
         self._set_busy(True)
-        started = False
+        started = ask = False
         try:
-            if opts.clean and not self._choose_pdfs(run_rows, opts):
-                return self.set_status("Cancelled. Nothing was changed.")
+            if opts.clean:
+                self.checkPage.pause_picture()      # its helper could be in the way of the trial start
+                try:
+                    ready = self._settle_isolation(page, opts)
+                    chosen = ready and not self._closing and self._choose_pdfs(run_rows, opts)
+                except CleanCancelled:
+                    ready, chosen = True, False
+                except CleanError:              # NOT_ISOLATED: it worked a moment ago
+                    ready = chosen = False
+                if not ready and not self._closing:
+                    ask = True
+                    return self.set_status("Nothing was changed. Tick the box to continue without isolation.")
+                if not chosen:
+                    return self.set_status("Cancelled. Nothing was changed.")
             out_notes: list[str] = []
             if opts.out_dir is not None:
                 try:
@@ -595,6 +622,7 @@ class MainWindow(QMainWindow):
             if not steps.needs_passphrase(paths, opts):
                 pw = ""
             self._log = []
+            page.ask_isolation(False)           # the answer is used up
             page.set_running(run_rows, opts, verify=getattr(pw, "can_verify", True))
             self._thread = QThread()
             self._worker = _Worker(paths, pw, opts)
@@ -612,7 +640,9 @@ class MainWindow(QMainWindow):
         finally:
             if not started:
                 self._set_busy(False)
-                page.restore_focus(page.primaryBtn)     # a dialog was cancelled or refused: back to the button pressed
+                page.ask_isolation(ask)         # a run that did not start uses up the tick too
+                if not ask:
+                    page.restore_focus(page.primaryBtn)     # a dialog was cancelled or refused: back to the button pressed
                 if self._closing:       # closed while preparing the run: nothing is running, so the window can go now
                     self.close()
 
@@ -649,6 +679,13 @@ class MainWindow(QMainWindow):
             self._worker.cancel.set()
             self._run_page.cancelBtn.setEnabled(False)
             self.set_status("Closing after the current item...")
+            event.ignore()
+            return
+        if self.checkPage.unsaved() and self.checkPage.state != "saving" and self._warned_copy is not self.checkPage.copy:
+            self._closing = False
+            self._warned_copy = self.checkPage.copy
+            self.set_tab("check")
+            self.set_status("The copy is not saved yet. Close again to discard it.")
             event.ignore()
             return
         if self.checkPage.stop():        # its helper is being stopped; the page closes the window when it has come back

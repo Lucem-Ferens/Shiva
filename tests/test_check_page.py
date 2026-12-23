@@ -18,7 +18,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from shiva import check_model as c  # noqa: E402
-from shiva import i18n  # noqa: E402
+from shiva import errors, i18n  # noqa: E402
 from shiva.gui import MainWindow, check  # noqa: E402
 from shiva.metadata import PDF_PASSWORD, PDF_RESTRICTED, CleanError, runner  # noqa: E402
 from test_metadata_pdf_hidden import SECRET, VISIBLE, make, show  # noqa: E402
@@ -45,12 +45,24 @@ class Engine:
     def __init__(self, monkeypatch):
         self.first, self.second, self.error = answer(found=[hit(), hit(2, "SECOND")]), answer(), None
         self.drawn: list = []
+        self.asked: list = []            # (what, isolated) of every call
+        self.refuse: set = set()         # what Windows does not isolate
         self.hold: threading.Event | None = None
         monkeypatch.setattr(runner, "inspect_bytes", self.inspect)
-        monkeypatch.setattr(runner, "unhide_bytes", lambda data, faint, cancel=None: (b"%PDF-copy", REPORT))
+        monkeypatch.setattr(runner, "unhide_bytes", self.unhide)
         monkeypatch.setattr(runner, "page_picture", self.picture)
 
-    def inspect(self, data, cancel=None):
+    def _isolated(self, what, isolated):
+        self.asked.append((what, isolated))
+        if isolated and what in self.refuse:
+            raise CleanError("no", code=errors.NOT_ISOLATED)
+
+    def unhide(self, data, faint, cancel=None, *, isolated=True):
+        self._isolated("unhide", isolated)
+        return b"%PDF-copy", REPORT
+
+    def inspect(self, data, cancel=None, *, isolated=True):
+        self._isolated("second" if data == b"%PDF-copy" else "check", isolated)
         while self.hold is not None and not self.hold.is_set():
             if cancel.is_set():
                 raise check.CleanCancelled("Cancelled")
@@ -60,7 +72,8 @@ class Engine:
             raise got
         return got
 
-    def picture(self, data, page, cancel=None):
+    def picture(self, data, page, cancel=None, *, isolated=True):
+        self._isolated("picture", isolated)
         self.drawn.append((data == b"%PDF-copy", page))
         return 2, 2, bytes(12)
 

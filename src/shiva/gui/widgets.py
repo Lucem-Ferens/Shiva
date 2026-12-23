@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QItemSelection, QItemSelectionModel, QObject, Qt, QRect, QSize, Signal, QPointF, QRectF, QVariantAnimation
 from PySide6.QtGui import (QAction, QBrush, QColor, QIcon, QKeySequence, QPainter, QPainterPath, QPalette, QPen, QPixmap)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QHeaderView, QLabel as _QLabel, QLineEdit, QProxyStyle, QPushButton, QRadioButton, QStyle, QStyledItemDelegate, QStyleOptionButton,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QHBoxLayout, QHeaderView, QLabel as _QLabel, QLineEdit, QMessageBox, QProxyStyle, QPushButton, QRadioButton, QStyle, QStyledItemDelegate, QStyleOptionButton,
                                QStyleOptionFocusRect, QSizePolicy, QTableWidget, QToolButton, QVBoxLayout, QWidget)
 
 from .. import tokens
@@ -1104,3 +1104,23 @@ class PercentBar(QWidget):
         frac = (self.bar.value() - self.bar.minimum()) / rng if rng else 0.0
         x = int(w * frac) - self.pct.width() // 2
         self.pct.move(min(max(0, x), w - self.pct.width()), (h - self.PILL_H) // 2)
+
+
+class IsolationQuestion(QWidget):
+    """Shown when Windows can't isolate the file reader: the Warning and a box that is off until the user ticks it."""
+
+    def __init__(self, box_text: str):
+        super().__init__()
+        lay = QVBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0)
+        self.warning = QLabel("⚠ " + dyn(m.ISOLATION_WARNING)); self.warning.setObjectName("warningNote"); self.warning.setWordWrap(True)
+        self.more = link_button(QPushButton(tr("Learn more"))); self.more.setAccessibleName(tr("Learn more"))
+        self.more.clicked.connect(lambda _on=False: QMessageBox.information(self, tr("Isolation"), "\n\n".join(dyn(x) for x in m.ISOLATION_HELP)))
+        self.box = WrapCheckBox(dyn(box_text)); self.box.setAccessibleName(self.box.text())
+        self.box.setAccessibleDescription(dyn(m.ISOLATION_WARNING))
+        lay.addWidget(self.warning); lay.addWidget(self.more, 0, Qt.AlignLeft); lay.addWidget(self.box)
+
+    def ask(self) -> None:
+        """Every question starts with the box off."""
+        self.box.setChecked(False)
+        _announce(self.warning, self.warning.text())
+        self.box.setFocus()

@@ -37,6 +37,7 @@ class StepOptions:
     shred_copies: bool = False            # shred those copies; `shred` never applies to them (stages.shred_plan)
     out_dir: Path | None = None           # save results here instead of next to the original (None = next to it)
     confirmed_changes: dict[str, list[str]] = field(default_factory=dict)  # str(path) -> content changes the user was shown
+    isolated: bool = True                 # False: the user agreed to read the files of this run without isolation
     pdf_categories: dict[str, list[str]] = field(default_factory=dict)   # str(path) -> keys to remove (PDF and Office)
 
 
@@ -63,7 +64,7 @@ def _clean_options(p: Path, opts: StepOptions, fmt: str | None) -> dict:
         o["unknown_members"] = opts.unknown_members
     if fmt == "pdf":
         chosen = opts.pdf_categories.get(str(p))
-        o["categories"] = chosen if chosen is not None else [c["key"] for c in runner.scan_categories(p) if c.get("default_checked", True)]
+        o["categories"] = chosen if chosen is not None else [c["key"] for c in runner.scan_categories(p, isolated=opts.isolated) if c.get("default_checked", True)]
     elif fmt in _OFFICE:
         chosen = opts.pdf_categories.get(str(p))
         if chosen is not None:      # no choice: the cleaner uses the default-ticked categories
@@ -145,7 +146,7 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
         copts = _clean_options(p, opts, fmt) if status == "supported" else {}
         r = clean_pipeline.clean_encrypt_verify_shred(p, pw, copts, opts.shred,
                                                       opts.confirmed_changes.get(str(p), ()),
-                                                      opts.allow_unclean, cancel, opts.out_dir, rec=rec)
+                                                      opts.allow_unclean, cancel, opts.out_dir, rec=rec, isolated=opts.isolated)
         cred = creds.as_cred(pw)
         lead = "Cleaned, encrypted" if r.cleaned else "Encrypted WITHOUT cleaning"
         checked = "and verified" if cred.can_verify else "but not opened to check"
@@ -182,7 +183,7 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
     if status != "supported":
         raise Unsupported(fmt)
     rec.begin(CLEAN)
-    res = runner.clean_file(p, _clean_options(p, opts, fmt), cancel, opts.out_dir)
+    res = runner.clean_file(p, _clean_options(p, opts, fmt), cancel, opts.out_dir, isolated=opts.isolated)
     rec.done(CLEAN)
     if res.unchanged:
         lead = "Cleaning would not change the file" if res.outcome.kept_unclean else "Nothing to remove"

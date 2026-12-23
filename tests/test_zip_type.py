@@ -70,7 +70,7 @@ def test_the_content_decides_in_the_helper():
     assert dispatch.settle("docx", docx) == dispatch.settle("zip", docx) == "docx"
     assert dispatch.settle("zip", plain) == "zip" and dispatch.settle("png", b"\x89PNG") == "png"
     for fmt, data in (("xlsx", docx), ("docx", plain), ("png", docx), ("zip", b"%PDF-1.4")):
-        with pytest.raises(CleanError, match="does not match"):
+        with pytest.raises(CleanError, match="not the type shown"):
             dispatch.settle(fmt, data)
     with pytest.raises(Unsupported):
         dispatch.settle("odt", b"no zip at all")

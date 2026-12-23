@@ -1,4 +1,7 @@
-"""Run the cleaner in a worker subprocess (Job-object bound, timeout, cancel) and publish the result file.
+"""Run the cleaner in a worker subprocess (container, job object, timeout, cancel) and publish the result file.
+
+Every function that reads a file takes `isolated`. True, the default: in the container, or CleanError with the code
+NOT_ISOLATED before any byte of the file was sent. False: without the container, only after the user agreed to it.
 
 The worker never sees the passphrase: it gets only the few environment variables that Windows needs."""
 from __future__ import annotations
@@ -18,6 +21,8 @@ from . import PDF_SLOW, CleanCancelled, CleanError, CleanOutcome, Unsupported, d
 
 MAX_BYTES = 256 * 1024 * 1024   # in-memory cap; larger files are Unsupported for now (no disk staging yet)
 TIMEOUT_S = 120.0
+START_S = 30.0                    # an isolated helper that has not reported ready by then counts as not isolated
+IDLE_S = 5.0                      # wait this long for other helpers before the second attempt to isolate one
 UNHIDE_TIMEOUT_S = 300.0          # a file is checked several times; the helper gives up by itself before this
 MEMORY_LIMIT = 2 * 1024 * 1024 * 1024   # per worker process; a user-visible trade-off
 MIN_RESPONSE_CAP = 256 * 1024 * 1024   # the window never reads more than this from the helper (or 32 times the file, if larger)
@@ -34,8 +39,36 @@ def _worker_cmd() -> list[str]:
 
 
 def _call_worker(request: dict, data: bytes, cancel: threading.Event | None, timeout: float,
-                 cap: int | None = None, isolated: bool = False) -> tuple[dict, bytes]:
-    """isolated: run the helper in the container, or raise with the code NOT_ISOLATED before any byte of the file is sent."""
+                 cap: int | None = None, *, isolated: bool) -> tuple[dict, bytes]:
+    until = time.monotonic() + timeout
+    try:
+        return _call_once(request, data, cancel, timeout, cap, isolated)
+    except CleanError as e:
+        if e.code != errors.NOT_ISOLATED:
+            raise
+        # another helper can be in the way (it may lock a file that this one needs): once more when they have ended
+        container.wait_idle(IDLE_S, cancel)
+        if cancel is not None and cancel.is_set():
+            raise CleanCancelled("Cancelled") from None
+        left = until - time.monotonic()
+        if left <= 0:
+            raise
+    return _call_once(request, data, cancel, left, cap, isolated)
+
+
+def can_isolate(cancel: threading.Event | None = None) -> bool:
+    """Start an isolated helper for real, without a file. Asked before a run, so that the question comes once."""
+    try:
+        _call_worker({"op": "scan", "format": ""}, b"", cancel, 2 * START_S, isolated=True)
+    except CleanCancelled:
+        raise
+    except CleanError as e:
+        return e.code != errors.NOT_ISOLATED        # one that was isolated and failed later says nothing against isolation
+    return True
+
+
+def _call_once(request: dict, data: bytes, cancel: threading.Event | None, timeout: float, cap: int | None,
+               isolated: bool) -> tuple[dict, bytes]:
     env: dict[str, str] = {}
     if "__compiled__" not in globals():
         # The worker finds the package through the same sys.path entries we use (dev/test runs only).
@@ -100,15 +133,17 @@ def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | N
     t = threading.Thread(target=talk, daemon=True)
     t.start()
     deadline = time.monotonic() + timeout
+    ready_by = time.monotonic() + START_S
     while t.is_alive():
         t.join(0.1)
         if cancel is not None and cancel.is_set():
             proc.kill(); t.join(2)
             raise CleanCancelled("Cancelled")
+        if isolated and not box.get("sent") and time.monotonic() > min(ready_by, deadline):
+            proc.kill(); t.join(2)
+            break
         if time.monotonic() > deadline:
             proc.kill(); t.join(2)
-            if isolated and not box.get("sent"):
-                break
             raise CleanError("Cleaning took too long and was stopped; the file may be damaged or hostile", code=PDF_SLOW if request["format"] == "pdf" else None)
     if isolated and not box.get("sent"):         # only here: once the file was sent, a failure is never a reason to do without
         raise CleanError("The file reader did not start in isolation", code=errors.NOT_ISOLATED)
@@ -145,21 +180,21 @@ def classify_file(f, size: int) -> tuple[str, str | None]:
     return "supported", fmt
 
 
-def scan_categories(path: Path, cancel: threading.Event | None = None) -> list[dict]:
+def scan_categories(path: Path, cancel: threading.Event | None = None, *, isolated: bool = True) -> list[dict]:
     status, fmt = classify(path)
     if status != "supported":
         raise Unsupported(fmt)
     data = Path(path).read_bytes()
-    hdr, _ = _call_worker({"op": "scan", "format": fmt}, data, cancel, TIMEOUT_S)
+    hdr, _ = _call_worker({"op": "scan", "format": fmt}, data, cancel, TIMEOUT_S, isolated=isolated)
     if not hdr.get("ok"):
         raise CleanError(hdr.get("error", "scan failed"))
     return hdr["categories"]
 
 
-def inspect_bytes(data: bytes, cancel: threading.Event | None = None, timeout: float = TIMEOUT_S) -> dict:
+def inspect_bytes(data: bytes, cancel: threading.Event | None = None, timeout: float = TIMEOUT_S, *, isolated: bool = True) -> dict:
     """Text in a PDF that a program reads and a person does not see (see pdf_hidden). "incomplete" is True when a part of
     the answer was missing or cut."""
-    hdr, _ = _call_worker({"op": "inspect", "format": "pdf"}, data, cancel, timeout)
+    hdr, _ = _call_worker({"op": "inspect", "format": "pdf"}, data, cancel, timeout, isolated=isolated)
     if not hdr.get("ok") or "inspection" not in hdr:
         exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
         raise exc(hdr.get("error", "The check failed"), code=hdr.get("code"))
@@ -167,9 +202,9 @@ def inspect_bytes(data: bytes, cancel: threading.Event | None = None, timeout: f
 
 
 def unhide_bytes(data: bytes, faint: bool = False, cancel: threading.Event | None = None,
-                 timeout: float = UNHIDE_TIMEOUT_S) -> tuple[bytes, dict]:
+                 timeout: float = UNHIDE_TIMEOUT_S, *, isolated: bool = True) -> tuple[bytes, dict]:
     """(copy of a PDF without its hidden text, report), see pdf_unhide. Raises when there is no copy that passed the check."""
-    hdr, payload = _call_worker({"op": "unhide", "format": "pdf", "options": {"faint": faint}}, data, cancel, timeout)
+    hdr, payload = _call_worker({"op": "unhide", "format": "pdf", "options": {"faint": faint}}, data, cancel, timeout, isolated=isolated)
     if not hdr.get("ok"):
         exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
         raise exc(hdr.get("error", "No copy was made"), code=hdr.get("code"))
@@ -179,9 +214,10 @@ def unhide_bytes(data: bytes, faint: bool = False, cancel: threading.Event | Non
 
 
 def page_picture(data: bytes, number: int, cancel: threading.Event | None = None,
-                 timeout: float = TIMEOUT_S) -> tuple[int, int, bytes]:
+                 timeout: float = TIMEOUT_S, *, isolated: bool = True) -> tuple[int, int, bytes]:
     """(width, height, red-green-blue bytes) of one page of a PDF, counted from 1, see pdf_view."""
-    hdr, raw = _call_worker({"op": "page", "format": "pdf", "page": number}, data, cancel, timeout, cap=3 * worker.MAX_PICTURE + 65536)
+    hdr, raw = _call_worker({"op": "page", "format": "pdf", "page": number}, data, cancel, timeout, cap=3 * worker.MAX_PICTURE + 65536,
+                            isolated=isolated)
     if not hdr.get("ok"):
         exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
         raise exc(hdr.get("error", "The page could not be drawn"), code=hdr.get("code"))
@@ -192,8 +228,8 @@ def page_picture(data: bytes, number: int, cancel: threading.Event | None = None
 
 
 def clean_bytes(data: bytes, fmt: str, options: dict, cancel: threading.Event | None = None,
-                timeout: float = TIMEOUT_S) -> CleanOutcome:
-    hdr, payload = _call_worker({"op": "clean", "format": fmt, "options": options}, data, cancel, timeout)
+                timeout: float = TIMEOUT_S, *, isolated: bool = True) -> CleanOutcome:
+    hdr, payload = _call_worker({"op": "clean", "format": fmt, "options": options}, data, cancel, timeout, isolated=isolated)
     if not hdr.get("ok"):
         exc = Unsupported if hdr.get("kind") == "unsupported" else CleanError
         raise exc(hdr.get("error", "cleaning failed"), code=hdr.get("code"))
@@ -304,7 +340,7 @@ def write_new(data: bytes, base: Path, stem: str, tail: str, zone: int | None = 
 
 
 def clean_file(src: Path, options: dict | None = None, cancel: threading.Event | None = None,
-               out_dir: Path | None = None) -> CleanFileResult:
+               out_dir: Path | None = None, *, isolated: bool = True) -> CleanFileResult:
     """Standalone cleaning: writes NAME.cleaned.EXT next to the source (or into out_dir); a taken name gets a number.
     Never overwrites, never touches the source. When the cleaned bytes equal the original nothing is written at all."""
     src = Path(src)
@@ -314,7 +350,7 @@ def clean_file(src: Path, options: dict | None = None, cancel: threading.Event |
     if status != "supported":
         raise Unsupported(fmt)
     data, snap = read_snapshot(src)
-    outcome = clean_bytes(data, fmt, options, cancel)
+    outcome = clean_bytes(data, fmt, options, cancel, isolated=isolated)
     if mark_unchanged(outcome, data):
         return CleanFileResult(src, None, outcome, snap, unchanged=True)     # before any part file exists
     final, _numbered, _marked = write_new(outcome.data, base, f"{src.stem}.cleaned", src.suffix)

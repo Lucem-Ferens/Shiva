@@ -113,14 +113,17 @@ def test_build_info_says_unknown_without_a_compiler_report(tmp_path):
 
 
 def test_the_self_test_runs_outside_the_repository_with_the_system_drive(monkeypatch, tmp_path):
-    seen = {}
+    seen, said = {}, ["ISOLATION_ON\nSELFTEST_OK\n"]
 
     def fake_run(cmd, **kwargs):
         seen.update(kwargs)
-        return build.subprocess.CompletedProcess(cmd, 0, "SELFTEST_OK", "")
+        return build.subprocess.CompletedProcess(cmd, 0, said[0], "")
 
     monkeypatch.setattr(build.subprocess, "run", fake_run)
     build.selftest(tmp_path)
     assert seen["env"]["SystemDrive"]
     assert seen["cwd"] == seen["env"]["TEMP"]
     assert not Path(seen["cwd"]).exists()          # the scratch folder is removed afterwards
+    said[0] = "ISOLATION_OFF\nSELFTEST_OK\n"        # a build whose file reader cannot be isolated is not shipped
+    with pytest.raises(SystemExit):
+        build.selftest(tmp_path)

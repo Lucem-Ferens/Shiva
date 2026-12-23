@@ -59,7 +59,7 @@ def settle(fmt: str, data: bytes) -> str:
     if real is None:
         raise Unsupported(NOT_SUPPORTED)
     if fmt != real and (fmt != "zip" or real not in ZIP_FAMILY):        # the choices for this file were made for another type
-        raise CleanError("The content of this file does not match its type")
+        raise CleanError("The content of this file is not the type shown in the list")
     return real
 
 

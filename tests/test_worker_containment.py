@@ -24,6 +24,8 @@ def test_cleaning_stops_before_reading_the_file_when_the_helper_cannot_be_contai
         raise OSError("refused")
     monkeypatch.setattr(sandbox, "start", refused)
     with pytest.raises(CleanError, match="safety limits"):
+        runner.clean_file(src, isolated=False)
+    with pytest.raises(CleanError, match="could not be isolated"):
         runner.clean_file(src)
     assert [p.name for p in tmp_path.iterdir()] == ["a.jpg"]
 

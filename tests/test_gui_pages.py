@@ -393,7 +393,7 @@ def test_pdf_use_for_others_only_when_categories_were_all_shown(w, tmp_path, mon
     for n in cats:
         r = type("R", (), {})(); r.path = tmp_path / n
         r.facts = m.Facts(r.path, fmt_status="supported", fmt="pdf"); rows.append(r)
-    monkeypatch.setattr(w, "_scan_responsively", lambda p: cats[p.name])
+    monkeypatch.setattr(w, "_scan_responsively", lambda p, isolated=True: cats[p.name])
     shown = []
     def choose(name, cs, remaining):
         shown.append(name)
@@ -580,7 +580,7 @@ def test_office_files_get_their_own_dialog(w, tmp_path, monkeypatch):
         r = type("R", (), {})(); r.path = tmp_path / n
         r.facts = m.Facts(r.path, fmt_status="supported", fmt=fmt); rows.append(r)
     pdf_cats = [{"key": "info", "label": "Info", "detail": "d", "content_changing": False}]
-    monkeypatch.setattr(w, "_scan_responsively", lambda p: pdf_cats if p.suffix == ".pdf" else _office_cats())
+    monkeypatch.setattr(w, "_scan_responsively", lambda p, isolated=True: pdf_cats if p.suffix == ".pdf" else _office_cats())
     seen = []
     monkeypatch.setattr(w, "choose_pdf_categories", lambda n, cs, r: seen.append(("pdf", n, r)) or (["info"], False))
     monkeypatch.setattr(w, "choose_office_categories",

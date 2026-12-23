@@ -39,7 +39,7 @@ class CleanEncryptResult:
 def clean_encrypt_verify_shred(src: Path, passphrase: str, options: dict | None = None, shred_original: bool = False,
                                confirmed_changes: Iterable[str] = (), allow_unclean: bool = False,
                                cancel: threading.Event | None = None,
-                               out_dir: Path | None = None, rec=NULL) -> CleanEncryptResult:
+                               out_dir: Path | None = None, rec=NULL, *, isolated: bool = True) -> CleanEncryptResult:
     cred = creds.as_cred(passphrase)
     cred.preflight()        # unusable recipients, or a key file that is not one of them: refused before any work
     if shred_original and not cred.can_verify:     # no private key, no trial decrypt: nothing may be shredded
@@ -82,7 +82,7 @@ def clean_encrypt_verify_shred(src: Path, passphrase: str, options: dict | None 
             else:
                 data, snap = runner.read_snapshot(src)
             rec.begin(CLEAN)
-            outcome = runner.clean_bytes(data, fmt, options, cancel)
+            outcome = runner.clean_bytes(data, fmt, options, cancel, isolated=isolated)
             rec.done(CLEAN)
             unchanged = runner.mark_unchanged(outcome, data)    # decided here, from the bytes: the encrypted bytes are the original's
             plain = outcome.data

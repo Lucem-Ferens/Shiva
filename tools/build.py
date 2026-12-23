@@ -213,12 +213,14 @@ def selftest(folder: Path) -> None:
     env = {"SystemRoot": sysroot, "PATH": str(Path(sysroot) / "System32"),   # no Python, no age on PATH
            # without SystemDrive, Windows writes its shell cache into a folder literally named "%SystemDrive%"
            "SystemDrive": os.environ.get("SystemDrive", "C:"), "TEMP": scratch, "TMP": scratch}
+    if "LOCALAPPDATA" in os.environ:        # Windows keeps the container's profile there while a helper runs
+        env["LOCALAPPDATA"] = os.environ["LOCALAPPDATA"]
     try:
         p = subprocess.run([str(folder / "Shiva.exe"), "--selftest"], env=env, cwd=scratch, capture_output=True,
                            text=True, encoding="utf-8", errors="replace", timeout=180)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-    if p.returncode != 0 or "SELFTEST_OK" not in p.stdout:
+    if p.returncode != 0 or "SELFTEST_OK" not in p.stdout or "ISOLATION_ON" not in p.stdout:
         die(f"selftest failed (exit {p.returncode}): {p.stdout.strip()} {p.stderr.strip()}")
 
 

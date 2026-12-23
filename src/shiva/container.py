@@ -295,6 +295,12 @@ if os.name == "nt":
                 if not self._running:
                     _delete_profile()           # with it goes the folder that helpers could write to
 
+        def wait_idle(self, seconds: float, cancel: threading.Event | None = None) -> None:
+            """Until no helper of this copy runs, at most so long. Holds no lock: a helper that ends needs it."""
+            until = time.monotonic() + seconds
+            while self._running and time.monotonic() < until and not (cancel is not None and cancel.is_set()):
+                time.sleep(0.05)
+
         def shutdown(self) -> None:
             """End every helper and take back what was changed. No start is possible afterwards."""
             with self._lock:
@@ -344,6 +350,10 @@ if os.name == "nt":
                 _current = Isolation(Path(sandbox.program_path()).parent)
             return _current
 
+    def wait_idle(seconds: float, cancel: threading.Event | None = None) -> None:
+        if _current is not None:
+            _current.wait_idle(seconds, cancel)
+
     def at_start() -> None:
         try:
             current().repair()
@@ -359,6 +369,9 @@ if os.name == "nt":
 else:
     def current() -> Any:
         raise OSError("only on Windows")
+
+    def wait_idle(seconds: float, cancel: Any = None) -> None:
+        return None
 
     def at_start() -> None:
         return None

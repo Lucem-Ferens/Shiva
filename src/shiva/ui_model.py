@@ -680,6 +680,19 @@ def risk_row_text(lines) -> str:
 
 
 # Failure rows by error_code (errors.py): what happened + the next step. "Original unchanged." is appended by the caller.
+ISOLATION_WARNING = (
+    "Warning: Windows can't isolate the file reader. A harmful file could read or change your files and use the network.")
+ISOLATION_HELP = (
+    "Shiva reads files in a separate program, the file reader. When it is isolated, Windows keeps it off the network, and on "
+    "NTFS drives it can open only Shiva's program files and files that Windows opens to every app (for example most of "
+    "Program Files and some of ProgramData). It can still see the screen, the names of recent files, and your user and "
+    "computer name. Files on FAT or exFAT drives stay open to it.",
+    "Isolation doesn't work when Shiva runs from source or its folder is on a FAT or exFAT drive, and may not work when you "
+    "can't change that folder. If the folder is the cause, close Shiva and move its folder to a folder of your own on an NTFS"
+    " drive.",
+    "Ticking the box covers this run or this file only. It is not saved.")
+
+
 FAIL_TEXT = {
     "disk_full": "Not enough free space for the output. Free some space or choose another output folder.",
     "age_failed": "The password doesn't match this file, or the file is damaged. Check the password and run again.",
@@ -698,6 +711,7 @@ FAIL_TEXT = {
     "volume_unsupported": "Shredding is not supported on this drive. Turn off shredding, or use a file on a "
                           "local NTFS, FAT or exFAT drive.",
     "changed_since_read": "The item changed while Shiva was working. Close any program that uses it and run again.",
+    "not_isolated": "Windows couldn't isolate the file reader, so this file was not cleaned. Run again.",
     "not_contained": "Windows would not apply the safety limits to the encryption helper, so it was stopped before it "
                      "processed the file. Run again.",
     "changed_during_run": "The item changed while Shiva was working. Close any program that uses it and run again.",

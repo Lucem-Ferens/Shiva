@@ -21,7 +21,7 @@ from ..i18n import dyn, tr, trf
 from .keypanel import KeyPanel
 from .clipboard import SecretFieldGuard, guard
 from .passgen import PasswordGeneratorDialog
-from .widgets import PercentBar, QLabel, SelectAllHeader, StatusDelegate, safe_tip, DisclosureRow, EmptyCard, OptionCard, Reveal, WrapCheckBox, _Table, _announce, high_contrast_active, link_button, status_icon, status_item
+from .widgets import PercentBar, QLabel, SelectAllHeader, StatusDelegate, safe_tip, DisclosureRow, EmptyCard, IsolationQuestion, OptionCard, Reveal, WrapCheckBox, _Table, _announce, high_contrast_active, link_button, status_icon, status_item
 
 _EMPTY = {
     "clean": ("Add files to clean", "Drop files here.\n"
@@ -493,6 +493,10 @@ class TabPage(QWidget):
         # read-only list of the steps of one item (two or more steps only); not a tab stop
         outer.addWidget(self.runStages)
         outer.addWidget(self.progressLabel); outer.addWidget(self.progressWrap)
+        self.isolationQuestion = IsolationQuestion("Clean without isolation")      # outside the part that scrolls
+        self.isolationQuestion.setVisible(False); self._asked_for: frozenset = frozenset()
+        self.isolationQuestion.layout().setContentsMargins(0, 0, tokens.SCROLLBAR_W, 0)
+        outer.addWidget(self.isolationQuestion)
         self.statusSlot = QVBoxLayout(); self.statusSlot.setContentsMargins(0, 0, 0, 0)    # the window's status line sits here while this page shows
         outer.addLayout(self.statusSlot)
         brow = QHBoxLayout(); brow.setContentsMargins(0, 0, tokens.SCROLLBAR_W, 0); brow.addWidget(self.reasonLabel, 1)     # same right edge as the table
@@ -508,7 +512,7 @@ class TabPage(QWidget):
                  self.shredCopiesCheck, self.shredAfterCheck, self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit, self.moreOptionsRow,
                  self.keepQualityCheck, self.keepQualityMore, self.keepOrientCheck,
                  self.chroma420Check, self.keepIccCheck, self.abortPartsRadio, self.omitPartsCheck, self.keepPartsCheck, self.outCheck, self.outEdit, self.outBtn,
-                 self.primaryBtn, self.moreCleanBtn, self.cancelBtn]
+                 self.isolationQuestion.more, self.isolationQuestion.box, self.primaryBtn, self.moreCleanBtn, self.cancelBtn]
         if tab == "encrypt":        # the credentials come before the optional steps
             moved = (self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit)
             order = [w for w in order if w not in moved]
@@ -815,6 +819,20 @@ class TabPage(QWidget):
     def add_button(self) -> QPushButton:
         """The visible "Add files" button: the one in the empty card while the list is empty, else the toolbar's."""
         return self.emptyAddBtn if self.mode == "list" and self.view.currentIndex() == 0 else self.addFilesBtn
+
+    def ask_isolation(self, on: bool) -> None:
+        """Show the question before a run, or take it away: the answer counts for one run of the files listed now."""
+        self._asked_for = self._listed()
+        self.isolationQuestion.setVisible(on)
+        self.isolationQuestion.box.setChecked(False)
+        if on:
+            self.isolationQuestion.ask()
+
+    def _listed(self) -> frozenset:
+        return frozenset(r.key for r in self.rows)
+
+    def without_isolation(self) -> bool:
+        return not self.isolationQuestion.isHidden() and self.isolationQuestion.box.isChecked()
 
     def _show_view(self, index: int) -> None:
         """Switch between the empty card, the file table and the results. The toolbar is hidden while the card shows;
@@ -1184,6 +1202,9 @@ class TabPage(QWidget):
         self.primaryBtn.setAccessibleName(self.primaryBtn.text().replace("...", ""))
         self.primaryBtn.setAccessibleDescription(reason or ps.match_text if reason is not None else "")
         self.clearBtn.setEnabled(bool(self.rows))
+        self.isolationQuestion.setEnabled(not self.win.busy)
+        if not self.isolationQuestion.isHidden() and self._listed() != self._asked_for:
+            self.ask_isolation(False)
         self.toEncryptBtn.setVisible(self.tab == "encrypt" and self.cryptMode == "decrypt" and bool(self.rows)
                                      and not run_rows and not self.pending() and all(r.facts.probed for r in self.rows))
         self.toDecryptBtn.setVisible(self.tab == "encrypt" and self.cryptMode == "encrypt" and not run_rows

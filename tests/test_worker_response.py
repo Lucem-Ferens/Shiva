@@ -32,7 +32,7 @@ def test_a_long_answer_about_a_scan_is_read():
 
 def test_a_time_limit_is_named_for_a_pdf():
     with pytest.raises(CleanError) as e:
-        runner._call_worker({"op": "inspect", "format": "pdf"}, b"%PDF-", None, 0)
+        runner._call_worker({"op": "inspect", "format": "pdf"}, b"%PDF-", None, 0, isolated=False)
     assert e.value.code == PDF_SLOW
 
 

@@ -181,7 +181,7 @@
     <message><source>%N1 already in the list</source><translation>%1 個已在清單中</translation></message>
     <message><source>Scanning %1 ...</source><translation>正在掃描 %1 ...</translation></message>
     <message><source>'%1' is a name Shiva uses while restoring folders; rename it before archiving this folder</source><translation>「%1」是 Shiva 還原資料夾時使用的名稱；先改名，再封存這個資料夾</translation></message>
-    <message><source>%1: cannot be scanned (%2); it will be reported as failed.</source><translation>%1：無法掃描（%2），會列為失敗。</translation></message>
+    <message><source>%1: cannot be scanned (%T2); it will be reported as failed.</source><translation>%1：無法掃描（%2），會列為失敗。</translation></message>
     <message><source>Cancelled. Nothing was changed.</source><translation>已取消，沒有任何變更。</translation></message>
     <message><source>%T1 Nothing was changed.</source><translation>%1沒有任何變更。</translation></message>
     <message><source>Drop anything here.</source><translation>把任何東西拖放到這裡。</translation></message>
@@ -562,7 +562,21 @@
     <message><source>Metadata, file name, size and times of this file are unchanged.</source><translation>這個檔案的中繼資料、檔名、大小與時間都沒有改變。</translation></message>
     <message><source>The original was kept: files that were not cleaned are never shredded here.</source><translation>已保留原始檔：沒有清理過的檔案在這裡絕不會被銷毀。</translation></message>
     <message><source>The original was kept. Cleaning changed its content: %T1.</source><translation>已保留原始檔。清理改變了其內容：%1。</translation></message>
-    <message><source>The content of this file does not match its type</source><translation>這個檔案的內容與檔案類型不符</translation></message>
+    <message><source>Read this file without isolation</source><translation>不隔離，直接讀取這個檔案</translation></message>
+    <message><source>Clean without isolation</source><translation>不隔離，直接清理</translation></message>
+    <message><source>Tick "Read this file without isolation" first.</source><translation>先勾選「不隔離，直接讀取這個檔案」。</translation></message>
+    <message><source>Continue</source><translation>繼續</translation></message>
+    <message><source>Back</source><translation>返回</translation></message>
+    <message><source>Isolation</source><translation>隔離</translation></message>
+    <message><source>Starting the file reader...</source><translation>正在啟動讀檔程式...</translation></message>
+    <message><source>Nothing was changed. Tick the box to continue without isolation.</source><translation>沒有任何變更。要不隔離就繼續，先勾選方塊。</translation></message>
+    <message><source>Warning: Windows can't isolate the file reader. A harmful file could read or change your files and use the network.</source><translation>警告：Windows 無法隔離讀檔程式。惡意檔案可能會讀取或變更您的檔案，並使用網路。</translation></message>
+    <message><source>Shiva reads files in a separate program, the file reader. When it is isolated, Windows keeps it off the network, and on NTFS drives it can open only Shiva's program files and files that Windows opens to every app (for example most of Program Files and some of ProgramData). It can still see the screen, the names of recent files, and your user and computer name. Files on FAT or exFAT drives stay open to it.</source><translation>Shiva 用另一個程式（讀檔程式）讀取檔案。隔離後，Windows 不讓它使用網路；在 NTFS 磁碟上，它只能開啟 Shiva 的程式檔案，以及 Windows 開放給所有程式的檔案（例如大部分的 Program Files 和部分的 ProgramData）。它仍然看得到螢幕、最近使用的檔案名稱、您的使用者名稱和電腦名稱，也能開啟 FAT 或 exFAT 磁碟上的檔案。</translation></message>
+    <message><source>Isolation doesn't work when Shiva runs from source or its folder is on a FAT or exFAT drive, and may not work when you can't change that folder. If the folder is the cause, close Shiva and move its folder to a folder of your own on an NTFS drive.</source><translation>從原始碼執行 Shiva，或 Shiva 的資料夾在 FAT 或 exFAT 磁碟上時，無法隔離；您無法變更該資料夾時，也可能無法隔離。原因在資料夾時，先關閉 Shiva，再把資料夾移到 NTFS 磁碟上您自己的資料夾。</translation></message>
+    <message><source>Ticking the box covers this run or this file only. It is not saved.</source><translation>勾選只適用於這一次執行或這個檔案，不會儲存。</translation></message>
+    <message><source>Windows couldn't isolate the file reader, so this file was not cleaned.</source><translation>Windows 無法隔離讀檔程式，因此沒有清理這個檔案。</translation></message>
+    <message><source>The copy is not saved yet. Close again to discard it.</source><translation>副本尚未儲存。再關閉一次就會捨棄它。</translation></message>
+    <message><source>The content of this file is not the type shown in the list</source><translation>檔案內容與清單顯示的類型不符</translation></message>
     <message><source>This file type cannot be cleaned yet</source><translation>目前還不能清理這種檔案類型</translation></message>
     <message><source>Output folder is not writable</source><translation>輸出資料夾無法寫入</translation></message>
     <message><source>The output folder does not exist: %1</source><translation>輸出資料夾不存在：%1</translation></message>

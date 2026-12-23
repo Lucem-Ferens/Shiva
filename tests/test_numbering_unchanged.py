@@ -282,8 +282,8 @@ def test_the_decision_is_made_from_the_bytes_in_the_main_process(tmp_path, monke
     png = _img(tmp_path / "a.png", "PNG")
     real = runner._call_worker
 
-    def lying(request, data, cancel, timeout):
-        hdr, payload = real(request, data, cancel, timeout)
+    def lying(request, data, cancel, timeout, *, isolated):
+        hdr, payload = real(request, data, cancel, timeout, isolated=isolated)
         if request["op"] == "clean":
             hdr = dict(hdr, removed=["Exif camera/date"], content_changed=["JPEG re-encoded (lossy)"])
         return hdr, payload
@@ -292,8 +292,8 @@ def test_the_decision_is_made_from_the_bytes_in_the_main_process(tmp_path, monke
     assert r.unchanged and r.created is None and r.removed == [] and r.changed == []
     jpg = _exif_jpeg(tmp_path / "e.jpg")
 
-    def silent(request, data, cancel, timeout):
-        hdr, payload = real(request, data, cancel, timeout)
+    def silent(request, data, cancel, timeout, *, isolated):
+        hdr, payload = real(request, data, cancel, timeout, isolated=isolated)
         if request["op"] == "clean":
             hdr = dict(hdr, removed=[], content_changed=[])
         return hdr, payload
