@@ -1084,10 +1084,10 @@ _many({
     "Language not changed: the copy on the Check page is not saved yet.": "語言未變更：「檢查」頁的副本還沒儲存。", "Choose a PDF first.": "先選擇 PDF。",
     "No copy to make: these checks found no hidden text.": "這些檢查沒有找到隱藏文字，所以沒有副本可製作。", "Previous results cleared.": "已清除先前的結果。",
     "Choose Check, Clean metadata, Encrypt or Shred.": "選擇「檢查」、「清理中繼資料」、「加密」或「銷毀」。",
-    "The copy was written but could not be read back, so it was not checked. Delete it and run again.":
-        "副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。",
-    "The copy was written but could not be read back, so it was not checked. Delete it and save again.":
-        "副本已寫入，但無法讀回，所以沒有核對。請刪除它，再儲存一次。",
+    "The copy named in the details was written but could not be read back, so it was not checked. Delete it and run again.":
+        "詳細資料列出的副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。",
+    "%1 was written but could not be read back, so it was not checked. Delete it and save again.":
+        "%1 已寫入，但無法讀回，所以沒有核對。請刪除它，再儲存一次。",
     "Not saved yet.": "尚未儲存。", "Saved %1.": "已儲存 %1。", "Saves as %1": "儲存為 %1", "The copy couldn't be saved. Choose another folder.": "無法儲存副本。改選其他資料夾。",
     "An unfinished file may be left: %1": "可能留下未完成的檔案：%1", "The name was taken, so a number was added.": "這個名稱已有檔案，所以加上了編號。",
     "The \"from the internet\" mark can't be kept on this drive.": "這個磁碟機無法保留「來自網際網路」的標記。",

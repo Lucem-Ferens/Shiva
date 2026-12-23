@@ -1155,8 +1155,8 @@
     <message><source>No copy to make: these checks found no hidden text.</source><translation>這些檢查沒有找到隱藏文字，所以沒有副本可製作。</translation></message>
     <message><source>Previous results cleared.</source><translation>已清除先前的結果。</translation></message>
     <message><source>Choose Check, Clean metadata, Encrypt or Shred.</source><translation>選擇「檢查」、「清理中繼資料」、「加密」或「銷毀」。</translation></message>
-    <message><source>The copy was written but could not be read back, so it was not checked. Delete it and run again.</source><translation>副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。</translation></message>
-    <message><source>The copy was written but could not be read back, so it was not checked. Delete it and save again.</source><translation>副本已寫入，但無法讀回，所以沒有核對。請刪除它，再儲存一次。</translation></message>
+    <message><source>The copy named in the details was written but could not be read back, so it was not checked. Delete it and run again.</source><translation>詳細資料列出的副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。</translation></message>
+    <message><source>%1 was written but could not be read back, so it was not checked. Delete it and save again.</source><translation>%1 已寫入，但無法讀回，所以沒有核對。請刪除它，再儲存一次。</translation></message>
     <message><source>Not saved yet.</source><translation>尚未儲存。</translation></message>
     <message><source>Saved %1.</source><translation>已儲存 %1。</translation></message>
     <message><source>Saves as %1</source><translation>儲存為 %1</translation></message>

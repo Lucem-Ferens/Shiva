@@ -401,6 +401,8 @@ class CheckPage(QWidget):
             self._job = None
             self._ticker.stop()
             self.win._set_busy(False)
+            if self.win.statusLine.text() == tr(BUSY_TEXT):
+                self.win.set_status("Ready")
         else:
             return                                     # an answer nobody waits for any more
         if result is None and error is None and job.cancel.is_set():       # cancelled before a thread took it up
@@ -494,8 +496,6 @@ class CheckPage(QWidget):
             return
         if result is not None and c.verdict(result.answer).checked:
             self.checked = result
-            if self.win.statusLine.text() == tr(BUSY_TEXT):
-                self.win.set_status("Ready")
             self._show_findings()
             return
         text = c.CHECK_FAILED
@@ -810,7 +810,7 @@ class CheckPage(QWidget):
             self._show_state("ready")
             self.show_page(self.page)
             if getattr(error, "code", None) == errors.COPY_UNCHECKED:
-                text = tr("The copy was written but could not be read back, so it was not checked. Delete it and save again.")
+                text = trf("%1 was written but could not be read back, so it was not checked. Delete it and save again.", c.one_line(error.path.name))
             else:
                 text = tr("The copy couldn't be saved. Choose another folder.")
             for x in getattr(error, "cleanup_problems", []):

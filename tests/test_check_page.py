@@ -317,6 +317,26 @@ def test_a_failed_save_keeps_the_copy(w, pdf, engine, monkeypatch, tmp_path):
     assert (other / "report.copy.pdf").exists()
 
 
+def test_a_copy_that_could_not_be_read_back_is_named(w, pdf, engine, monkeypatch):
+    pg = ready(w, pdf)
+    monkeypatch.setattr(runner.Path, "read_bytes", lambda *_a: (_ for _ in ()).throw(PermissionError("locked")))
+    pg.primaryBtn.click()
+    w._press_primary()
+    until(lambda: pg.state != "saving")
+    assert pg.state == "ready" and plain(w.statusLine.text()).startswith("report.copy.pdf was written but could not be read back")
+
+
+@pytest.mark.parametrize("fails", [True, False])
+def test_the_note_to_wait_goes_when_the_run_ends(w, pdf, engine, fails):
+    engine.error = CleanError("x") if fails else None
+    engine.hold = threading.Event()
+    w.add_paths([pdf]); w.add_paths([pdf])
+    assert w.statusLine.text() == check.BUSY_TEXT
+    engine.hold.set()
+    until(lambda: not w.busy)
+    assert w.statusLine.text() == "Ready"
+
+
 def test_the_language_is_not_switched_over_an_unsaved_copy(w, pdf, engine):
     pg = ready(w, pdf)
     w.switch_language("en")
