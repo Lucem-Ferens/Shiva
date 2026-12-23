@@ -125,7 +125,8 @@ def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | N
 
 
 def classify(path: Path) -> tuple[str, str | None]:
-    """('supported'|'unsupported', format-or-reason). Reads only the head of the file."""
+    """('supported'|'unsupported', format-or-reason). Runs in the window, so nothing is unpacked or parsed: for the ZIP
+    family the type is what the file seems to be, and the helper settles it when the file is cleaned (dispatch.settle)."""
     with open(path, "rb") as f:
         return classify_file(f, Path(path).stat().st_size)
 
@@ -134,19 +135,13 @@ def classify_file(f, size: int) -> tuple[str, str | None]:
     """classify() for a file that is already open (a held file cannot be opened a second time)."""
     f.seek(0)
     head = f.read(2048)
+    zipped = head[:2] == b"PK"
     if size > MAX_BYTES:
-        return ("unsupported", f"File larger than {MAX_BYTES // (1024 * 1024)} MB cannot be cleaned yet") \
-            if dispatch.detect(head) or head[:2] == b"PK" else ("unsupported", "This file type cannot be cleaned yet")
-    if head[:2] == b"PK":   # zip family: the type depends on member names, so the whole file is needed
-        try:
-            f.seek(0)
-            fmt = dispatch.detect(f.read())
-        except CleanError as e:
-            return "unsupported", str(e)
-    else:
-        fmt = dispatch.detect(head)
+        return "unsupported", (f"File larger than {MAX_BYTES // (1024 * 1024)} MB cannot be cleaned yet"
+                               if zipped or dispatch.detect_head(head) else dispatch.NOT_SUPPORTED)
+    fmt = dispatch.zip_type(f) if zipped else dispatch.detect_head(head)
     if fmt is None:
-        return "unsupported", "This file type cannot be cleaned yet"
+        return "unsupported", dispatch.NOT_SUPPORTED
     return "supported", fmt
 
 

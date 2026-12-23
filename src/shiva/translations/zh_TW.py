@@ -550,6 +550,7 @@ _many({
     "Metadata, file name, size and times of this file are unchanged.": "這個檔案的中繼資料、檔名、大小與時間都沒有改變。",
     "The original was kept: files that were not cleaned are never shredded here.": "已保留原始檔：沒有清理過的檔案在這裡絕不會被銷毀。",
     "The original was kept. Cleaning changed its content: %T1.": "已保留原始檔。清理改變了其內容：%1。",
+    "The content of this file does not match its type": "這個檔案的內容與檔案類型不符",
     "This file type cannot be cleaned yet": "目前還不能清理這種檔案類型",
     "Output folder is not writable": "輸出資料夾無法寫入",
     "The output folder does not exist: %1": "輸出資料夾不存在：%1",

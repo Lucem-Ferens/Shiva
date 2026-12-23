@@ -1,13 +1,70 @@
-"""Format detection and the clean+verify step for one file's bytes. Runs inside the worker subprocess."""
+"""Format detection and the clean+verify step for one file's bytes. Runs inside the worker subprocess, except detect_head
+and zip_type: the window uses these two, so they neither unpack nor parse anything."""
 from __future__ import annotations
 
-from . import CleanOutcome, Unsupported
+import zipfile
+
+from . import CleanError, CleanOutcome, Unsupported
 
 SUPPORTED = ("jpeg", "png", "pdf", "gif", "webp", "tiff", "mp3", "flac", "ogg", "opus", "docx", "xlsx", "pptx", "odt", "ods", "odp", "zip", "wav", "svg", "epub")
 
 
+ZIP_FAMILY = ("docx", "xlsx", "pptx", "odt", "ods", "odp", "zip", "epub")
+NOT_SUPPORTED = "This file type cannot be cleaned yet"
+
+
 def detect(data: bytes) -> str | None:
     """Detect by content, not by extension (a renamed file must not be mishandled)."""
+    if data[:2] == b"PK":
+        from . import office
+        kind = office.sniff(data)   # "docx"|"xlsx"|"pptx"|"odt"|"ods"|"odp"|"zip"; may raise CleanError (hostile archive)
+        if kind is None:
+            from . import epub
+            return "epub" if epub.sniff(data) else None
+        return kind
+    return detect_head(data)
+
+
+def zip_type(f) -> str | None:
+    """The type an open ZIP file seems to have, from its member names and an uncompressed "mimetype" alone. "zip" also
+    stands for "not certain": the helper settles it. None: certainly none of the types that can be cleaned."""
+    from . import epub, office
+    f.seek(0)
+    if f.read(4) != b"PK\x03\x04":
+        return None
+    try:
+        with zipfile.ZipFile(f) as zf:
+            by = {i.filename: i for i in zf.infolist()}
+            mime, types = by.get("mimetype"), by.get("[Content_Types].xml")
+            if mime is not None:
+                if mime.flag_bits & 1 or mime.compress_type != zipfile.ZIP_STORED:
+                    return "zip"
+                with zf.open(mime) as fh:
+                    said = fh.read(256)
+                return "epub" if said.strip() == epub.MIMETYPE else office.ODF_MIME.get(said.decode("ascii", "replace").strip())
+            if types is not None and not types.flag_bits & 1:
+                kinds = {"word": "docx", "xl": "xlsx", "ppt": "pptx"}
+                found = {kinds[top] for top in (n.split("/")[0] for n in by) if top in kinds}
+                return found.pop() if len(found) == 1 else "zip"
+    except Exception:       # damaged: the helper reports it
+        pass
+    return "zip"
+
+
+def settle(fmt: str, data: bytes) -> str:
+    """The type to clean as. For the ZIP family the window could only guess, so the content decides here."""
+    if fmt not in ZIP_FAMILY and data[:2] != b"PK":
+        return fmt
+    real = detect(data)
+    if real is None:
+        raise Unsupported(NOT_SUPPORTED)
+    if fmt != real and (fmt != "zip" or real not in ZIP_FAMILY):        # the choices for this file were made for another type
+        raise CleanError("The content of this file does not match its type")
+    return real
+
+
+def detect_head(data: bytes) -> str | None:
+    """detect() for everything but the ZIP family; the first 2048 bytes are enough."""
     if data[:3] == b"\xff\xd8\xff":
         return "jpeg"
     if data[:8] == b"\x89PNG\r\n\x1a\n":
@@ -21,13 +78,6 @@ def detect(data: bytes) -> str | None:
         return "webp"
     if tiff.sniff(data):
         return "tiff"
-    if data[:2] == b"PK":
-        from . import office
-        kind = office.sniff(data)   # "docx"|"xlsx"|"pptx"|"odt"|"ods"|"odp"|"zip"; may raise CleanError (hostile archive)
-        if kind is None:
-            from . import epub
-            return "epub" if epub.sniff(data) else None
-        return kind
     from . import wav
     if wav.sniff(data):
         return "wav"

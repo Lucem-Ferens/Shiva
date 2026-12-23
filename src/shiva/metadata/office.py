@@ -43,12 +43,12 @@ _MAIN_CT = {
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml": "xlsx",
     "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml": "pptx",
 }
-_ODF_MIME = {
+ODF_MIME = {
     "application/vnd.oasis.opendocument.text": "odt",
     "application/vnd.oasis.opendocument.spreadsheet": "ods",
     "application/vnd.oasis.opendocument.presentation": "odp",
 }
-_MIME_OF = {v: k for k, v in _ODF_MIME.items()}
+_MIME_OF = {v: k for k, v in ODF_MIME.items()}
 
 C_PROPS = "document properties (author, dates)"
 C_APP = "application properties (company, template, statistics)"
@@ -138,7 +138,7 @@ def sniff(data: bytes) -> str | None:
                     return "zip"
                 with zf.open(by["mimetype"]) as fh:
                     mime = fh.read(256).decode("ascii", "replace").strip()
-                return _ODF_MIME.get(mime)
+                return ODF_MIME.get(mime)
             if "[Content_Types].xml" in by:
                 info = by["[Content_Types].xml"]
                 if info.flag_bits & 1:

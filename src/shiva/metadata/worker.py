@@ -151,7 +151,7 @@ def handle(buf: bytes) -> bytes:
         req, data = parse_frame(buf)
         fmt = req["format"]
         if req.get("op") == "scan":
-            return _frame({"ok": True, "categories": dispatch.scan(fmt, data)})
+            return _frame({"ok": True, "categories": dispatch.scan(dispatch.settle(fmt, data), data)})
         if req.get("op") == "inspect":
             if fmt != "pdf":
                 raise Unsupported("Only PDF files can be checked for hidden text")
@@ -169,7 +169,7 @@ def handle(buf: bytes) -> bytes:
             from .pdf_view import draw_page
             w, h, raw = draw_page(data, req.get("page"))
             return _frame({"ok": True, "size": [w, h]}, raw)
-        out = dispatch.clean_and_check(fmt, data, req.get("options") or {})
+        out = dispatch.clean_and_check(dispatch.settle(fmt, data), data, req.get("options") or {})
         return _frame({"ok": True, "removed": out.removed, "kept": out.kept, "content_changed": out.content_changed,
                        "warnings": out.warnings, "kept_unclean": out.kept_unclean}, out.data)
     except Unsupported as e:

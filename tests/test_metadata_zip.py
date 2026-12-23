@@ -250,5 +250,5 @@ def test_worker_reports_memory_error_as_too_large(monkeypatch):
         raise MemoryError
     monkeypatch.setattr(dispatch, "clean_and_check", boom)
     h = json.dumps({"op": "clean", "format": "zip", "options": {}}).encode()
-    reply, _ = worker.parse_frame(worker.handle(struct.pack(">I", len(h)) + h + b"x"))
+    reply, _ = worker.parse_frame(worker.handle(struct.pack(">I", len(h)) + h + b"PK\x03\x04"))
     assert reply["ok"] is False and "too large" in reply["error"]

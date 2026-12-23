@@ -562,6 +562,7 @@
     <message><source>Metadata, file name, size and times of this file are unchanged.</source><translation>這個檔案的中繼資料、檔名、大小與時間都沒有改變。</translation></message>
     <message><source>The original was kept: files that were not cleaned are never shredded here.</source><translation>已保留原始檔：沒有清理過的檔案在這裡絕不會被銷毀。</translation></message>
     <message><source>The original was kept. Cleaning changed its content: %T1.</source><translation>已保留原始檔。清理改變了其內容：%1。</translation></message>
+    <message><source>The content of this file does not match its type</source><translation>這個檔案的內容與檔案類型不符</translation></message>
     <message><source>This file type cannot be cleaned yet</source><translation>目前還不能清理這種檔案類型</translation></message>
     <message><source>Output folder is not writable</source><translation>輸出資料夾無法寫入</translation></message>
     <message><source>The output folder does not exist: %1</source><translation>輸出資料夾不存在：%1</translation></message>
