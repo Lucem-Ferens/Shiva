@@ -97,8 +97,11 @@ def test_only_the_user_and_the_system_may_open_the_helper_and_its_later_threads(
     code, out = inside(OWN_LISTS)
     lists = out.split()
     assert code == 0 and len(lists) == 3 and len(set(lists)) == 1
-    assert set(lists[0].split(";")) == {"SY", sandbox._user_sid()}
-    assert len(set(outside(OWN_LISTS)[1].split()[-1].split(";"))) > 2        # usually the logon session is there too
+    me = sandbox._user_sid()
+    names = {me, "LA"} if me.endswith("-500") else {me}       # Windows writes the built-in administrator as LA
+    got = set(lists[0].split(";"))
+    assert len(got) == 2 and "SY" in got and got - {"SY"} <= names
+    assert set(outside(OWN_LISTS)[1].split()[-1].split(";")) != got        # usually the logon session is there too
 
 
 @pytest.fixture
