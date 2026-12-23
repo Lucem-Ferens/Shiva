@@ -83,33 +83,6 @@ if os.name == "nt":
     _JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x8
     _JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x100
 
-    def adopt_limited(proc, memory_bytes: int, max_processes: int | None = None):
-        """Put proc into its own nested job with a per-process memory cap (allocations fail instead of
-        exhausting the machine) and, optionally, a cap on the processes in the job (1 = proc cannot start another).
-        Returns a handle that must be passed to close_limited() when proc is done, or None if any limit could not
-        be applied: the caller decides what that means."""
-        h = _k32.CreateJobObjectW(None, None)
-        if not h:
-            return None
-        info = _EXT()
-        info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | _JOB_OBJECT_LIMIT_PROCESS_MEMORY
-        info.ProcessMemoryLimit = memory_bytes
-        if max_processes is not None:
-            info.BasicLimitInformation.LimitFlags |= _JOB_OBJECT_LIMIT_ACTIVE_PROCESS
-            info.BasicLimitInformation.ActiveProcessLimit = max_processes
-        if not _k32.SetInformationJobObject(h, _JobObjectExtendedLimitInformation,
-                                            ctypes.byref(info), ctypes.sizeof(info)):
-            _k32.CloseHandle(h)
-            return None
-        if not _k32.AssignProcessToJobObject(h, wintypes.HANDLE(int(proc._handle))):
-            _k32.CloseHandle(h)
-            return None
-        return h
-
-    def close_limited(handle) -> None:
-        if handle:
-            _k32.CloseHandle(handle)
-
     def adopt_self() -> bool:
         """Put this process in the job once; children (age and its plugins) inherit it. Remembered only when it worked,
         so a failure is tried again on the next call; the caller still checks every child with adopt()."""
@@ -127,12 +100,6 @@ else:
 
     def adopt(proc) -> bool:
         return True
-
-    def adopt_limited(proc, memory_bytes: int, max_processes: int | None = None):
-        return None
-
-    def close_limited(handle) -> None:
-        return None
 
     def adopt_self() -> bool:
         return True

@@ -1,6 +1,6 @@
 """Run the cleaner in a worker subprocess (Job-object bound, timeout, cancel) and publish the result file.
 
-The worker never sees the passphrase: it gets a copy of the environment without AGE_* variables."""
+The worker never sees the passphrase: it gets only the few environment variables that Windows needs."""
 from __future__ import annotations
 
 import hashlib
@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import errors, output, winjob
+from .. import errors, output, sandbox
 from . import PDF_SLOW, CleanCancelled, CleanError, CleanOutcome, Unsupported, dispatch, worker
 
 MAX_BYTES = 256 * 1024 * 1024   # in-memory cap; larger files are Unsupported for now (no disk staging yet)
@@ -26,40 +26,31 @@ MAX_RESPONSE_CAP = 1024 * 1024 * 1024  # and never more than this
 
 def _worker_cmd() -> list[str]:
     if "__compiled__" in globals():  # Nuitka build: the exe dispatches --clean-worker in __main__
-        # sys.executable is not reliable in a Nuitka build (the selftest failed with it); argv[0] is the exe,
-        # the same way agecli.bin_dir() locates the age folder.
-        return [str(Path(sys.argv[0]).resolve()), "--clean-worker"]
-    return [sys.executable, "-P", "-s", "-m", "shiva.metadata.worker"]  # -P: never import from the cwd
+        # sys.executable is not reliable in a Nuitka build, and argv[0] can lack the ".exe": ask Windows
+        return [sandbox.program_path(), "--clean-worker"]
+    # the real interpreter: the one of a virtual environment only starts it as a second process, which is not allowed
+    python = getattr(sys, "_base_executable", None) or sys.executable
+    return [python, "-P", "-s", "-m", "shiva.metadata.worker"]  # -P: never import from the cwd
 
 
 def _call_worker(request: dict, data: bytes, cancel: threading.Event | None, timeout: float,
                  cap: int | None = None) -> tuple[dict, bytes]:
-    env = {k: v for k, v in os.environ.items() if not k.startswith("AGE_")}
+    env: dict[str, str] = {}
     if "__compiled__" not in globals():
         # The worker finds the package through the same sys.path entries we use (dev/test runs only).
         env["PYTHONPATH"] = os.pathsep.join(p for p in sys.path if p)
-    proc = subprocess.Popen(_worker_cmd(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                            env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    limit = None
+        env |= {k: v for k, v in os.environ.items() if k.startswith("COVERAGE_PROCESS")}
+    # The helper is contained before its first instruction (see sandbox.py). If Windows refuses any limit, stop here
+    # instead of running without it.
     try:
-        # The file is sent only after the worker is contained: in the kill-on-close job, with a memory cap (so a hostile
-        # file makes the worker fail, not the whole machine) and, in the frozen build, unable to start another process.
-        # If Windows refuses any of it, stop here instead of running without the limits.
-        contained = False
-        try:
-            if winjob.adopt(proc):
-                limit = winjob.adopt_limited(proc, MEMORY_LIMIT, max_processes=1 if "__compiled__" in globals() else None)
-                contained = limit is not None
-        except Exception:
-            contained = False
-        if winjob.SUPPORTED and not contained:
-            proc.kill()
-            proc.wait(5)
-            raise CleanError("Windows would not apply the safety limits to the cleaning helper, so cleaning was stopped "
-                             "before the file was read")
+        proc = sandbox.start(_worker_cmd(), env, MEMORY_LIMIT)
+    except OSError as e:
+        raise CleanError("Windows would not apply the safety limits to the cleaning helper, so cleaning was stopped "
+                         "before the file was read") from e
+    try:
         return _talk(proc, request, data, cancel, timeout, cap)
     finally:
-        winjob.close_limited(limit)
+        proc.close()
 
 
 def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | None = None) -> tuple[dict, bytes]:
@@ -78,6 +69,10 @@ def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | N
 
     def talk():
         try:
+            if proc.stdout.read(len(worker.READY)) != worker.READY:      # nothing is sent to a helper that did not start
+                proc.kill()
+                proc.wait(10)
+                return
             threading.Thread(target=feed, daemon=True).start()
             buf = bytearray()
             while True:
@@ -287,7 +282,9 @@ def write_new(data: bytes, base: Path, stem: str, tail: str, zone: int | None = 
     try:
         back = final.read_bytes()
     except OSError as e:
-        raise CleanError(f"{final.name} was written but could not be read back: {e.strerror or e}", code=errors.COPY_UNCHECKED) from e
+        err = CleanError(f"{final.name} was written but could not be read back: {e.strerror or e}", code=errors.COPY_UNCHECKED)
+        err.path = final
+        raise err from e
     if hashlib.sha256(back).digest() != hashlib.sha256(data).digest():
         try:
             still_ours = part_id != 0 and final.stat().st_ino == part_id

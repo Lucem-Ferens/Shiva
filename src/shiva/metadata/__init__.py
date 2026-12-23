@@ -8,6 +8,7 @@ The caller (job runner) is responsible for the worker subprocess, timeouts, snap
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 ARCHIVE_MEMBER = "archive_member"   # error code: an archive holds a member whose format cannot be cleaned
@@ -29,6 +30,7 @@ class CleanError(Exception):
     def __init__(self, *args, code: str | None = None):
         super().__init__(*args)
         self.code = code
+        self.path: Path | None = None          # a file the message is about
 
 
 class CleanCancelled(CleanError):

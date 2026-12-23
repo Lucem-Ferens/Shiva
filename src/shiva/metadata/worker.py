@@ -1,5 +1,6 @@
 """Worker subprocess: parses untrusted files away from the process that holds the passphrase.
 
+The worker first writes READY; the window sends nothing before that.
 Protocol (binary, stdin -> stdout): 4-byte big-endian header length, JSON header, then raw payload bytes.
 Request header: {"op": "clean"|"scan"|"inspect"|"unhide", "format": str, "options": dict}. Response header:
 {"ok": bool, "error": str|None, "kind": "error"|"unsupported"|None, "removed": [...], "kept": [...],
@@ -23,6 +24,9 @@ def _frame(header: dict, payload: bytes = b"") -> bytes:
 MAX_HEADER = 16 * 1024 * 1024       # a header larger than this is not an answer of ours
 MAX_TEXT = 2000                      # longest string kept from a helper answer
 MAX_ITEMS = 500                      # most list items kept from a helper answer
+
+
+READY = b"SHIVA-READY\n"
 
 
 def parse_frame(buf: bytes) -> tuple[dict, bytes]:
@@ -179,6 +183,8 @@ def handle(buf: bytes) -> bytes:
 
 
 def main() -> int:
+    sys.stdout.buffer.write(READY)          # the runtime is up; the window sends the file only after this
+    sys.stdout.buffer.flush()
     buf = sys.stdin.buffer.read()
     sys.stdout.buffer.write(handle(buf))
     sys.stdout.buffer.flush()

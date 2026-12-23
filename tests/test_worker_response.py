@@ -67,6 +67,7 @@ def test_sanitize_drops_categories_the_window_could_not_show():
 
 
 def _proc(code):
+    code = f"import sys; sys.stdout.buffer.write({worker.READY!r}); sys.stdout.buffer.flush(); " + code
     return subprocess.Popen([sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
 
@@ -89,3 +90,16 @@ def test_talk_returns_a_sanitized_answer():
             "sys.stdout.buffer.write(struct.pack('>I', len(h)) + h + b'DATA')")
     hdr, payload = runner._talk(_proc(code), {"op": "clean", "format": "png"}, b"in", None, 60)
     assert hdr["ok"] is True and hdr["removed"] == ["a"] and "evil" not in hdr and payload == b"DATA"
+
+
+@pytest.mark.parametrize("first", [b"", b"SHIVA-READ", b"something else entirely"])
+def test_a_helper_that_does_not_report_ready_gets_no_data(tmp_path, first):
+    seen = tmp_path / "seen"
+    code = (f"import os, sys; os.write(1, {first!r}); os.close(1); "
+            f"d = sys.stdin.buffer.read(); open({str(seen)!r}, 'wb').write(d)")
+    python = getattr(sys, "_base_executable", None) or sys.executable     # a virtual environment's starter would keep the pipe open
+    proc = subprocess.Popen([python, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    with pytest.raises(CleanError, match="stopped unexpectedly"):
+        runner._talk(proc, {"op": "clean", "format": "png"}, b"SECRET", None, 60)
+    proc.stdin.close(); proc.wait(10)
+    assert not seen.exists() or seen.read_bytes() == b""
