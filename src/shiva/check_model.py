@@ -20,9 +20,9 @@ READ_PAGES = 300                        # pdf_hidden looks at no more pages than
 KINDS = {"invisible": "Not drawn", "covered": "Covered", "same color": "Same colour as background", "tiny": "Too small to read",
          "outside": "Outside the page", "no shape": "Letters with no shape", "faint": "Faint"}
 OTHER_KIND = "Hidden"
-REPLACED, LAYER = "Replaced for programs", "Text behind a scanned page"
+REPLACED, LAYER = "Programs read other text", "Searchable text on a scan"
 WHAT = {
-    NOT_CHECKED: "page not checked", "unreadable content": "part of the page can't be read",
+    NOT_CHECKED: "nothing checked", "unreadable content": "part of the page can't be read",
     "replacement text": "replacement text can't be compared", "text inside a font": "text inside a font",
     "text inside a pattern": "text inside a pattern", "text of a comment": "text of a comment",
     "text in a hidden comment or form field": "text in a hidden comment or form field",
@@ -32,29 +32,29 @@ WHAT = {
 WHERE = {k: k for k in (
     "a comment", "a form field", "a link", "a description for screen readers", "a script", "another property", "a bookmark title",
     "an attached file", "other data in the file", "a drawing that no page shows", "a property list in a page")}
-NOT_SEARCHED = {"attached files": "Not searched: attached files",
-                "drawings that no page shows (too many)": "Not searched: unused drawings (too many)",
-                "the rest of a very large file": "Not searched: the rest of a very large file"}
+NOT_SEARCHED = {"attached files": "Not searched for removed text: attached files",
+                "drawings that no page shows (too many)": "Not searched for removed text: unused drawings (too many)",
+                "the rest of a very large file": "Not searched for removed text: the rest of a very large file"}
 ELSEWHERE = "another part of the file"
-CUT = "Part of the answer was missing or cut."
+CUT = "Part of the result was missing or cut off."
 
 NO_COPY = {PDF_RESTRICTED: "This file restricts editing, so it is checked only. No copy is made.",
            PDF_SIGNED: "This PDF is signed. A copy would break the signature, so none is made.",
            PDF_FORM: "This kind of PDF form can't be copied, so it is checked only."}
-CHECK_FAILED = "This PDF could not be checked."
+CHECK_FAILED = "This PDF couldn't be checked."
 CHECK_CODES = {PDF_PASSWORD: "This PDF needs a password to open, so it can't be checked.",
                PDF_SLOW: "The check took too long and was stopped."}
-COPY_FAILED = ("No copy was made: the hidden text could not be taken out without changing the page or could not be checked.")
+COPY_FAILED = ("No copy was made: the hidden text couldn't be removed with a result that passes the check.")
 COPY_CODES = {**NO_COPY, PDF_PASSWORD: CHECK_CODES[PDF_PASSWORD], PDF_SLOW: "No copy was made: the file takes too long to check.",
               PDF_ELSEWHERE: "No copy was made: hidden text is also in another part of the file."}
 
 NOTHING = "No hidden text found in these checks."
 NOTHING_IN_PART = "Checked in part. No hidden text found in the parts that were checked."
-FOUND = "Hidden text found. Places: %1. Pages: %2."
-LAYERS = ("Scanned pages have a text layer. Programs read it; it was not compared with the picture. Pages: %1.")
-FAINT = "Faint text found. Places: %1. Pages: %2. It is easy to miss."
+FOUND = "Hidden text found. Places: %1. Pages affected: %2."
+LAYERS = ("Programs read the searchable text on scanned pages. It was not compared with the picture. Pages affected: %1.")
+FAINT = "Faint text found. Places: %1. Pages affected: %2. It is easy to miss."
 IN_PART = "Part of this file was not checked."
-REDACT = "A redaction mark was never applied. Pages: %1."
+REDACT = "Redaction marks were never applied. Text under them may still be there. Pages affected: %1."
 AGAIN = "Checked again: no hidden text found in these checks."
 AGAIN_FAINT = "Checked again. Faint text is still in the copy."
 AGAIN_IN_PART = "Checked again in part. See the list."
@@ -65,11 +65,12 @@ NOT_FINISHED = "No copy was made: the second check did not finish."
 
 ABOUT_TITLE = "About the check"
 ABOUT = (
-    "The check finds text that is not drawn, covered, the same colour as its background, too small, outside the page, or without a shape.",
+    "The check looks for text that is covered, not drawn, the same colour as its background, too small, outside the page, or without a shape.",
+    "It also lists faint (very pale) text, text that programs read differently from the page, and searchable text on scans.",
     "For example, it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost "
     "in a busy picture; faint text drawn as shapes; anything another viewer draws differently.",
     "\"No hidden text found\" is about these checks only.",
-    "A file made to attack the reader could make it report nothing.",
+    "A file built to attack the program that reads it could make the check report nothing.",
     "The copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.",
     "The original file is never changed.")
 
@@ -195,7 +196,7 @@ def copy_state(report: dict, second: dict) -> dict:
 def copy_verdict(state: dict) -> Verdict:
     """state: from copy_state."""
     part = bool(state["not_compared"] or state["incomplete"] or state["not_searched"])
-    lines: list[Line] = [(text,) for text, on in ((AGAIN_FAINT, state["faint"]), (AGAIN_IN_PART, part), (AGAIN_ELSEWHERE, state["also_in"])) if on]
+    lines: list[Line] = [(text,) for text, on in ((AGAIN_ELSEWHERE, state["also_in"]), (AGAIN_FAINT, state["faint"]), (AGAIN_IN_PART, part)) if on]
     full = not lines
     return Verdict((lines or [(AGAIN,)]) + _redact(state), warning=not full or bool(state["redact"]))
 
@@ -209,14 +210,15 @@ def before_saving(first: dict, report: dict, faint: bool) -> list[Line]:
     """What the copy loses or keeps, one short line each."""
     lines: list[Line] = []
     if report["pictures"]:
-        lines.append(("⚠ Warning: pages %1 become pictures. Comments, links and form fields there are lost.", page_list(report["pictures"])))
+        lines.append(("⚠ Warning: each page listed becomes a picture and loses its comments, links and form fields. Page numbers: %1.", page_list(report["pictures"])))
     if first["layers"]:
-        lines.append(("Scanned pages lose their searchable text.",))
+        lines.append(("In a copy, scanned pages lose their searchable text.",))
     if report["traces"]:
-        lines.append(("Traces of hidden text stay visible on pages %1.", page_list(report["traces"])))
+        lines.append(("Traces of hidden text stay visible. Page numbers: %1.", page_list(report["traces"])))
     if first["faint"]:
         lines.append(("Faint text is removed too." if faint else "Faint text stays.",))
-    lines.append(("Document properties and text for screen readers are removed. Any comments, attachments, scripts and picture metadata stay.",))
+    lines.append(("Removed: document properties and text for screen readers.",))
+    lines.append(("Not removed, if present: attachments, scripts, picture metadata, and comments on pages that stay text.",))
     return lines
 
 
@@ -266,7 +268,7 @@ def groups(a: dict) -> list[Group]:
         by_page.setdefault(x["page"], []).append(_finding(KINDS["faint"], x))
     out = [Group(("Page %N1 (%N2)", str(n), str(len(rows))), rows) for n, rows in sorted(by_page.items())]
     if a["redact"]:
-        out.append(Group(("Redaction marks never applied (%1)", str(len(a["redact"]))),
+        out.append(Group(("Pages with unapplied redaction (%1)", str(len(a["redact"]))),
                          [Row(("Page %N1", str(n)), n, finding=False) for n in a["redact"]]))
     if a.get("also_in"):
         out.append(Group(("Still elsewhere in the copy (%1)", str(len(a["also_in"]))),
@@ -283,5 +285,5 @@ def _left_out(a: dict) -> list[Row]:
         places.setdefault(WHAT.get(x["what"], ELSEWHERE), []).append(x["page"])
     rows = [Row((f"Page %1: {what}" if len(set(pages)) == 1 else f"Pages %1: {what}", page_list(pages)), min(pages), finding=False)
             for what, pages in sorted(places.items(), key=lambda kv: (min(kv[1]), kv[0]))]
-    rows += [Row((NOT_SEARCHED.get(x, f"Not searched: {ELSEWHERE}"),), finding=False) for x in a.get("not_searched", ())]
+    rows += [Row((NOT_SEARCHED.get(x, f"Not searched for removed text: {ELSEWHERE}"),), finding=False) for x in a.get("not_searched", ())]
     return rows + ([Row((CUT,), finding=False)] if a["incomplete"] else [])

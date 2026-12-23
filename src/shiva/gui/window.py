@@ -159,7 +159,7 @@ class MainWindow(QMainWindow):
             self.set_status(tr("Wait for the current run to finish."))
             return
         if self.checkPage.state == "ready":
-            self.set_status("The copy on the Check page is not saved yet.")
+            self.set_status("Language not changed: the copy on the Check page is not saved yet.")
             return
         if code not in settings.ALLOWED["language"]:
             return

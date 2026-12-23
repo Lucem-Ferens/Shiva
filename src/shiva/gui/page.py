@@ -195,6 +195,10 @@ class TabPage(QWidget):
         self.toDecryptBtn.setAccessibleName(tr("Switch to Decrypt"))
         self.toDecryptBtn.clicked.connect(lambda: self.set_crypt_mode("decrypt"))
         bl.addWidget(self.toDecryptBtn, 0, Qt.AlignLeft); self.toDecryptBtn.setVisible(False)
+        self.toCheckBtn = link_button(QPushButton(tr("Hidden text is not checked here. Open the Check page")))      # Clean page, a PDF is listed
+        self.toCheckBtn.setAccessibleName(self.toCheckBtn.text())
+        self.toCheckBtn.clicked.connect(lambda: self.win.set_tab("check"))
+        bl.addWidget(self.toCheckBtn, 0, Qt.AlignLeft); self.toCheckBtn.setVisible(False)
         self.modeBox.setVisible(tab == "encrypt")     # after it has a parent: before, it is a window of its own
         self.modeEncBtn.clicked.connect(lambda: self.set_crypt_mode("encrypt"))
         self.modeDecBtn.clicked.connect(lambda: self.set_crypt_mode("decrypt"))
@@ -498,7 +502,7 @@ class TabPage(QWidget):
         outer.addLayout(brow)
         self.moreCleanBtn.setVisible(tab == "clean")      # it has a parent now
 
-        order = [self.addFilesBtn, self.addFolderBtn, self.removeSelectedBtn, self.clearBtn, self.emptyAddBtn, self.emptyFolderBtn, self.modeEncBtn, self.modeDecBtn, self.toEncryptBtn, self.toDecryptBtn,
+        order = [self.addFilesBtn, self.addFolderBtn, self.removeSelectedBtn, self.clearBtn, self.emptyAddBtn, self.emptyFolderBtn, self.modeEncBtn, self.modeDecBtn, self.toEncryptBtn, self.toDecryptBtn, self.toCheckBtn,
                  self.fileTable, self.encryptCopiesBtn, self.includeUncleanCheck, self.resultTable, self.showTechCheck, self.retryBtn, self.showFolderBtn, self.copyBtn, self.detailPane,
                  self.aboutShredLink,
                  self.shredCopiesCheck, self.shredAfterCheck, self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit, self.moreOptionsRow,
@@ -828,6 +832,7 @@ class TabPage(QWidget):
         if mode != "list":
             self.toEncryptBtn.setVisible(False)
             self.toDecryptBtn.setVisible(False)
+            self.toCheckBtn.setVisible(False)
         if mode == "list":
             self.moreCleanBtn.setVisible(self.tab == "clean")
         self.optionsScroll.setVisible(mode == "list")
@@ -1117,6 +1122,7 @@ class TabPage(QWidget):
         st = self.steps(); ticked = self.ticked()
         run_rows = self.run_rows(); infos = [r.info for r in run_rows]
         if self.tab == "clean":
+            self.toCheckBtn.setVisible(any(r.facts.fmt == "pdf" for r in self.rows))
             self.noteLabel.setText(dyn(m.options_note(st)))
         # what shredding does and does not promise sits under the box that causes it, only while that box is ticked
         # the About page is not reachable from the Encrypt page, so the full-disk sentence stays here

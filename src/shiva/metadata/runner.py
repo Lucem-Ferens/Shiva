@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import output, winjob
+from .. import errors, output, winjob
 from . import PDF_SLOW, CleanCancelled, CleanError, CleanOutcome, Unsupported, dispatch, worker
 
 MAX_BYTES = 256 * 1024 * 1024   # in-memory cap; larger files are Unsupported for now (no disk staging yet)
@@ -287,8 +287,7 @@ def write_new(data: bytes, base: Path, stem: str, tail: str, zone: int | None = 
     try:
         back = final.read_bytes()
     except OSError as e:
-        output.attach(e, output.Cleanup(output.LEFT, final))        # it is there, but nobody could check it
-        raise
+        raise CleanError(f"{final.name} was written but could not be read back: {e.strerror or e}", code=errors.COPY_UNCHECKED) from e
     if hashlib.sha256(back).digest() != hashlib.sha256(data).digest():
         try:
             still_ours = part_id != 0 and final.stat().st_ino == part_id

@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QFileDialog, QFrame, 
                                QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .. import check_model as c
-from .. import i18n, output, tokens
+from .. import errors, i18n, output, tokens
 from .. import ui_model as m
 from ..i18n import dyn, tr, trf
 from ..metadata import CleanCancelled, CleanError, runner
@@ -494,6 +494,8 @@ class CheckPage(QWidget):
             return
         if result is not None and c.verdict(result.answer).checked:
             self.checked = result
+            if self.win.statusLine.text() == tr(BUSY_TEXT):
+                self.win.set_status("Ready")
             self._show_findings()
             return
         text = c.CHECK_FAILED
@@ -520,7 +522,7 @@ class CheckPage(QWidget):
         if state == "failed":
             self.emptyState.set_texts(text, "")
         else:
-            self.emptyState.set_texts(tr("Drop one PDF to check it"), tr("Finds text that programs read and you don't see."))
+            self.emptyState.set_texts(tr("Drop one PDF to check it"), tr("Looks for text that programs read and you don't see."))
         self.fileLabel.setVisible(state != "empty")
         self.chooseBtn.setVisible(panes and not busy)
         self.banner.setVisible(panes and bool(self.banner.text()))
@@ -548,7 +550,7 @@ class CheckPage(QWidget):
             if a["no_copy"]:
                 lines.append(tr(c.NO_COPY[a["no_copy"]]))
             elif a["layers"]:
-                lines.append(tr("A copy loses the searchable text of scanned pages."))
+                lines.append(tr("In a copy, scanned pages lose their searchable text."))
         self.noteLabel.setText("\n".join(lines)); self.noteLabel.setVisible(bool(lines))
         self._fit()
 
@@ -642,10 +644,12 @@ class CheckPage(QWidget):
         n = self._number(it)
         if n >= 0:
             return n + by if 0 <= n + by < len(self._items) else -1
-        while it is not None and n < 0:
-            it = self.tree.itemBelow(it) if by > 0 else self.tree.itemAbove(it)
-            n = self._number(it)
-        return n
+        if it is None:
+            return -1
+        top = it.parent() or it                        # no finding: a group, or a row of a group that has none
+        at = self.tree.indexOfTopLevelItem(top)
+        found = [k for k, x in enumerate(self._items) if (self.tree.indexOfTopLevelItem(x.parent()) >= at) == (by > 0)]
+        return (found[0] if by > 0 else found[-1]) if found else -1
 
     def _step(self, by: int) -> None:
         self._select_finding(self._near(by))
@@ -726,7 +730,7 @@ class CheckPage(QWidget):
         if key != self._key():
             return
         if error is not None or got is None:
-            self.picture.show_message(trf("Page %1 could not be drawn.", str(key[1])))
+            self.picture.show_message(trf("Page %1 couldn't be drawn.", str(key[1])))
             self.retryBtn.setVisible(True)
             return
         w, h, raw = got
@@ -748,9 +752,9 @@ class CheckPage(QWidget):
         elif self.checked and self.checked.answer["no_copy"]:
             self.win.set_status(c.NO_COPY[self.checked.answer["no_copy"]])
         elif self.faintCheck.isVisible():
-            self.win.set_status("Tick the box for faint text first.")
+            self.win.set_status("Tick \"Also remove faint text\" first.")
         else:
-            self.win.set_status("There is nothing to take out of this file.")
+            self.win.set_status("No copy to make: these checks found no hidden text.")
 
     def make(self) -> None:
         src, faint = self.checked, self.faintCheck.isChecked()
@@ -778,7 +782,7 @@ class CheckPage(QWidget):
             self.win.set_status("Cancelled. Nothing was changed.")
         else:
             if isinstance(error, output.OutputFolderError):
-                text = "No copy was made: the folder of this file can't be written."
+                text = "No copy was made: the folder of this file can't be written. Copy the PDF to another folder and check it there."
             else:
                 text = result if isinstance(result, str) else c.failure(getattr(error, "code", None), True)
             self._set_banner(c.verdict(self.checked.answer), tr(text))
@@ -805,9 +809,13 @@ class CheckPage(QWidget):
             self.folder = self.folder or self.checked.path.parent
             self._show_state("ready")
             self.show_page(self.page)
-            text = tr("The copy could not be saved.")
-            for left in getattr(error, "cleanup_problems", []):
-                text = i18n.join([text, trf("An unfinished file may be left: %1", c.one_line(str(left.path), c.TIP))])
+            if getattr(error, "code", None) == errors.COPY_UNCHECKED:
+                text = tr("The copy was written but could not be read back, so it was not checked. Delete it and save again.")
+            else:
+                text = tr("The copy couldn't be saved. Choose another folder.")
+            for x in getattr(error, "cleanup_problems", []):
+                if x.outcome == output.LEFT:
+                    text = i18n.join([text, trf("An unfinished file may be left: %1", c.one_line(str(x.path), c.TIP))])
             self.win.set_status(text)
             self.folderBtn.setFocus()
             return

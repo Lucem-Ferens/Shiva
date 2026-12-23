@@ -20,6 +20,7 @@ NOT_CONTAINED = "not_contained"                  # Windows would not put the age
 CHANGED_DURING_RUN = "changed_during_run"
 VERIFY_FAILED = "verify_failed"
 CHANGED_AFTER_VERIFY = "changed_after_verify"
+COPY_UNCHECKED = "copy_unchecked"      # written under its final name, but it could not be read back
 RESTORE_INCOMPLETE = "restore_incomplete"
 
 _WIN_IN_USE = {32, 33}                   # ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
@@ -31,6 +32,8 @@ def classify(exc: BaseException, default: Path | None = None) -> tuple[str | Non
     from . import agecli, folder
     code = getattr(exc, "code", None)
     if isinstance(code, str) and isinstance(exc, (agecli.AgeError, folder.FolderRefused, folder.RestoreIncomplete)):
+        return code, None
+    if code == COPY_UNCHECKED:
         return code, None
     if isinstance(exc, FileExistsError):
         return OUTPUT_EXISTS, Path(exc.filename or (exc.args[0] if exc.args else default or "."))

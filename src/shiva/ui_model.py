@@ -703,6 +703,7 @@ FAIL_TEXT = {
     "changed_during_run": "The item changed while Shiva was working. Close any program that uses it and run again.",
     "verify_failed": "The trial decrypt did not match, so the encrypted copy was removed. Run again.",
     "changed_after_verify": "The output changed after it was verified. Delete it and run again.",
+    "copy_unchecked": "The copy was written but could not be read back, so it was not checked. Delete it and run again.",
     "restore_incomplete": "The folder was decrypted but could not be renamed. The data is in the hidden folder named in "
                           "the details. Rename or move it.",
 }

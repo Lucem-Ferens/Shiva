@@ -118,9 +118,9 @@ def test_both_checks_of_a_copy_are_listed_once():
 def test_what_is_said_before_saving():
     first = {**EMPTY, "layers": SOMETHING["layers"], "faint": [hit()]}
     lines = m.before_saving(first, {**REPORT, "pictures": [5, 2], "traces": [5]}, False)
-    assert [x[1:] for x in lines] == [("2, 5",), (), ("5",), (), ()] and lines[3] == ("Faint text stays.",)
+    assert [x[1:] for x in lines] == [("2, 5",), (), ("5",), (), (), ()] and lines[3] == ("Faint text stays.",)
     assert ("Faint text is removed too.",) in m.before_saving(first, REPORT, True)
-    assert len(m.before_saving(EMPTY, REPORT, False)) == 1
+    assert len(m.before_saving(EMPTY, REPORT, False)) == 2
 
 
 def test_only_known_codes_have_a_sentence_of_their_own():
@@ -155,18 +155,18 @@ def test_every_name_of_the_engine_has_words():
 def test_findings_are_grouped_by_page():
     a = {**EMPTY, **SOMETHING, "found": [hit(2), hit(1, "tiny", " ")], "not_compared": left("text inside a font", 1, 2, 3) + left("page not checked", 3), "redact": [3]}
     got = m.groups(a)
-    assert [g.title for g in got] == [("Page %N1 (%N2)", "1", "4"), ("Page %N1 (%N2)", "2", "1"), ("Redaction marks never applied (%1)", "1"), ("Not checked (%1)", "3")]
+    assert [g.title for g in got] == [("Page %N1 (%N2)", "1", "4"), ("Page %N1 (%N2)", "2", "1"), ("Pages with unapplied redaction (%1)", "1"), ("Not checked (%1)", "3")]
     assert got[0].rows[0].line == ("Too small to read: (text can't be listed)",)
     assert got[1].rows[0].line == ("Covered: %1", "\u2068secret\u2069")
-    assert [r.line for r in got[3].rows] == [("Pages %1: text inside a font", "1-3"), ("Page %1: page not checked", "3"), (m.CUT,)]
+    assert [r.line for r in got[3].rows] == [("Pages %1: text inside a font", "1-3"), ("Page %1: nothing checked", "3"), (m.CUT,)]
     assert not any(r.finding for r in got[3].rows) and all(r.finding for r in got[0].rows)
 
 
 def test_places_outside_the_pages_are_listed_for_a_copy():
     state = m.copy_state({**REPORT, "also_in": [{"text": "x", "where": "a link"}, {"text": "y", "where": "new"}], "not_searched": ["attached files", "new"]}, EMPTY)
     got = m.groups(state)
-    assert [r.line[0] for g in got for r in g.rows] == ["In a link: %1", "In another part of the file: %1", "Not searched: attached files",
-                                                       "Not searched: another part of the file"]
+    assert [r.line[0] for g in got for r in g.rows] == ["In a link: %1", "In another part of the file: %1", "Not searched for removed text: attached files",
+                                                       "Not searched for removed text: another part of the file"]
 
 
 def test_an_unknown_name_of_the_helper_is_never_shown():
@@ -208,9 +208,9 @@ def test_nothing_unseen_pushes_the_words_out_of_a_row(before):
 def test_a_replaced_text_is_shown_from_where_it_differs():
     same = "The same words on this page. " * 30
     row = m.groups({**EMPTY, "different": [{"page": 1, "read": same + "Pay 900 now.", "drawn": same + "Pay 100 now."}]})[0].rows[0]
-    assert row.line == ("Replaced for programs: %1", "\u2068900 now.\u2069") and row.text.startswith("The same")
+    assert row.line == ("Programs read other text: %1", "\u2068900 now.\u2069") and row.text.startswith("The same")
     row = m.groups({**EMPTY, "different": [{"page": 1, "read": " ", "drawn": "Pay"}]})[0].rows[0]
-    assert row.line == ("Replaced for programs: (text can't be listed)",)
+    assert row.line == ("Programs read other text: (text can't be listed)",)
     zh = "同一頁的文字" * 60
     row = m.groups({**EMPTY, "different": [{"page": 1, "read": zh + "九百", "drawn": zh + "一百"}]})[0].rows[0]
     assert "九百" in row.line[1]

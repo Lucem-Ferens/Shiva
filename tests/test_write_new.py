@@ -4,8 +4,9 @@ import sys
 
 import pytest
 
-from shiva import output
+from shiva import errors, output
 from shiva.metadata import CleanError, runner
+from shiva.ui_model import FAIL_TEXT
 
 ntfs = pytest.mark.skipif(sys.platform != "win32", reason="alternate streams need NTFS")
 
@@ -47,9 +48,9 @@ def test_a_file_that_cannot_be_read_back_is_named(tmp_path, monkeypatch):
     def locked(*_a):
         raise PermissionError("locked")
     monkeypatch.setattr(runner.Path, "read_bytes", locked)
-    with pytest.raises(PermissionError) as e:
+    with pytest.raises(CleanError, match=r"a\.pdf was written") as e:
         runner.write_new(b"data", tmp_path, "a", ".pdf")
-    assert [x.path for x in e.value.cleanup_problems] == [tmp_path / "a.pdf"] and names(tmp_path) == ["a.pdf"]
+    assert errors.classify(e.value)[0] == errors.COPY_UNCHECKED in FAIL_TEXT and names(tmp_path) == ["a.pdf"]
 
 
 @ntfs

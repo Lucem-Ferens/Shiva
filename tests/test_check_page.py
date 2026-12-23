@@ -123,7 +123,7 @@ def test_it_is_the_first_page(w):
 
 def test_findings_are_listed_and_the_first_is_shown(w, pdf, engine):
     pg = checked(w, pdf)
-    assert pg.state == "found" and "Hidden text found. Places: 2. Pages: 2." in pg.banner.text() and pg.banner.text().startswith("⚠")
+    assert pg.state == "found" and "Hidden text found. Places: 2. Pages affected: 2." in pg.banner.text() and pg.banner.text().startswith("⚠")
     assert [(a, [plain(x) for x in b]) for a, b in rows(pg)] == [("Page 1 (1)", ["Covered: IGNORE"]), ("Page 2 (1)", ["Covered: SECOND"])]
     assert pg.detail.toPlainText() == "IGNORE" and pg.countLabel.text() == "1 of 2" and pg.primaryBtn.text() == "Make copy"
     until(lambda: engine.drawn == [(False, 1)] and pg.picture.image is not None)
@@ -136,7 +136,7 @@ def test_nothing_found_offers_no_copy(w, pdf, engine):
     pg = checked(w, pdf)
     assert pg.banner.text() == c.NOTHING and not pg.primaryBtn.isVisible() and pg.nothingLabel.isVisible()
     w._press_primary()
-    assert w.statusLine.text() == "There is nothing to take out of this file."
+    assert w.statusLine.text() == "No copy to make: these checks found no hidden text."
 
 
 def test_faint_text_needs_its_box(w, pdf, engine):
@@ -171,6 +171,10 @@ def test_previous_and_next_start_from_the_row(w, pdf, engine):
     pg.tree.setCurrentItem(pg.tree.topLevelItem(1))
     pg.nextBtn.click()
     assert pg.countLabel.text() == "2 of 2"
+    pg.tree.collapseAll(); pg.tree.setCurrentItem(pg.tree.topLevelItem(0))
+    assert not pg.prevBtn.isEnabled()
+    pg.nextBtn.click()
+    assert pg.countLabel.text() == "1 of 2"
     pg.tree.setCurrentItem(pg.tree.topLevelItem(2).child(0))
     assert not pg.nextBtn.isEnabled() and pg.page == 3
     pg.prevBtn.click()
@@ -202,6 +206,19 @@ def test_another_kind_of_file_through_the_real_helper(w, tmp_path):
     path = tmp_path / "notes.pdf"
     path.write_bytes(b"just some words")
     assert checked(w, path).emptyState.text() == "This file can't be opened as a PDF."
+
+
+def test_the_clean_page_points_here_when_a_pdf_is_listed(w, tmp_path):
+    page = w.pages["clean"]
+    w.nav["clean"].setChecked(True)
+    (tmp_path / "a.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "b.pdf").write_bytes(make(VISIBLE))
+    w.add_paths([tmp_path / "a.txt"]); w.wait_for_probes()
+    assert not page.toCheckBtn.isVisible()
+    w.add_paths([tmp_path / "b.pdf"]); w.wait_for_probes()
+    assert page.toCheckBtn.isVisible()
+    page.toCheckBtn.click()
+    assert w.view() == "check"
 
 
 # ---------------------------------------------------------------- refusals and cancel
@@ -291,7 +308,7 @@ def test_a_failed_save_keeps_the_copy(w, pdf, engine, monkeypatch, tmp_path):
     pg.primaryBtn.click()
     w.close()                                       # asked to close while it saves
     until(lambda: pg.state != "saving")
-    assert w.isVisible() and pg.state == "ready" and pg.copy is not None and pg.folderBtn.isVisible() and "could not be saved" in w.statusLine.text()
+    assert w.isVisible() and pg.state == "ready" and pg.copy is not None and pg.folderBtn.isVisible() and "couldn't be saved" in w.statusLine.text()
     monkeypatch.setattr(runner, "write_new", real)
     other = tmp_path / "other"; other.mkdir()
     monkeypatch.setattr(check.QFileDialog, "getExistingDirectory", lambda *_a: str(other))
@@ -340,7 +357,7 @@ def test_a_page_that_cannot_be_drawn_can_be_tried_again(w, pdf, engine, monkeypa
     monkeypatch.setattr(runner, "page_picture", bad)
     pg = checked(w, pdf)
     until(lambda: pg.retryBtn.isVisible())
-    assert pg.picture.message == "Page 1 could not be drawn." and pg.primaryBtn.isVisible()
+    assert pg.picture.message == "Page 1 couldn't be drawn." and pg.primaryBtn.isVisible()
     monkeypatch.setattr(runner, "page_picture", good)
     pg.retryBtn.click()
     until(lambda: pg.picture.image is not None)
