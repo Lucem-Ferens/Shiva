@@ -2,16 +2,16 @@
 
 ![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
-![Status: early, 0.5.0](https://img.shields.io/badge/status-early%200.5.0-orange)
+![Status: early, 0.6.0](https://img.shields.io/badge/status-early%200.6.0-orange)
 
 Check PDFs for text that people do not see, clean metadata and encrypt files, from one small portable Windows window.
 
-> **Early version (0.5.0). Do not use it on important files.** Expect defects and keep a separate copy of anything you
+> **Early version (0.6.0). Do not use it on important files.** Expect defects and keep a separate copy of anything you
 > process. See [Limits](#limits).
 
 - **Check** a PDF for text that a program or an AI reads and a person does not see: covered, not drawn, in the colour of its background, too
   small or outside the page. Shiva lists it beside a picture of the page and can save a copy without it, checked again. The original is never changed.
-- **Clean** metadata from copies of images, audio, PDF, Office and OpenDocument files and ZIP archives. Originals are never changed.
+- **Clean** metadata from copies of images, audio, PDF, Office, OpenDocument, EPUB and ZIP files. Originals are never changed.
 - **Encrypt** files and folders with [age](https://github.com/FiloSottile/age): a password, or recipients' public keys
   (standard, post-quantum, SSH). The unmodified official age programs do the encryption; the results are ordinary age
   files.
