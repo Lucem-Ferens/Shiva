@@ -127,3 +127,19 @@ def test_the_self_test_runs_outside_the_repository_with_the_system_drive(monkeyp
     said[0] = "ISOLATION_OFF\nSELFTEST_OK\n"        # a build whose file reader cannot be isolated is not shipped
     with pytest.raises(SystemExit):
         build.selftest(tmp_path)
+
+
+def test_the_libraries_of_a_wheel_go_beside_the_program(tmp_path):
+    (tmp_path / "some.libs").mkdir()
+    (tmp_path / "some.libs" / "a-1.dll").write_bytes(b"a")
+    build.move_wheel_libs(tmp_path)
+    assert [p.name for p in tmp_path.rglob("*")] == ["a-1.dll"]
+
+
+def test_the_build_stops_when_a_library_has_the_name_of_another(tmp_path):
+    (tmp_path / "some.libs").mkdir()
+    (tmp_path / "some.libs" / "a.dll").write_bytes(b"a")
+    (tmp_path / "a.dll").write_bytes(b"other")
+    with pytest.raises(SystemExit):
+        build.move_wheel_libs(tmp_path)
+    assert (tmp_path / "a.dll").read_bytes() == b"other"

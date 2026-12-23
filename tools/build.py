@@ -255,6 +255,7 @@ def main() -> int:
     shutil.rmtree(out, ignore_errors=True)
     dist.mkdir(exist_ok=True)
     shutil.copytree(src_dist, out)
+    move_wheel_libs(out)
 
     for e in AGE_DIR.glob("*.exe"):  # the silent-skip pitfall: assert instead of trusting
         if not (out / "age" / e.name).is_file():
@@ -326,6 +327,17 @@ def main() -> int:
     write_sbom(dist / f"{name}-sbom.cdx.json", version, packages, manifest["age"]["version"], source_commit())
     print(f"OK {zip_path.name}  {zip_path.stat().st_size / 1e6:.1f} MB  sha256={digest}")
     return 0
+
+
+def move_wheel_libs(out: Path) -> None:
+    """Put the libraries of NAME.libs folders beside Shiva.exe, where Windows always looks for them. A wheel adds its folder to the
+    search only when it sees that folder, and the isolated file reader can open the listed files but sees no folders."""
+    for folder in sorted(out.glob("*.libs")):
+        for f in sorted(folder.iterdir()):
+            if f.suffix.lower() != ".dll" or (out / f.name).exists():
+                die(f"{folder.name}/{f.name} cannot be moved beside Shiva.exe")
+            f.rename(out / f.name)
+        folder.rmdir()
 
 
 def write_isolation_list(out: Path) -> None:
