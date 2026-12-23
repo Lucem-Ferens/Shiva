@@ -5,6 +5,7 @@ Shiva is **not** one mandatory workflow. Each function works on its own; the com
 
 | Function | Standalone use | Needs the others? |
 |---|---|---|
+| Check for hidden text | "Check" page | No |
 | Clean metadata | "Clean metadata" button | No |
 | Encrypt / decrypt | "Encrypt" / "Decrypt" buttons | No |
 | Shred | "Shred" button | No |
@@ -12,6 +13,25 @@ Shiva is **not** one mandatory workflow. Each function works on its own; the com
 
 Status legend: **done** = in the current code, **later** = needs a bundled tool
 or further work first, **no** = deliberately not supported (the file is refused or reported "not cleaned").
+
+## Check for hidden text
+PDF only, one file at a time, up to 256 MB. At most 300 pages and about 90 seconds are checked; pages beyond that are named as not checked.
+| Input | Status |
+|---|---|
+| Text that is covered, not drawn, in the colour of its background, too small, outside the page or without a shape | found and listed; a copy without it can be saved |
+| Very pale text | listed apart; stays in the copy unless you tick the box |
+| Text that programs read differently from what the page shows (`/ActualText`) | listed; removed in the copy |
+| Searchable text on a scanned page | shown, but it cannot be compared with the picture; removed in the copy |
+| Redaction marks that were never applied | named |
+| PDF with an owner password, a signature or an XFA form | checked only, no copy |
+| PDF that needs a password to open | no |
+| Word and other formats | later |
+
+The copy is checked again before it can be saved. A page whose hidden and visible text cannot be separated becomes a picture in the copy, or no copy
+is made; Shiva says so before you save. The empty space that removed text leaves can still show how long it was.
+
+Not found, for example: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost in a busy picture;
+faint text drawn as shapes; anything another viewer draws differently. A file built to attack the program that reads it could make the check report nothing.
 
 ## Encryption (age 1.4.0, bundled)
 Format-independent: age encrypts a byte stream, so any file type works.

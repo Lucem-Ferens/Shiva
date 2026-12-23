@@ -4,11 +4,13 @@
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![Status: early, 0.5.0](https://img.shields.io/badge/status-early%200.5.0-orange)
 
-Clean metadata, encrypt and shred files, from one small portable Windows window.
+Check PDFs for text that people do not see, clean metadata, encrypt and shred files, from one small portable Windows window.
 
 > **Early version (0.5.0). Do not use it on important files.** Expect defects and keep a separate copy of anything you
 > process. See [Limits](#limits).
 
+- **Check** a PDF for text that a program or an AI reads and a person does not see: covered, not drawn, in the colour of its background, too
+  small or outside the page. Shiva lists it beside a picture of the page and can save a copy without it, checked again. The original is never changed.
 - **Clean** metadata from copies of images, audio, PDF, Office and OpenDocument files and ZIP archives. Originals are never changed.
 - **Encrypt** files and folders with [age](https://github.com/FiloSottile/age): a password, or recipients' public keys
   (standard, post-quantum, SSH). The unmodified official age programs do the encryption; the results are ordinary age
@@ -34,7 +36,7 @@ Shiva relies on established open-source projects where they fit:
 |---|---|
 | [age](https://github.com/FiloSottile/age) | Encryption, decryption and keys |
 | [pikepdf](https://github.com/pikepdf/pikepdf) with [qpdf](https://github.com/qpdf/qpdf) | PDF cleaning |
-| [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) with PDFium | Turning PDF pages into images (optional) |
+| [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) with PDFium | Checking PDFs for hidden text, turning PDF pages into images |
 | [Pillow](https://github.com/python-pillow/Pillow) | Reading and writing images |
 | [MAT2](https://github.com/jvoisin/mat2) (code adapted) | Office, OpenDocument and ZIP cleaning |
 | [EFF Large Wordlist](https://www.eff.org/dice) | Random-word passwords |
@@ -49,6 +51,8 @@ Full list: [`docs/threat-model.md`](docs/threat-model.md).
 
 - **Shredding is best effort.** On SSDs, NTFS (journal), shadow copies and cloud-synced folders, overwritten data can
   survive. Full-disk encryption is the stronger protection.
+- **The check finds only what it looks for.** For example, it misses a font that shows one letter and reads as another, or a changed reading
+  order. "No hidden text found" is about these checks only. Details: [`docs/formats.md`](docs/formats.md#check-for-hidden-text).
 - **Cleaning removes only what it knows about.** Visible content, watermarks, pixel-noise fingerprints, file names, sizes
   and new timestamps stay. JPEG and WebP data hidden in the pixels is not reliably removed. Files over 256 MB are not cleaned.
 - **Untrusted files:** cleaning runs in a separate helper process, which is not a sandbox and has your user's rights.
