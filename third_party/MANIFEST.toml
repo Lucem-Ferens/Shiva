@@ -45,7 +45,7 @@ update_mechanism = "monthly manual diff of upstream vs base version"
 last_reviewed = "2026-12-14"
 
 [bleachbit]
-kind = "tracked"            # no BleachBit code is ported (checked 2026-11-04); shred.py is our own and only cites its documentation
+kind = "tracked"            # no BleachBit code is ported (checked 2026-11-04); wipe.py is our own and only cites its documentation
 repo = "bleachbit/bleachbit"
 version = "6.0.6"           # version noted on 2026-11-02; reference only
 license = "GPL-3.0-or-later"
