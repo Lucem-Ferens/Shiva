@@ -11,7 +11,7 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 | You share a file and do not want hidden metadata (location, author, camera, revision history, comments) to travel with it | Remove the categories listed in `formats.md` and say what was removed, what was kept and what could not be checked |
 | A file is stored or sent where others may read it (cloud folder, e-mail, USB stick, lost laptop) | Encrypt it with the official age tool to a password or to recipient keys, then check that the result opens before anything is destroyed |
 | A file you no longer want sits on your drive | Overwrite and delete it, warn when the drive type makes that unreliable, and never call the result "secure deletion" |
-| A file from an untrusted source is opened for checking or cleaning | Parse it in a separate helper process with a memory limit and a time limit, isolated in a Windows app container, so a broken or hostile file fails the helper and does not reach your other files or the network |
+| A file from an untrusted source is opened for checking or cleaning | Parse it in a separate helper process with a memory limit and a time limit, isolated in a Windows app container, so a broken or hostile file fails the helper and has no network and little access to other files (see trust boundary 2) |
 | A tampered download or bundled program | Pin the bundled age binaries and the Python packages by version and SHA-256, check them when building, publish the SHA-256 of each release |
 
 ## Not protected against
