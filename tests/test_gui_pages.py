@@ -25,7 +25,7 @@ QApplication.instance() or QApplication([])
 def w(monkeypatch):
     from shiva import storage
     monkeypatch.setattr(storage, "assess", lambda p: storage.StorageInfo(p, drive_kind="hdd", filesystem="exFAT"))
-    win = MainWindow()
+    win = MainWindow(); win.nav["clean"].setChecked(True)
     # the Office category dialog is modal; tests take its default ticks unless they replace this hook
     monkeypatch.setattr(win, "choose_office_categories", lambda name, cats, remaining: (
         [c["key"] for c in cats if c.get("selectable", True) and c.get("default_checked", True)], False))
@@ -48,9 +48,9 @@ def run_and_wait(win, timeout=30.0):
 # ---------------------------------------------------------------- shell
 def test_navigation_and_accessible_names(w):
     assert [b.accessibleName() for b in w.nav.values()] == [
-        "Clean metadata", "Encrypt", "Shred, Overwrite and delete", "Settings", "About"]
+        "Check", "Clean metadata", "Encrypt", "Shred, Overwrite and delete", "Settings", "About"]
     assert w.current_tab() == "clean"
-    for sc in [s for s in w.findChildren(QShortcut) if s.key().toString() == "Ctrl+3"]:
+    for sc in [s for s in w.findChildren(QShortcut) if s.key().toString() == "Ctrl+4"]:
         sc.activated.emit()
     assert w.current_tab() == "shred"
     assert "combine" not in w.nav and len(w.pages) == 3

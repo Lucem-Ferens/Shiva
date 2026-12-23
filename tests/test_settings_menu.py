@@ -45,7 +45,7 @@ def test_read_only_folder_does_not_raise(tmp_path, monkeypatch):
 @pytest.fixture
 def win(sdir):
     app = QApplication.instance() or QApplication([])
-    w = MainWindow()
+    w = MainWindow(); w.nav["clean"].setChecked(True)
     yield w
     w.close(); i18n.uninstall()
 

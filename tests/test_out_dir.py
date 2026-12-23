@@ -217,7 +217,7 @@ QApplication.instance() or QApplication([])
 def w(monkeypatch):
     from shiva import storage
     monkeypatch.setattr(storage, "assess", lambda p: storage.StorageInfo(p, drive_kind="hdd", filesystem="exFAT"))
-    win = MainWindow()
+    win = MainWindow(); win.nav["clean"].setChecked(True)
     yield win
     win._pool.shutdown(wait=False, cancel_futures=True)
 

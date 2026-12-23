@@ -63,6 +63,17 @@ STILL_FOUND = "No copy was made: the second check still found hidden text."
 NOT_FINISHED = "No copy was made: the second check did not finish."
 
 
+ABOUT_TITLE = "About the check"
+ABOUT = (
+    "The check finds text that is not drawn, covered, the same colour as its background, too small, outside the page, or without a shape.",
+    "For example, it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost "
+    "in a busy picture; faint text drawn as shapes; anything another viewer draws differently.",
+    "\"No hidden text found\" is about these checks only.",
+    "A file made to attack the reader could make it report nothing.",
+    "The copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.",
+    "The original file is never changed.")
+
+
 # ------------------------------------------------------------------------------------------------ text from a file
 
 # letters, signs and joiners without a shape that Unicode does not call format characters
@@ -253,10 +264,10 @@ def groups(a: dict) -> list[Group]:
         by_page.setdefault(x["page"], []).append(_finding(LAYER, x))
     for x in a["faint"]:
         by_page.setdefault(x["page"], []).append(_finding(KINDS["faint"], x))
-    out = [Group(("Page %1 (%2)", str(n), str(len(rows))), rows) for n, rows in sorted(by_page.items())]
+    out = [Group(("Page %N1 (%N2)", str(n), str(len(rows))), rows) for n, rows in sorted(by_page.items())]
     if a["redact"]:
         out.append(Group(("Redaction marks never applied (%1)", str(len(a["redact"]))),
-                         [Row(("Page %1", str(n)), n, finding=False) for n in a["redact"]]))
+                         [Row(("Page %N1", str(n)), n, finding=False) for n in a["redact"]]))
     if a.get("also_in"):
         out.append(Group(("Still elsewhere in the copy (%1)", str(len(a["also_in"]))),
                          [Row((f"In {WHERE.get(x['where'], ELSEWHERE)}: %1", one_line(x["text"])), 0, x["text"], finding=False) for x in a["also_in"]]))

@@ -23,7 +23,7 @@ def w(monkeypatch, tmp_path):
     from shiva import storage
     monkeypatch.setattr(storage, "assess", lambda p: storage.StorageInfo(p, drive_kind="hdd", filesystem="exFAT"))
     monkeypatch.setenv("SHIVA_SETTINGS_DIR", str(tmp_path / "settings"))
-    win = MainWindow()
+    win = MainWindow(); win.nav["clean"].setChecked(True)
     yield win
     win._pool.shutdown(wait=False, cancel_futures=True)
 

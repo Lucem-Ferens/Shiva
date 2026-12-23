@@ -121,9 +121,10 @@ QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QPlainTextEdit:focus { border:
 QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled, QPlainTextEdit:disabled { background: $bg; border: 1px dashed $line; color: $disabled_text; }
 QLineEdit[invalid="true"] { border: 1px solid $error; }
 QLineEdit[invalid="true"]:focus { border: ${f_width}px solid $error; }
-QTableWidget { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; gridline-color: $line; selection-background-color: $selected; selection-color: $text; }
-QTableWidget::item { border-bottom: 1px solid $line; }
-QTableWidget::item:hover { background: $surface_strong; }
+QTableWidget, QTreeWidget { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; gridline-color: $line; selection-background-color: $selected; selection-color: $text; }
+QTableWidget::item, QTreeWidget::item { border-bottom: 1px solid $line; }
+QTableWidget::item:hover, QTreeWidget::item:hover { background: $surface_strong; }
+QTreeWidget::item { padding: ${s1}px 0; }
 QHeaderView::section { background: $sunken; color: $text_secondary; border: 0; border-bottom: 1px solid $line; padding: ${s1}px ${s2}px; font-weight: 600; }
 QLabel#keepQualityHint, QLabel#keepPartsHint, QLabel#uncleanHint, QLabel#warningNote { background: $warning_bg; color: $text; border: 1px solid $warning; border-radius: ${r_control}px; padding: ${s2}px ${s3}px; }
 QGroupBox { border: 0; margin-top: ${s4}px; padding: 0; font-weight: 600; }

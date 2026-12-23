@@ -290,7 +290,7 @@ def test_closing_the_window_during_a_scan_cancels_the_run_and_starts_no_worker(t
     app = QApplication.instance() or QApplication([])
     monkeypatch.setattr(storage, "assess", lambda p: storage.StorageInfo(p, drive_kind="hdd", filesystem="exFAT"))
     win = gui.MainWindow()
-    page = win.current_page()
+    page = win.pages["clean"]; win.nav["clean"].setChecked(True)
     page.pwEdit.setText("secret passphrase 1")
     pdf = tmp_path / "x.pdf"; pdf.write_bytes(b"%PDF-1.4")
     row = SimpleNamespace(path=pdf, info=SimpleNamespace(can_unclean=False),

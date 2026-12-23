@@ -208,7 +208,8 @@ def _one(s: str) -> str:
     return s
 
 
-def _join(pieces: list[str]) -> str:
+def join(pieces: list[str]) -> str:
+    """Sentences in a row: a space between them, none after a CJK full stop."""
     out = ""
     for p in pieces:
         out += ("" if (not out or _END_CJK.search(out)) else " ") + p
@@ -221,7 +222,7 @@ def _line(line: str) -> str:
         return t
     pieces = _SENT.split(line)
     if len(pieces) > 1:
-        return _join([_one(p) for p in pieces])
+        return join([_one(p) for p in pieces])
     return line
 
 

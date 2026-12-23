@@ -135,7 +135,10 @@ class _NavIcon(QWidget):
         p.setPen(QPen(col, self.STROKE, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
         fill = QBrush(col) if self.filled else Qt.NoBrush
         pt = QPointF
-        if self.tab == "clean":
+        if self.tab == "check":
+            p.setBrush(fill); p.drawEllipse(pt(7, 7), 4.5, 4.5)
+            p.drawLine(pt(10.4, 10.4), pt(14, 14))
+        elif self.tab == "clean":
             for y, x2 in ((3, 14), (8, 10), (13, 14)):
                 p.drawLine(pt(2, y), pt(x2, y))
             if self.filled:

@@ -18,7 +18,7 @@ QApplication.instance() or QApplication([])
 
 @pytest.fixture
 def w():
-    win = MainWindow()
+    win = MainWindow(); win.nav["clean"].setChecked(True)
     win.resize(960, 640); win.show(); QApplication.processEvents()
     yield win
     win._pool.shutdown(wait=False, cancel_futures=True)

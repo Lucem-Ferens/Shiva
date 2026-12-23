@@ -1109,5 +1109,165 @@
     <message><source>title (required by EPUB)</source><translation>標題（EPUB 必備）</translation></message>
     <message><source>book identifier (replaced)</source><translation>書籍識別碼（已替換）</translation></message>
     <message><source>embedded fonts (copied unchanged)</source><translation>內嵌字型（原樣複製）</translation></message>
+    <message><source>Check</source><translation>檢查</translation></message>
+    <message><source>Choose PDF...</source><translation>選擇 PDF...</translation></message>
+    <message><source>Choose PDF</source><translation>選擇 PDF</translation></message>
+    <message><source>PDF files</source><translation>PDF 檔案</translation></message>
+    <message><source>All files</source><translation>所有檔案</translation></message>
+    <message><source>Drop one PDF to check it</source><translation>把一個 PDF 拖到這裡檢查</translation></message>
+    <message><source>Finds text that programs read and you don't see.</source><translation>找出程式讀得到、您卻看不到的文字。</translation></message>
+    <message><source>Making the copy and checking it...</source><translation>正在製作副本並檢查...</translation></message>
+    <message><source>Saving...</source><translation>儲存中...</translation></message>
+    <message><source>%1 %N2 s</source><translation>%1 %2 秒</translation></message>
+    <message><source>Progress</source><translation>進度</translation></message>
+    <message><source>Make copy</source><translation>製作副本</translation></message>
+    <message><source>Save copy</source><translation>儲存副本</translation></message>
+    <message><source>Back to findings</source><translation>回到檢查結果</translation></message>
+    <message><source>Try again</source><translation>再試一次</translation></message>
+    <message><source>Choose folder</source><translation>選擇資料夾</translation></message>
+    <message><source>Full text</source><translation>全文</translation></message>
+    <message><source>Full text...</source><translation>全文...</translation></message>
+    <message><source>Previous finding</source><translation>上一項結果</translation></message>
+    <message><source>Next finding</source><translation>下一項結果</translation></message>
+    <message><source>Previous page</source><translation>上一頁</translation></message>
+    <message><source>Next page</source><translation>下一頁</translation></message>
+    <message><source>Findings by page</source><translation>各頁的檢查結果</translation></message>
+    <message><source>Text of the selected finding</source><translation>所選結果的文字</translation></message>
+    <message><source>Before you save the copy</source><translation>儲存副本之前</translation></message>
+    <message><source>Nothing to list.</source><translation>沒有可列出的項目。</translation></message>
+    <message><source>No place to mark on the page.</source><translation>頁面上沒有可標示的位置。</translation></message>
+    <message><source>Programs read:</source><translation>程式讀到的：</translation></message>
+    <message><source>The page shows:</source><translation>頁面顯示的：</translation></message>
+    <message><source>Also remove faint text (%1)</source><translation>一併移除淡色文字（%1）</translation></message>
+    <message><source>A copy loses the searchable text of scanned pages.</source><translation>副本會失去掃描頁的可搜尋文字。</translation></message>
+    <message><source>Page %N1, %2, %N3 of %N4</source><translation>第 %1 頁，%2，第 %3 項，共 %4 項</translation></message>
+    <message><source>%N1 of %N2</source><translation>%1／%2</translation></message>
+    <message><source>Page %N1 of %N2</source><translation>第 %1 頁，共 %2 頁</translation></message>
+    <message><source>Picture of page %1 of %2</source><translation>第 %1 頁的圖片，共 %2 頁</translation></message>
+    <message><source>Outlined: finding %1 of %2.</source><translation>已框出：第 %1 項，共 %2 項。</translation></message>
+    <message><source>Loading page %1...</source><translation>正在載入第 %1 頁...</translation></message>
+    <message><source>Page %1 could not be drawn.</source><translation>無法畫出第 %1 頁。</translation></message>
+    <message><source>Check one PDF at a time.</source><translation>一次檢查一個 PDF。</translation></message>
+    <message><source>Save the copy or go back to the findings first.</source><translation>請先儲存副本，或回到檢查結果。</translation></message>
+    <message><source>The copy on the Check page is not saved yet.</source><translation>「檢查」頁的副本還沒儲存。</translation></message>
+    <message><source>Choose a PDF first.</source><translation>請先選擇 PDF。</translation></message>
+    <message><source>There is nothing to take out of this file.</source><translation>這個檔案沒有可以移除的內容。</translation></message>
+    <message><source>Previous results cleared.</source><translation>已清除先前的結果。</translation></message>
+    <message><source>Choose Check, Clean metadata, Encrypt or Shred.</source><translation>選擇「檢查」、「清理中繼資料」、「加密」或「銷毀」。</translation></message>
+    <message><source>Not saved yet.</source><translation>尚未儲存。</translation></message>
+    <message><source>Saved %1.</source><translation>已儲存 %1。</translation></message>
+    <message><source>Saves as %1</source><translation>儲存為 %1</translation></message>
+    <message><source>The copy could not be saved.</source><translation>無法儲存副本。</translation></message>
+    <message><source>An unfinished file may be left: %1</source><translation>可能留下未完成的檔案：%1</translation></message>
+    <message><source>The name was taken, so a number was added.</source><translation>這個名稱已有檔案，所以加上了編號。</translation></message>
+    <message><source>The "from the internet" mark can't be kept on this drive.</source><translation>這個磁碟機無法保留「來自網際網路」的標記。</translation></message>
+    <message><source>This PDF is larger than 256 MB, so it can't be checked.</source><translation>這個 PDF 超過 256 MB，無法檢查。</translation></message>
+    <message><source>This file can't be read.</source><translation>無法讀取這個檔案。</translation></message>
+    <message><source>This file can't be opened as a PDF.</source><translation>無法把這個檔案當作 PDF 開啟。</translation></message>
+    <message><source>Tick the box for faint text first.</source><translation>請先勾選淡色文字的選項。</translation></message>
+    <message><source>No copy was made: the folder of this file can't be written.</source><translation>沒有製作副本：這個檔案所在的資料夾無法寫入。</translation></message>
+    <message><source>This PDF could not be checked.</source><translation>無法檢查這個 PDF。</translation></message>
+    <message><source>This PDF needs a password to open, so it can't be checked.</source><translation>這個 PDF 需要密碼才能開啟，無法檢查。</translation></message>
+    <message><source>The check took too long and was stopped.</source><translation>檢查花費太久，已停止。</translation></message>
+    <message><source>No hidden text found in these checks.</source><translation>這些檢查沒有找到隱藏文字。</translation></message>
+    <message><source>Checked in part. No hidden text found in the parts that were checked.</source><translation>只檢查了一部分。已檢查的部分沒有找到隱藏文字。</translation></message>
+    <message><source>Hidden text found. Places: %1. Pages: %2.</source><translation>找到隱藏文字。共 %1 處，分布於 %2 頁。</translation></message>
+    <message><source>Scanned pages have a text layer. Programs read it; it was not compared with the picture. Pages: %1.</source><translation>掃描頁帶有文字層。程式會讀取它；這裡沒有拿它與圖片比對。共 %1 頁。</translation></message>
+    <message><source>Faint text found. Places: %1. Pages: %2. It is easy to miss.</source><translation>找到淡色文字，容易漏看。共 %1 處，分布於 %2 頁。</translation></message>
+    <message><source>Part of this file was not checked.</source><translation>這個檔案有一部分沒有檢查。</translation></message>
+    <message><source>A redaction mark was never applied. Pages: %1.</source><translation>有塗黑標記從未套用。共 %1 頁。</translation></message>
+    <message><source>Checked again: no hidden text found in these checks.</source><translation>已再次檢查：這些檢查沒有找到隱藏文字。</translation></message>
+    <message><source>Checked again. Faint text is still in the copy.</source><translation>已再次檢查。副本中仍有淡色文字。</translation></message>
+    <message><source>Checked again in part. See the list.</source><translation>已再次檢查，但只檢查了一部分。請看清單。</translation></message>
+    <message><source>Removed text still appears elsewhere in the copy.</source><translation>移除的文字仍出現在副本的其他地方。</translation></message>
+    <message><source>This file restricts editing, so it is checked only. No copy is made.</source><translation>這個檔案限制編輯，所以只檢查，不製作副本。</translation></message>
+    <message><source>This PDF is signed. A copy would break the signature, so none is made.</source><translation>這個 PDF 有簽章。副本會破壞簽章，所以不製作。</translation></message>
+    <message><source>This kind of PDF form can't be copied, so it is checked only.</source><translation>這種 PDF 表單無法製作副本，所以只檢查。</translation></message>
+    <message><source>No copy was made: the file takes too long to check.</source><translation>沒有製作副本：這個檔案檢查太久。</translation></message>
+    <message><source>No copy was made: hidden text is also in another part of the file.</source><translation>沒有製作副本：檔案的其他部分也有隱藏文字。</translation></message>
+    <message><source>No copy was made: the hidden text could not be taken out without changing the page or could not be checked.</source><translation>沒有製作副本：無法在不改變頁面的情況下移除隱藏文字，或無法確認結果。</translation></message>
+    <message><source>No copy was made: the second check still found hidden text.</source><translation>沒有製作副本：再次檢查時仍找到隱藏文字。</translation></message>
+    <message><source>No copy was made: the second check did not finish.</source><translation>沒有製作副本：再次檢查沒有完成。</translation></message>
+    <message><source>⚠ Warning: pages %1 become pictures. Comments, links and form fields there are lost.</source><translation>⚠ 警告：第 %1 頁會變成圖片，這些頁的註解、連結與表單欄位會消失。</translation></message>
+    <message><source>Scanned pages lose their searchable text.</source><translation>掃描頁會失去可搜尋的文字。</translation></message>
+    <message><source>Traces of hidden text stay visible on pages %1.</source><translation>第 %1 頁仍看得到隱藏文字的痕跡。</translation></message>
+    <message><source>Faint text is removed too.</source><translation>淡色文字也會移除。</translation></message>
+    <message><source>Faint text stays.</source><translation>淡色文字會保留。</translation></message>
+    <message><source>Document properties and text for screen readers are removed. Any comments, attachments, scripts and picture metadata stay.</source><translation>文件屬性與供螢幕閱讀器使用的文字會移除。註解、附件、指令碼與圖片的中繼資料若存在，會保留。</translation></message>
+    <message><source>Page %N1 (%N2)</source><translation>第 %1 頁（%2）</translation></message>
+    <message><source>Page %N1</source><translation>第 %1 頁</translation></message>
+    <message><source>Redaction marks never applied (%1)</source><translation>從未套用的塗黑標記（%1）</translation></message>
+    <message><source>Still elsewhere in the copy (%1)</source><translation>仍在副本的其他地方（%1）</translation></message>
+    <message><source>Not checked (%1)</source><translation>未檢查（%1）</translation></message>
+    <message><source>Part of the answer was missing or cut.</source><translation>檢查結果有一部分遺失或被截斷。</translation></message>
+    <message><source>About the check</source><translation>關於檢查</translation></message>
+    <message><source>The check finds text that is not drawn, covered, the same colour as its background, too small, outside the page, or without a shape.</source><translation>檢查會找出沒有畫出、被蓋住、與背景同色、太小、在頁面之外或沒有字形的文字。</translation></message>
+    <message><source>For example, it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost in a busy picture; faint text drawn as shapes; anything another viewer draws differently.</source><translation>例如，它找不到：顯示一個字母、讀出另一個字母的字型；被改動的閱讀順序；被裁成細條或混在雜亂圖片中的文字；以圖形畫成的淡色文字；其他檢視器會畫得不同的內容。</translation></message>
+    <message><source>"No hidden text found" is about these checks only.</source><translation>「沒有找到隱藏文字」只代表這些檢查的結果。</translation></message>
+    <message><source>A file made to attack the reader could make it report nothing.</source><translation>刻意攻擊讀取程式的檔案，可能讓它什麼都不回報。</translation></message>
+    <message><source>The copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.</source><translation>副本會留下空白處，可能看得出原文字的長度；也會留下列有使用字元的字型。</translation></message>
+    <message><source>The original file is never changed.</source><translation>原始檔絕不會被更改。</translation></message>
+    <message><source>Not drawn: %1</source><translation>沒有畫出：%1</translation></message>
+    <message><source>Not drawn: (text can't be listed)</source><translation>沒有畫出：（無法列出文字）</translation></message>
+    <message><source>Covered: %1</source><translation>被蓋住：%1</translation></message>
+    <message><source>Covered: (text can't be listed)</source><translation>被蓋住：（無法列出文字）</translation></message>
+    <message><source>Same colour as background: %1</source><translation>與背景同色：%1</translation></message>
+    <message><source>Same colour as background: (text can't be listed)</source><translation>與背景同色：（無法列出文字）</translation></message>
+    <message><source>Too small to read: %1</source><translation>太小而看不清：%1</translation></message>
+    <message><source>Too small to read: (text can't be listed)</source><translation>太小而看不清：（無法列出文字）</translation></message>
+    <message><source>Outside the page: %1</source><translation>在頁面之外：%1</translation></message>
+    <message><source>Outside the page: (text can't be listed)</source><translation>在頁面之外：（無法列出文字）</translation></message>
+    <message><source>Letters with no shape: %1</source><translation>沒有字形的字母：%1</translation></message>
+    <message><source>Letters with no shape: (text can't be listed)</source><translation>沒有字形的字母：（無法列出文字）</translation></message>
+    <message><source>Faint: %1</source><translation>淡色：%1</translation></message>
+    <message><source>Faint: (text can't be listed)</source><translation>淡色：（無法列出文字）</translation></message>
+    <message><source>Hidden: %1</source><translation>隱藏：%1</translation></message>
+    <message><source>Hidden: (text can't be listed)</source><translation>隱藏：（無法列出文字）</translation></message>
+    <message><source>Replaced for programs: %1</source><translation>給程式的替代文字：%1</translation></message>
+    <message><source>Replaced for programs: (text can't be listed)</source><translation>給程式的替代文字：（無法列出文字）</translation></message>
+    <message><source>Text behind a scanned page: %1</source><translation>掃描頁後面的文字：%1</translation></message>
+    <message><source>Text behind a scanned page: (text can't be listed)</source><translation>掃描頁後面的文字：（無法列出文字）</translation></message>
+    <message><source>Page %1: page not checked</source><translation>第 %1 頁：整頁未檢查</translation></message>
+    <message><source>Pages %1: page not checked</source><translation>第 %1 頁：整頁未檢查</translation></message>
+    <message><source>Page %1: part of the page can't be read</source><translation>第 %1 頁：頁面有一部分無法讀取</translation></message>
+    <message><source>Pages %1: part of the page can't be read</source><translation>第 %1 頁：頁面有一部分無法讀取</translation></message>
+    <message><source>Page %1: replacement text can't be compared</source><translation>第 %1 頁：無法比對替代文字</translation></message>
+    <message><source>Pages %1: replacement text can't be compared</source><translation>第 %1 頁：無法比對替代文字</translation></message>
+    <message><source>Page %1: text inside a font</source><translation>第 %1 頁：字型內的文字</translation></message>
+    <message><source>Pages %1: text inside a font</source><translation>第 %1 頁：字型內的文字</translation></message>
+    <message><source>Page %1: text inside a pattern</source><translation>第 %1 頁：圖樣內的文字</translation></message>
+    <message><source>Pages %1: text inside a pattern</source><translation>第 %1 頁：圖樣內的文字</translation></message>
+    <message><source>Page %1: text of a comment</source><translation>第 %1 頁：註解的文字</translation></message>
+    <message><source>Pages %1: text of a comment</source><translation>第 %1 頁：註解的文字</translation></message>
+    <message><source>Page %1: text in a hidden comment or form field</source><translation>第 %1 頁：隱藏的註解或表單欄位中的文字</translation></message>
+    <message><source>Pages %1: text in a hidden comment or form field</source><translation>第 %1 頁：隱藏的註解或表單欄位中的文字</translation></message>
+    <message><source>Page %1: comments and form fields</source><translation>第 %1 頁：註解與表單欄位</translation></message>
+    <message><source>Pages %1: comments and form fields</source><translation>第 %1 頁：註解與表單欄位</translation></message>
+    <message><source>Page %1: content nested too deeply</source><translation>第 %1 頁：巢狀太深的內容</translation></message>
+    <message><source>Pages %1: content nested too deeply</source><translation>第 %1 頁：巢狀太深的內容</translation></message>
+    <message><source>Page %1: some text</source><translation>第 %1 頁：部分文字</translation></message>
+    <message><source>Pages %1: some text</source><translation>第 %1 頁：部分文字</translation></message>
+    <message><source>Page %1: too much overlapping text</source><translation>第 %1 頁：重疊的文字太多</translation></message>
+    <message><source>Pages %1: too much overlapping text</source><translation>第 %1 頁：重疊的文字太多</translation></message>
+    <message><source>Page %1: text used to cut out pictures</source><translation>第 %1 頁：用來裁切圖片的文字</translation></message>
+    <message><source>Pages %1: text used to cut out pictures</source><translation>第 %1 頁：用來裁切圖片的文字</translation></message>
+    <message><source>Page %1: another part of the file</source><translation>第 %1 頁：檔案的其他部分</translation></message>
+    <message><source>Pages %1: another part of the file</source><translation>第 %1 頁：檔案的其他部分</translation></message>
+    <message><source>In a comment: %1</source><translation>在註解中：%1</translation></message>
+    <message><source>In a form field: %1</source><translation>在表單欄位中：%1</translation></message>
+    <message><source>In a link: %1</source><translation>在連結中：%1</translation></message>
+    <message><source>In a description for screen readers: %1</source><translation>在供螢幕閱讀器使用的描述中：%1</translation></message>
+    <message><source>In a script: %1</source><translation>在指令碼中：%1</translation></message>
+    <message><source>In another property: %1</source><translation>在其他屬性中：%1</translation></message>
+    <message><source>In a bookmark title: %1</source><translation>在書籤標題中：%1</translation></message>
+    <message><source>In an attached file: %1</source><translation>在附加檔案中：%1</translation></message>
+    <message><source>In other data in the file: %1</source><translation>在檔案內的其他資料中：%1</translation></message>
+    <message><source>In a drawing that no page shows: %1</source><translation>在沒有頁面顯示的圖形中：%1</translation></message>
+    <message><source>In a property list in a page: %1</source><translation>在頁面內的屬性清單中：%1</translation></message>
+    <message><source>In another part of the file: %1</source><translation>在檔案的其他部分中：%1</translation></message>
+    <message><source>Not searched: attached files</source><translation>未搜尋：附加檔案</translation></message>
+    <message><source>Not searched: unused drawings (too many)</source><translation>未搜尋：未使用的圖形（太多）</translation></message>
+    <message><source>Not searched: the rest of a very large file</source><translation>未搜尋：超大檔案的其餘部分</translation></message>
+    <message><source>Not searched: another part of the file</source><translation>未搜尋：檔案的其他部分</translation></message>
 </context>
 </TS>

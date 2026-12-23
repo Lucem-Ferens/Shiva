@@ -21,6 +21,7 @@ from ..clean_pipeline import JPEG_CHANGES
 from .. import ui_model as m
 from . import onepass
 from ..i18n import dyn, tr, trf
+from .check import CheckPage
 from .dialogs import AboutShreddingDialog, ConfirmDialog, PdfDialog
 from .info_pages import AboutPage, SettingsPage
 from .page import _Row, TabPage
@@ -89,7 +90,7 @@ class MainWindow(QMainWindow):
         brandRow.addWidget(self.logo); brandRow.addWidget(brand, 1); nl.addLayout(brandRow)
         self.sideRuleTop = self._rule(); nl.addWidget(self.sideRuleTop)
         self.nav: dict[str, NavButton] = {}
-        for t in m.TABS:
+        for t in ("check",) + m.TABS:
             b = NavButton(t); self.nav[t] = b
             nl.addWidget(b)
             b.toggled.connect(lambda on, tab=t: on and self._select(tab))
@@ -101,8 +102,9 @@ class MainWindow(QMainWindow):
             nl.addWidget(b)
             b.toggled.connect(lambda on, tab=t: on and self._select(tab))
             b.dropped.connect(lambda _paths: self._on_info_page())
-        self._last_tab = "clean"     # the function page that file actions refer to
+        self._last_tab = "check"     # the function page that file actions refer to
         self.stack = QStackedWidget()
+        self.checkPage = CheckPage(self); self.stack.addWidget(self.checkPage)
         self.pages: dict[str, TabPage] = {}
         for t in m.TABS:
             self.pages[t] = TabPage(t, self); self.stack.addWidget(self.pages[t])
@@ -115,20 +117,21 @@ class MainWindow(QMainWindow):
         self.statusLine = QLabel(tr("Ready")); self.statusLine.setAccessibleName(tr("Status")); self.statusLine.setWordWrap(True)
         self.statusLine.setContentsMargins(tokens.SPACE[3], 0, 0, 0)
         self._status_slot = None
-        self._move_status(m.TABS[0])
+        self._move_status("check")
+        QWidget.setTabOrder(self.nav["check"], self.nav["clean"])
         QWidget.setTabOrder(self.nav["clean"], self.nav["encrypt"])
         QWidget.setTabOrder(self.nav["encrypt"], self.nav["shred"])
         QWidget.setTabOrder(self.nav["shred"], self.nav["settings"])
         QWidget.setTabOrder(self.nav["settings"], self.nav["about"])
-        QWidget.setTabOrder(self.nav["about"], self.pages["clean"].addFilesBtn)
+        QWidget.setTabOrder(self.nav["about"], self.checkPage.emptyState.addBtn)
 
-        for i, t in enumerate(m.TABS, 1):
+        for i, t in enumerate(("check",) + m.TABS, 1):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda tab=t: self._ctrl_tab(tab))
         QShortcut(QKeySequence("Ctrl+O"), self, activated=self.pick_files)
         QShortcut(QKeySequence("Ctrl+Shift+O"), self, activated=self.pick_folder)
         for k in ("Ctrl+Return", "Ctrl+Enter"):
             QShortcut(QKeySequence(k), self, activated=self._press_primary)
-        self.nav["clean"].setChecked(True)
+        self.nav["check"].setChecked(True)
 
     @staticmethod
     def _rule() -> QFrame:
@@ -154,6 +157,9 @@ class MainWindow(QMainWindow):
         """Rebuild the window in the chosen language: file lists are kept, options and passphrases are reset."""
         if self.busy:
             self.set_status(tr("Wait for the current run to finish."))
+            return
+        if self.checkPage.state == "ready":
+            self.set_status("The copy on the Check page is not saved yet.")
             return
         if code not in settings.ALLOWED["language"]:
             return
@@ -194,17 +200,17 @@ class MainWindow(QMainWindow):
     # ---- navigation and status
     def view(self) -> str:
         """The page shown: a function tab, "settings" or "about"."""
-        return (m.TABS + m.INFO_KEYS)[self.stack.currentIndex()]
+        return m.VIEWS[self.stack.currentIndex()]
 
     def current_tab(self) -> str:
         """The function page that file actions refer to (the last one shown while Settings or About is open)."""
         return self._last_tab
 
-    def current_page(self) -> TabPage:
-        return self.pages[self.current_tab()]
+    def current_page(self) -> TabPage | CheckPage:
+        return self.pages.get(self.current_tab(), self.checkPage)
 
     def _move_status(self, tab: str) -> None:
-        page = self.pages.get(tab) or (self.settingsPage if tab == "settings" else self.aboutPage)
+        page = self.checkPage if tab == "check" else self.pages.get(tab) or (self.settingsPage if tab == "settings" else self.aboutPage)
         if self._status_slot is not None:
             self._status_slot.removeWidget(self.statusLine)
         page.statusSlot.addWidget(self.statusLine)
@@ -212,15 +218,17 @@ class MainWindow(QMainWindow):
         self.statusLine.setVisible(self.statusLine.text() not in ("", tr("Ready")))      # "Ready" says nothing: no line
 
     def _select(self, tab: str) -> None:
-        self.stack.setCurrentIndex((m.TABS + m.INFO_KEYS).index(tab))
+        self.stack.setCurrentIndex(m.VIEWS.index(tab))
         self._move_status(tab)
-        if tab in self.pages:
+        if tab == "check":
+            self._last_tab = tab
+        elif tab in self.pages:
             self._last_tab = tab
             self.pages[tab].update_controls()
 
     def _on_info_page(self) -> bool:
         if self.view() in m.INFO_KEYS:
-            self.set_status(tr("Files can't be added here.") + " " + tr("Choose Clean metadata, Encrypt or Shred."))
+            self.set_status(tr("Files can't be added here.") + " " + tr("Choose Check, Clean metadata, Encrypt or Shred."))
             return True
         return False
 
@@ -257,13 +265,15 @@ class MainWindow(QMainWindow):
         b = page.primaryBtn
         if b.isEnabled() and b.isVisible():
             b.click()
-        elif b.isVisible():
+        elif b.isVisible() or self.view() == "check":
             page.start()      # disabled: puts the reason in the status line
 
     def _set_busy(self, on: bool) -> None:
         self.busy = on
         for b in self.nav.values():
             b.setEnabled(not on)
+        if self.current_tab() == "check":
+            return                      # the page shows its own states
         self.current_page().body.setEnabled(not on)
         self.current_page().modeBox.setEnabled(not on)     # beside the title, outside the body
         self.current_page().update_controls()
@@ -276,6 +286,8 @@ class MainWindow(QMainWindow):
         if tab is None and self._on_info_page():
             return 0
         tab = tab or self.current_tab()
+        if tab == "check":
+            return self.checkPage.add_paths([Path(p) for p in paths])
         had_results = self.pages[tab].mode == "results"
         added, dups = self.pages[tab].add_paths([Path(p) for p in paths])
         parts = []
@@ -329,6 +341,8 @@ class MainWindow(QMainWindow):
             return
         if self._on_info_page():
             return
+        if self.current_tab() == "check":
+            return self.checkPage.pick()
         files, _ = QFileDialog.getOpenFileNames(self, tr("Add files"))
         if files:
             self.add_paths([Path(f) for f in files])
@@ -339,6 +353,9 @@ class MainWindow(QMainWindow):
             return
         if self._on_info_page():
             return
+        if self.current_tab() == "check":
+            self.set_status("Check one PDF at a time.")
+            return
         if self.current_tab() == "clean":
             self.set_status(tr("Folders can't be cleaned yet."))
             return
@@ -348,18 +365,18 @@ class MainWindow(QMainWindow):
 
     def dragEnterEvent(self, e):
         if e.mimeData().hasUrls():
-            if self.view() in self.pages:
-                self.pages[self.current_tab()].set_drop_active(True, refused=self.busy)
+            if self.view() in ("check", *self.pages):
+                self.current_page().set_drop_active(True, refused=self.busy)
             e.acceptProposedAction()
 
     dragMoveEvent = dragEnterEvent
 
     def dragLeaveEvent(self, e):
-        for p in self.pages.values():
+        for p in (self.checkPage, *self.pages.values()):
             p.set_drop_active(False)
 
     def dropEvent(self, e):
-        for p in self.pages.values():
+        for p in (self.checkPage, *self.pages.values()):
             p.set_drop_active(False)
         self.add_paths(_urls(e.mimeData()))
         e.acceptProposedAction()
@@ -634,6 +651,10 @@ class MainWindow(QMainWindow):
             self.set_status("Closing after the current item...")
             event.ignore()
             return
+        if self.checkPage.stop():        # its helper is being stopped; the page closes the window when it has come back
+            self._closing = True
+            event.ignore()
+            return
         for page in self.pages.values():
             page.forget_keys()
         if self.busy:
@@ -661,7 +682,7 @@ def main() -> int:
     # SHIVA_LANG=en|zh_TW overrides the saved choice, which overrides the OS language; English when no catalog is found
     i18n.install(None if os.environ.get("SHIVA_LANG") or saved == "system" else saved)
     w = MainWindow(); _KEEP.append(w); w.show()
-    w.pages[w.current_tab()].add_button().setFocus()   # start on the main action, not on a navigation button
+    w.current_page().add_button().setFocus()   # start on the main action, not on a navigation button
     if "--smoke" in sys.argv:
         print("SMOKE_OK", flush=True)
         return 0

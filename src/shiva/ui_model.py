@@ -15,10 +15,11 @@ from .jobs import OUTPUT_EXISTS, JobResult
 from .metadata import ARCHIVE_MEMBER, runner
 
 TABS = ("clean", "encrypt", "shred")
-TITLES = {"clean": ("Clean metadata", ""), "encrypt": ("Encrypt", ""),
+TITLES = {"check": ("Check", ""), "clean": ("Clean metadata", ""), "encrypt": ("Encrypt", ""),
           "shred": ("Shred", "Overwrite and delete"),
           "settings": ("Settings", ""), "about": ("About", "")}
 INFO_KEYS = ("settings", "about")      # sidebar pages that are not functions
+VIEWS = ("check",) + TABS + INFO_KEYS   # every page in the order of the sidebar
 MIN_PW = 8      # encrypting below this only WARNS; decrypting is never length-checked
 SHORT_PW_WARNING = "⚠ Warning: short password. Use 8 or more characters."
 _OFFLINE_ATTRS = 0x1000 | 0x40000 | 0x400000   # OFFLINE, RECALL_ON_OPEN, RECALL_ON_DATA_ACCESS (cloud placeholders)

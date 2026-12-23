@@ -23,7 +23,7 @@ QApplication.instance() or QApplication([])
 @pytest.fixture
 def win(monkeypatch):
     monkeypatch.setattr(storage, "assess", lambda p: storage.StorageInfo(p, drive_kind="hdd", filesystem="exFAT"))
-    w = MainWindow()
+    w = MainWindow(); w.nav["clean"].setChecked(True)
     yield w
     w._pool.shutdown(wait=False, cancel_futures=True)
 

@@ -155,7 +155,7 @@ def test_every_name_of_the_engine_has_words():
 def test_findings_are_grouped_by_page():
     a = {**EMPTY, **SOMETHING, "found": [hit(2), hit(1, "tiny", " ")], "not_compared": left("text inside a font", 1, 2, 3) + left("page not checked", 3), "redact": [3]}
     got = m.groups(a)
-    assert [g.title for g in got] == [("Page %1 (%2)", "1", "4"), ("Page %1 (%2)", "2", "1"), ("Redaction marks never applied (%1)", "1"), ("Not checked (%1)", "3")]
+    assert [g.title for g in got] == [("Page %N1 (%N2)", "1", "4"), ("Page %N1 (%N2)", "2", "1"), ("Redaction marks never applied (%1)", "1"), ("Not checked (%1)", "3")]
     assert got[0].rows[0].line == ("Too small to read: (text can't be listed)",)
     assert got[1].rows[0].line == ("Covered: %1", "\u2068secret\u2069")
     assert [r.line for r in got[3].rows] == [("Pages %1: text inside a font", "1-3"), ("Page %1: page not checked", "3"), (m.CUT,)]

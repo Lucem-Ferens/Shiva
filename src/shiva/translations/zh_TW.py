@@ -1065,3 +1065,101 @@ _many({
     "book identifier (replaced)": "書籍識別碼（已替換）",
     "embedded fonts (copied unchanged)": "內嵌字型（原樣複製）",
 })
+
+# ------------------------------------------------------------------ the Check page
+_many({
+    "Check": "檢查", "Choose PDF...": "選擇 PDF...", "Choose PDF": "選擇 PDF", "PDF files": "PDF 檔案", "All files": "所有檔案",
+    "Drop one PDF to check it": "把一個 PDF 拖到這裡檢查", "Finds text that programs read and you don't see.": "找出程式讀得到、您卻看不到的文字。",
+    "Making the copy and checking it...": "正在製作副本並檢查...", "Saving...": "儲存中...", "%1 %N2 s": "%1 %2 秒", "Progress": "進度",
+    "Make copy": "製作副本", "Save copy": "儲存副本", "Back to findings": "回到檢查結果", "Try again": "再試一次", "Choose folder": "選擇資料夾",
+    "Full text": "全文", "Full text...": "全文...", "Previous finding": "上一項結果", "Next finding": "下一項結果", "Previous page": "上一頁", "Next page": "下一頁",
+    "Findings by page": "各頁的檢查結果", "Text of the selected finding": "所選結果的文字", "Before you save the copy": "儲存副本之前", "Nothing to list.": "沒有可列出的項目。",
+    "No place to mark on the page.": "頁面上沒有可標示的位置。", "Programs read:": "程式讀到的：", "The page shows:": "頁面顯示的：",
+    "Also remove faint text (%1)": "一併移除淡色文字（%1）", "A copy loses the searchable text of scanned pages.": "副本會失去掃描頁的可搜尋文字。",
+    "Page %N1, %2, %N3 of %N4": "第 %1 頁，%2，第 %3 項，共 %4 項", "%N1 of %N2": "%1／%2", "Page %N1 of %N2": "第 %1 頁，共 %2 頁",
+    "Picture of page %1 of %2": "第 %1 頁的圖片，共 %2 頁", "Outlined: finding %1 of %2.": "已框出：第 %1 項，共 %2 項。",
+    "Loading page %1...": "正在載入第 %1 頁...", "Page %1 could not be drawn.": "無法畫出第 %1 頁。",
+    "Check one PDF at a time.": "一次檢查一個 PDF。", "Save the copy or go back to the findings first.": "請先儲存副本，或回到檢查結果。",
+    "The copy on the Check page is not saved yet.": "「檢查」頁的副本還沒儲存。", "Choose a PDF first.": "請先選擇 PDF。",
+    "There is nothing to take out of this file.": "這個檔案沒有可以移除的內容。", "Previous results cleared.": "已清除先前的結果。",
+    "Choose Check, Clean metadata, Encrypt or Shred.": "選擇「檢查」、「清理中繼資料」、「加密」或「銷毀」。",
+    "Not saved yet.": "尚未儲存。", "Saved %1.": "已儲存 %1。", "Saves as %1": "儲存為 %1", "The copy could not be saved.": "無法儲存副本。",
+    "An unfinished file may be left: %1": "可能留下未完成的檔案：%1", "The name was taken, so a number was added.": "這個名稱已有檔案，所以加上了編號。",
+    "The \"from the internet\" mark can't be kept on this drive.": "這個磁碟機無法保留「來自網際網路」的標記。",
+    "This PDF is larger than 256 MB, so it can't be checked.": "這個 PDF 超過 256 MB，無法檢查。", "This file can't be read.": "無法讀取這個檔案。",
+    "This file can't be opened as a PDF.": "無法把這個檔案當作 PDF 開啟。", "Tick the box for faint text first.": "請先勾選淡色文字的選項。",
+    "No copy was made: the folder of this file can't be written.": "沒有製作副本：這個檔案所在的資料夾無法寫入。",
+    # verdicts
+    "This PDF could not be checked.": "無法檢查這個 PDF。", "This PDF needs a password to open, so it can't be checked.": "這個 PDF 需要密碼才能開啟，無法檢查。",
+    "The check took too long and was stopped.": "檢查花費太久，已停止。",
+    "No hidden text found in these checks.": "這些檢查沒有找到隱藏文字。",
+    "Checked in part. No hidden text found in the parts that were checked.": "只檢查了一部分。已檢查的部分沒有找到隱藏文字。",
+    "Hidden text found. Places: %1. Pages: %2.": "找到隱藏文字。共 %1 處，分布於 %2 頁。",
+    "Scanned pages have a text layer. Programs read it; it was not compared with the picture. Pages: %1.":
+        "掃描頁帶有文字層。程式會讀取它；這裡沒有拿它與圖片比對。共 %1 頁。",
+    "Faint text found. Places: %1. Pages: %2. It is easy to miss.": "找到淡色文字，容易漏看。共 %1 處，分布於 %2 頁。",
+    "Part of this file was not checked.": "這個檔案有一部分沒有檢查。",
+    "A redaction mark was never applied. Pages: %1.": "有塗黑標記從未套用。共 %1 頁。",
+    "Checked again: no hidden text found in these checks.": "已再次檢查：這些檢查沒有找到隱藏文字。",
+    "Checked again. Faint text is still in the copy.": "已再次檢查。副本中仍有淡色文字。",
+    "Checked again in part. See the list.": "已再次檢查，但只檢查了一部分。請看清單。",
+    "Removed text still appears elsewhere in the copy.": "移除的文字仍出現在副本的其他地方。",
+    # why there is no copy
+    "This file restricts editing, so it is checked only. No copy is made.": "這個檔案限制編輯，所以只檢查，不製作副本。",
+    "This PDF is signed. A copy would break the signature, so none is made.": "這個 PDF 有簽章。副本會破壞簽章，所以不製作。",
+    "This kind of PDF form can't be copied, so it is checked only.": "這種 PDF 表單無法製作副本，所以只檢查。",
+    "No copy was made: the file takes too long to check.": "沒有製作副本：這個檔案檢查太久。",
+    "No copy was made: hidden text is also in another part of the file.": "沒有製作副本：檔案的其他部分也有隱藏文字。",
+    "No copy was made: the hidden text could not be taken out without changing the page or could not be checked.":
+        "沒有製作副本：無法在不改變頁面的情況下移除隱藏文字，或無法確認結果。",
+    "No copy was made: the second check still found hidden text.": "沒有製作副本：再次檢查時仍找到隱藏文字。",
+    "No copy was made: the second check did not finish.": "沒有製作副本：再次檢查沒有完成。",
+    # what the copy loses or keeps
+    "⚠ Warning: pages %1 become pictures. Comments, links and form fields there are lost.": "⚠ 警告：第 %1 頁會變成圖片，這些頁的註解、連結與表單欄位會消失。",
+    "Scanned pages lose their searchable text.": "掃描頁會失去可搜尋的文字。", "Traces of hidden text stay visible on pages %1.": "第 %1 頁仍看得到隱藏文字的痕跡。",
+    "Faint text is removed too.": "淡色文字也會移除。", "Faint text stays.": "淡色文字會保留。",
+    "Document properties and text for screen readers are removed. Any comments, attachments, scripts and picture metadata stay.":
+        "文件屬性與供螢幕閱讀器使用的文字會移除。註解、附件、指令碼與圖片的中繼資料若存在，會保留。",
+    # the list
+    "Page %N1 (%N2)": "第 %1 頁（%2）", "Page %N1": "第 %1 頁", "Redaction marks never applied (%1)": "從未套用的塗黑標記（%1）",
+    "Still elsewhere in the copy (%1)": "仍在副本的其他地方（%1）", "Not checked (%1)": "未檢查（%1）",
+    "Part of the answer was missing or cut.": "檢查結果有一部分遺失或被截斷。",
+    # about the check
+    "About the check": "關於檢查",
+    "The check finds text that is not drawn, covered, the same colour as its background, too small, outside the page, or without a shape.":
+        "檢查會找出沒有畫出、被蓋住、與背景同色、太小、在頁面之外或沒有字形的文字。",
+    "For example, it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost "
+    "in a busy picture; faint text drawn as shapes; anything another viewer draws differently.":
+        "例如，它找不到：顯示一個字母、讀出另一個字母的字型；被改動的閱讀順序；被裁成細條或混在雜亂圖片中的文字；以圖形畫成的淡色文字；其他檢視器會畫得不同的內容。",
+    "\"No hidden text found\" is about these checks only.": "「沒有找到隱藏文字」只代表這些檢查的結果。",
+    "A file made to attack the reader could make it report nothing.": "刻意攻擊讀取程式的檔案，可能讓它什麼都不回報。",
+    "The copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.":
+        "副本會留下空白處，可能看得出原文字的長度；也會留下列有使用字元的字型。",
+    "The original file is never changed.": "原始檔絕不會被更改。",
+})
+for _en, _zh in {
+    "Not drawn": "沒有畫出", "Covered": "被蓋住", "Same colour as background": "與背景同色", "Too small to read": "太小而看不清", "Outside the page": "在頁面之外",
+    "Letters with no shape": "沒有字形的字母", "Faint": "淡色", "Hidden": "隱藏", "Replaced for programs": "給程式的替代文字", "Text behind a scanned page": "掃描頁後面的文字",
+}.items():
+    _add(f"{_en}: %1", f"{_zh}：%1")
+    _add(f"{_en}: (text can't be listed)", f"{_zh}：（無法列出文字）")
+for _en, _zh in {
+    "page not checked": "整頁未檢查", "part of the page can't be read": "頁面有一部分無法讀取", "replacement text can't be compared": "無法比對替代文字",
+    "text inside a font": "字型內的文字", "text inside a pattern": "圖樣內的文字", "text of a comment": "註解的文字",
+    "text in a hidden comment or form field": "隱藏的註解或表單欄位中的文字", "comments and form fields": "註解與表單欄位",
+    "content nested too deeply": "巢狀太深的內容", "some text": "部分文字", "too much overlapping text": "重疊的文字太多", "text used to cut out pictures": "用來裁切圖片的文字",
+    "another part of the file": "檔案的其他部分",
+}.items():
+    _add(f"Page %1: {_en}", f"第 %1 頁：{_zh}")
+    _add(f"Pages %1: {_en}", f"第 %1 頁：{_zh}")
+for _en, _zh in {
+    "a comment": "註解", "a form field": "表單欄位", "a link": "連結", "a description for screen readers": "供螢幕閱讀器使用的描述", "a script": "指令碼",
+    "another property": "其他屬性", "a bookmark title": "書籤標題", "an attached file": "附加檔案", "other data in the file": "檔案內的其他資料",
+    "a drawing that no page shows": "沒有頁面顯示的圖形", "a property list in a page": "頁面內的屬性清單", "another part of the file": "檔案的其他部分",
+}.items():
+    _add(f"In {_en}: %1", f"在{_zh}中：%1")
+for _en, _zh in {
+    "attached files": "附加檔案", "unused drawings (too many)": "未使用的圖形（太多）", "the rest of a very large file": "超大檔案的其餘部分",
+    "another part of the file": "檔案的其他部分",
+}.items():
+    _add(f"Not searched: {_en}", f"未搜尋：{_zh}")
