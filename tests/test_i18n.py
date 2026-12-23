@@ -84,8 +84,8 @@ def test_catalog_has_clean_keys():
 
 
 def test_shred_refusal_texts_are_translated(zh):
-    from shiva import shred
-    for text in shred.REFUSAL_TEXT.values():
+    from shiva import wipe
+    for text in wipe.REFUSAL_TEXT.values():
         assert zh.dyn(text) != text and not any(c.isascii() and c.isalpha() for c in zh.dyn(text).replace("Shiva", ""))
         out = zh.dyn(f"Not shredded: {text} Nothing was changed.")
         assert out.startswith("未銷毀：") and out.endswith("沒有任何變更。")
@@ -174,7 +174,7 @@ def _scenario_texts() -> list[str]:
                       m.RISK_NETWORK, m.RISK_CLOUD, m.RISK_UNKNOWN, m.NOTE_CONTENT, m.NOTE_ARCHIVE,
                       m.DEFAULT_REENCODE]
     out += [t for _k, t in m.ABOUT_SHREDDING] + [m.ABOUT_TITLE]
-    out += list(m.shred.REFUSAL_TEXT.values()) + [f"Not shredded: {t} Nothing was changed." for t in m.shred.REFUSAL_TEXT.values()]
+    out += list(m.wipe.REFUSAL_TEXT.values()) + [f"Not shredded: {t} Nothing was changed." for t in m.wipe.REFUSAL_TEXT.values()]
     for t in m.TITLES.values():
         out += list(t)
     facts = [("clean", F(Path("a.jpg"), fmt_status="supported", fmt="jpeg", **base)),

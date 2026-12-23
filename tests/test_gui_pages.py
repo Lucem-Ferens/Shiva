@@ -291,13 +291,13 @@ def test_display_path_never_empty_and_shortens_in_the_middle():
 
 
 def test_shred_row_refused_for_protected_location(w, tmp_path, monkeypatch):
-    from shiva import shred
+    from shiva import wipe
     prot = tmp_path / "prot"; prot.mkdir()
-    monkeypatch.setattr(shred, "default_protected", lambda: shred.Protected(exact=(str(prot),)))
+    monkeypatch.setattr(wipe, "default_protected", lambda: wipe.Protected(exact=(str(prot),)))
     w.set_tab("shred"); w.add_paths([prot, mk(tmp_path, "ok.bin")]); w.wait_for_probes()
     rows = {r.path.name: r.info for r in w.pages["shred"].rows}
     assert not rows["prot"].run and rows["prot"].status == "Not supported"
-    assert rows["prot"].note.startswith(shred.REFUSAL_TEXT["system_folder"])
+    assert rows["prot"].note.startswith(wipe.REFUSAL_TEXT["system_folder"])
     assert rows["ok.bin"].run
 
 
@@ -834,9 +834,9 @@ def test_a_skipped_file_on_the_clean_page_makes_the_banner_a_warning(w, tmp_path
 
 
 def _refuse_one(monkeypatch, name):
-    from shiva import shred
-    real = shred.refusal_reason
-    monkeypatch.setattr(shred, "refusal_reason", lambda p, prot=None: "program_folder" if Path(p).name == name else real(p, prot))
+    from shiva import wipe
+    real = wipe.refusal_reason
+    monkeypatch.setattr(wipe, "refusal_reason", lambda p, prot=None: "program_folder" if Path(p).name == name else real(p, prot))
 
 
 def test_a_file_whose_shredding_is_refused_makes_the_shred_banner_a_warning(w, tmp_path, monkeypatch):

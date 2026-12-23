@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from .shred import shred_file
+from .wipe import shred_file
 
 PART_SUFFIX = ".shiva-part"
 

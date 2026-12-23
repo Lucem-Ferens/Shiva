@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from shiva import agecli, folder, heldfile, pipeline, shred, steps
-from shiva.shred import StreamListError
+from shiva import agecli, folder, heldfile, pipeline, wipe, steps
+from shiva.wipe import StreamListError
 
 needs_nt = pytest.mark.skipif(os.name != "nt", reason="Windows-only")
 needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
@@ -21,31 +21,31 @@ def _unreadable(monkeypatch):
     """The listing fails both by path (planning, folders) and through the held handle (shred_file)."""
     def held_boom(self):
         raise heldfile.HeldError(heldfile.STREAMS_UNREADABLE, "Windows would not list the hidden data streams (error 5).", 5)
-    monkeypatch.setattr(shred, "_named_streams", _boom)
+    monkeypatch.setattr(wipe, "_named_streams", _boom)
     monkeypatch.setattr(heldfile.HeldFile, "streams", held_boom)
 
 
 @needs_nt
 def test_missing_path_on_ntfs_is_an_error_not_an_empty_list(tmp_path: Path):
     with pytest.raises(StreamListError, match="error 2"):
-        shred._named_streams(tmp_path / "nope")
+        wipe._named_streams(tmp_path / "nope")
 
 
 @needs_nt
 def test_folder_and_file_without_streams_list_as_empty(tmp_path: Path):
     f = tmp_path / "f.txt"; f.write_bytes(b"x")
-    assert shred._named_streams(f) == [] and shred._named_streams(tmp_path) == []
+    assert wipe._named_streams(f) == [] and wipe._named_streams(tmp_path) == []
 
 
 @needs_nt
 def test_volume_without_named_streams_lists_as_empty(tmp_path: Path, monkeypatch):
-    monkeypatch.setattr(shred, "_volume_has_streams", lambda p: False)
-    assert shred._named_streams(tmp_path / "nope") == []      # FAT-like volume: the failure is expected
+    monkeypatch.setattr(wipe, "_volume_has_streams", lambda p: False)
+    assert wipe._named_streams(tmp_path / "nope") == []      # FAT-like volume: the failure is expected
 
 
 @needs_nt
 def test_volume_check_reports_streams_on_this_drive(tmp_path: Path):
-    assert shred._volume_has_streams(tmp_path) is True
+    assert wipe._volume_has_streams(tmp_path) is True
 
 
 class _Fn:
@@ -82,10 +82,10 @@ def test_listing_that_fails_midway_raises_and_always_closes_the_handle(tmp_path:
     real = ctypes.WinDLL
     monkeypatch.setattr(ctypes, "WinDLL", lambda name, **kw: _FakeK32(next_error, closed) if name == "kernel32" else real(name, **kw))
     if ok:
-        assert shred._named_streams(tmp_path / "x") == []
+        assert wipe._named_streams(tmp_path / "x") == []
     else:
         with pytest.raises(StreamListError, match=f"error {next_error}"):
-            shred._named_streams(tmp_path / "x")
+            wipe._named_streams(tmp_path / "x")
     assert closed == [12345]
 
 
@@ -95,7 +95,7 @@ def test_shred_file_with_unreadable_listing_changes_nothing(tmp_path: Path, monk
     mode = os.stat(f).st_mode
     _unreadable(monkeypatch)
     with pytest.raises(StreamListError):
-        shred.shred_file(f)
+        wipe.shred_file(f)
     assert f.read_bytes() == b"keep me" and os.stat(f).st_mode == mode     # not even the read-only flag was touched
     os.chmod(f, stat.S_IWRITE | stat.S_IREAD)
 
@@ -103,10 +103,10 @@ def test_shred_file_with_unreadable_listing_changes_nothing(tmp_path: Path, monk
 def test_shred_tree_lists_everything_before_it_writes_anything(tmp_path: Path, monkeypatch):
     d = tmp_path / "d"; (d / "sub").mkdir(parents=True)
     (d / "a.txt").write_bytes(b"first"); (d / "sub" / "z.txt").write_bytes(b"last")
-    real = shred._named_streams
-    monkeypatch.setattr(shred, "_named_streams", lambda p: _boom(p) if Path(p).name == "z.txt" else real(p))
+    real = wipe._named_streams
+    monkeypatch.setattr(wipe, "_named_streams", lambda p: _boom(p) if Path(p).name == "z.txt" else real(p))
     with pytest.raises(StreamListError):
-        shred.shred_tree(d)
+        wipe.shred_tree(d)
     assert (d / "a.txt").read_bytes() == b"first" and (d / "sub" / "z.txt").read_bytes() == b"last"
 
 
@@ -144,7 +144,7 @@ def test_folder_manifest_shred_keeps_what_it_cannot_list(tmp_path: Path, monkeyp
     plan = folder.plan_folder(src, shred_original=True)
     _unreadable(monkeypatch)
     digests = {"sub/a.txt": __import__("hashlib").sha256(b"data").hexdigest()}
-    left = folder._shred_manifest(plan, shred.ShredReport(), digests)
+    left = folder._shred_manifest(plan, wipe.ShredReport(), digests)
     assert left == 3 and (src / "sub" / "a.txt").read_bytes() == b"data"      # the file, sub and the root all stay
 
 

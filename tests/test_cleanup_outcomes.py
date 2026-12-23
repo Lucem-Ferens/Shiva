@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from shiva import agecli, folder, jobs, output, shred as shred_module, ui_model
+from shiva import agecli, folder, jobs, output, wipe as shred_module, ui_model
 
 
 def _no_shred(*a, **k):

@@ -15,7 +15,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QMainWindow,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from .. import container, errors, output, settings, shred, stages, steps, storage, tokens
+from .. import container, errors, output, settings, wipe, stages, steps, storage, tokens
 from ..metadata import CleanCancelled, CleanError, runner
 from ..clean_pipeline import JPEG_CHANGES
 from .. import ui_model as m
@@ -531,7 +531,7 @@ class MainWindow(QMainWindow):
     def _risk_lines(self, row: _Row) -> list[str]:
         """Per-item Warning sentences (drive type, cloud folder). Assessed now if the background probe has not run."""
         f = row.facts
-        special = f.special if f.probed else shred.special_kind_of(row.path)
+        special = f.special if f.probed else wipe.special_kind_of(row.path)
         if not f.storage_done:
             try:
                 info = storage.assess(row.path)

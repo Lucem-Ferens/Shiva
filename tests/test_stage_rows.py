@@ -31,8 +31,8 @@ def test_refused_shred_row_unchanged(tmp_path, monkeypatch):
     f = tmp_path / "plain.bin"; f.write_bytes(b"P" * 1000)
 
     def refuse(held, report=None, allowed=None, expect=None):
-        raise folder.shred.ShredRefused("injected refusal")
-    monkeypatch.setattr(folder.shred, "shred_held", refuse)
+        raise folder.wipe.ShredRefused("injected refusal")
+    monkeypatch.setattr(folder.wipe, "shred_held", refuse)
     r = run_steps([f], PW, StepOptions(encrypt=True, shred=True))[0]
     assert r.original_untouched and f.exists()
     assert "Original kept (not shredded; see details)." in _row(r).text

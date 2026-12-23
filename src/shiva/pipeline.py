@@ -16,9 +16,9 @@ import os
 import threading
 from pathlib import Path
 
-from . import agecli, creds, errors, output, shred, storage
+from . import agecli, creds, errors, output, wipe, storage
 from .heldfile import HeldError, HeldFile
-from .shred import ShredReport, ShredRefused, _check_file
+from .wipe import ShredReport, ShredRefused, _check_file
 from .stages import ENCRYPT, NULL, SHRED, VERIFY
 
 
@@ -27,7 +27,7 @@ def refuse_unarchived_streams(src: Path, held: HeldFile | None = None) -> list[s
     when the file has streams that nothing archives (the same rule as a folder: Zone.Identifier does not count), and when
     Windows will not list them. With `held` the list comes from the held handle. Returns every stream name found."""
     try:
-        names = held.streams() if held is not None else shred._named_streams(Path(src))
+        names = held.streams() if held is not None else wipe._named_streams(Path(src))
     except (ShredRefused, HeldError) as ex:
         raise agecli.AgeError(str(ex), errors.STREAMS_UNREADABLE) from ex
     found = [n for n in names if n.lower() != "zone.identifier"]
@@ -42,11 +42,11 @@ def hold(src: Path) -> HeldFile:
     another program has the file open or the volume cannot hold it; nothing is changed when this raises. Every read of
     the file must then go through `held.file`: a second open is refused."""
     try:
-        return shred.open_held(Path(src))
-    except shred.ShredInUse as ex:
+        return wipe.open_held(Path(src))
+    except wipe.ShredInUse as ex:
         raise agecli.AgeError("another program has this file open, so it cannot be shredded; nothing was changed",
                               errors.IN_USE) from ex
-    except shred.ShredVolumeRefused as ex:
+    except wipe.ShredVolumeRefused as ex:
         raise agecli.AgeError(f"{str(ex).rstrip('.')}. Nothing was changed.", errors.VOLUME_UNSUPPORTED) from ex
 
 
@@ -82,12 +82,12 @@ def shred_held_original(held: HeldFile, src: Path, report: ShredReport, names: l
     unheld path did. Always closes the hold."""
     try:
         try:
-            shred.check_target(src)
+            wipe.check_target(src)
         except BaseException:
             held.restore_readonly()
             held.close()
             raise
-        shred.shred_held(held, report, allowed=set(names))
+        wipe.shred_held(held, report, allowed=set(names))
     except ShredRefused as e:    # refused before anything was overwritten
         report.warning = f"the original was NOT deleted and was not changed: {e}"
         report.untouched = True

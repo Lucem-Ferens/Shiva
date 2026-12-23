@@ -10,7 +10,7 @@ import stat as _stat
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from . import key_model, shred, stages, storage
+from . import key_model, wipe, stages, storage
 from .jobs import OUTPUT_EXISTS, JobResult
 from .metadata import ARCHIVE_MEMBER, runner
 
@@ -55,7 +55,7 @@ RISK_REMOVABLE = "Warning: on a removable drive, so old data may stay on it."
 RISK_NETWORK = "Warning: on a network drive, so the server may keep copies."
 RISK_CLOUD = "Warning: in a cloud folder, so copies may stay online."
 RISK_UNKNOWN = "Warning: on a drive of unknown type, so old data may stay on it."
-RISK_SPECIAL = {                       # shred.special_kind: how Windows stores the file
+RISK_SPECIAL = {                       # wipe.special_kind: how Windows stores the file
     "compressed": "Warning: compressed by Windows, so old data may stay on the drive.",
     "sparse": "Warning: a sparse file, so old data may stay on the drive.",
     "encrypted": "Warning: encrypted by Windows (EFS), so old data may stay on the drive.",
@@ -128,7 +128,7 @@ class Facts:
     drive_kind: str = ""                # "ssd" | "hdd" | "removable" | "network" | "ramdisk" | "unknown" (from storage.assess)
     cloud_provider: str | None = None
     special: str | None = None          # a file (or, for a folder, one of its files) stored compressed / sparse / EFS
-    shred_refusal: str = ""             # shred.refusal_reason: "drive" | "user_folder" | "system_folder" | "program_folder" | ""
+    shred_refusal: str = ""             # wipe.refusal_reason: "drive" | "user_folder" | "system_folder" | "program_folder" | ""
 
 
 _SPECIAL_ORDER = ("encrypted", "compressed", "sparse")      # most serious first
@@ -152,7 +152,7 @@ def _count_items(root: Path) -> tuple[int, bool, str | None]:
                         if e.is_dir(follow_symlinks=False):
                             stack.append(e.path)
                         else:       # attributes come with the directory listing: no extra disk access
-                            k = shred.special_kind(getattr(e.stat(follow_symlinks=False), "st_file_attributes", 0))
+                            k = wipe.special_kind(getattr(e.stat(follow_symlinks=False), "st_file_attributes", 0))
                             if k:
                                 kinds.add(k)
                     except OSError:
@@ -234,13 +234,13 @@ def probe(base: Facts, need_class: bool, need_storage: bool, need_count: bool, c
         f.probed, f.exists = True, False
         return f
     f.probed, f.exists = True, True
-    f.shred_refusal = shred.refusal_reason(p) or ""
+    f.shred_refusal = wipe.refusal_reason(p) or ""
     f.is_dir = _stat.S_ISDIR(st.st_mode)
     f.is_age = (not f.is_dir) and p.suffix.lower() == ".age"
     f.size = None if f.is_dir else st.st_size
     f.placeholder = bool(getattr(st, "st_file_attributes", 0) & _OFFLINE_ATTRS)
     if not f.is_dir:
-        f.special = shred.special_kind(getattr(st, "st_file_attributes", 0))
+        f.special = wipe.special_kind(getattr(st, "st_file_attributes", 0))
     if need_count and f.is_dir and not f.counted:
         f.count, f.count_capped, f.special = _count_items(p)
         f.counted = True
@@ -370,7 +370,7 @@ def row_info(f: Facts, tab: str, ticked: frozenset = frozenset(), overlap: bool 
     if not f.exists:
         return RowInfo("Not found", "File or folder not found.", False)
     if "shred" in steps and f.shred_refusal:
-        return RowInfo("Not supported", shred.REFUSAL_TEXT[f.shred_refusal] + extra, False)
+        return RowInfo("Not supported", wipe.REFUSAL_TEXT[f.shred_refusal] + extra, False)
     if tab == "encrypt":
         if mode == "decrypt" and not f.is_age:
             return RowInfo("Not supported", "Not an .age file.", False)

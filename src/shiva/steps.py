@@ -17,7 +17,7 @@ from . import agecli, creds, jobs, stages, storage
 from .jobs import JobResult
 from .stages import CLEAN, NULL, SHRED
 from .metadata import CleanCancelled, Unsupported, runner
-from .shred import (ShredChanged, ShredInUse, ShredRefused, ShredVolumeRefused, StreamListError, check_target,
+from .wipe import (ShredChanged, ShredInUse, ShredRefused, ShredVolumeRefused, StreamListError, check_target,
                     shred_tree)
 
 

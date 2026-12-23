@@ -56,7 +56,7 @@ Not supported: files you cannot read, cloud placeholders that are not downloaded
 | Folder tree (junction-safe, all-or-nothing plan) | done |
 | Warnings for SSD, network and cloud-sync locations | done |
 Refused: hard-linked files, files with hidden NTFS streams (when shredding a folder), reparse points.
-Refused locations (`shred.refusal_reason`, checked in the engine and shown before the run as "Not supported" with the reason;
+Refused locations (`wipe.refusal_reason`, checked in the engine and shown before the run as "Not supported" with the reason;
 the path as written and, when it goes through links, its resolved target are both checked): a drive root or share root;
 the user's profile folder itself (files inside it are fine); the Windows folder and everything inside it; Program Files,
 Program Files (x86), ProgramData and Users as folders (their contents are allowed); the folder Shiva runs from, everything

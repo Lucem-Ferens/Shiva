@@ -3,8 +3,8 @@ import os
 
 import pytest
 
-from shiva import shred
-from shiva.shred import Protected, ShredRefused, check_target, refusal_reason
+from shiva import wipe
+from shiva.wipe import Protected, ShredRefused, check_target, refusal_reason
 
 PROT = Protected(
     profile=r"C:\Home\u1",
@@ -46,7 +46,7 @@ def test_unc_share_root_is_a_drive():
 def test_check_target_raises_with_user_text():
     with pytest.raises(ShredRefused) as e:
         check_target(r"C:\Windows", PROT)
-    assert str(e.value) == shred.REFUSAL_TEXT["system_folder"]
+    assert str(e.value) == wipe.REFUSAL_TEXT["system_folder"]
     check_target(r"D:\Data\old.txt", PROT)
 
 
@@ -64,7 +64,7 @@ def test_default_protected_reads_the_environment(monkeypatch):
     monkeypatch.setenv("ProgramFiles", r"Z:\PF")
     monkeypatch.delenv("ProgramFiles(x86)", raising=False)
     monkeypatch.delenv("ProgramW6432", raising=False)
-    prot = shred.default_protected()
+    prot = wipe.default_protected()
     assert refusal_reason(r"Z:\Win\x", prot) == "system_folder"
     assert refusal_reason(r"Z:\Home\me", prot) == "user_folder"
     assert refusal_reason(r"Z:\PF", prot) == "system_folder"
@@ -77,9 +77,9 @@ def test_shred_tree_refuses_before_touching_anything(monkeypatch, tmp_path):
     victim = tmp_path / "keep"
     victim.mkdir()
     (victim / "a.txt").write_text("x")
-    monkeypatch.setattr(shred, "default_protected", lambda: Protected(exact=(str(victim),)))
+    monkeypatch.setattr(wipe, "default_protected", lambda: Protected(exact=(str(victim),)))
     with pytest.raises(ShredRefused):
-        shred.shred_tree(victim)
+        wipe.shred_tree(victim)
     assert (victim / "a.txt").read_text() == "x"
 
 
@@ -88,19 +88,19 @@ def test_run_steps_shred_only_reports_a_clear_refusal(monkeypatch, tmp_path):
     folder = tmp_path / "keep"
     folder.mkdir()
     (folder / "a.txt").write_text("x")
-    monkeypatch.setattr(shred, "default_protected", lambda: Protected(exact=(str(folder),)))
+    monkeypatch.setattr(wipe, "default_protected", lambda: Protected(exact=(str(folder),)))
     r = steps.run_steps([folder], "", steps.StepOptions(clean=False, encrypt=False, shred=True))[0]
     assert not r.ok and not r.partially_shredded and r.error_kind == "unsupported"
-    assert shred.REFUSAL_TEXT["system_folder"] in r.message and "Nothing was changed." in r.message
+    assert wipe.REFUSAL_TEXT["system_folder"] in r.message and "Nothing was changed." in r.message
     assert (folder / "a.txt").read_text() == "x"
 
 
 def test_guarded_shred_file_refuses_a_protected_original(monkeypatch, tmp_path):
     f = tmp_path / "orig.txt"
     f.write_text("secret")
-    monkeypatch.setattr(shred, "default_protected", lambda: Protected(windows=str(tmp_path)))
+    monkeypatch.setattr(wipe, "default_protected", lambda: Protected(windows=str(tmp_path)))
     with pytest.raises(ShredRefused):
-        shred.shred_file(f, guard=True)
+        wipe.shred_file(f, guard=True)
     assert f.read_text() == "secret"
-    shred.shred_file(f)          # unguarded callers (own temp files) are unchanged
+    wipe.shred_file(f)          # unguarded callers (own temp files) are unchanged
     assert not f.exists()

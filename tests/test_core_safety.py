@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from shiva import agecli, jobs, output, pipeline
-from shiva.shred import ShredRefused, shred_file, shred_tree
+from shiva.wipe import ShredRefused, shred_file, shred_tree
 
 needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
 needs_nt = pytest.mark.skipif(os.name != "nt", reason="Windows-only filesystem feature")
@@ -64,7 +64,7 @@ def test_shred_overwrites_alternate_data_stream(tmp_path: Path):
     f = tmp_path / "f.txt"; f.write_bytes(b"main")
     with open(f"{f}:hidden", "wb") as s:
         s.write(b"secret")
-    from shiva.shred import ShredReport
+    from shiva.wipe import ShredReport
     rep = ShredReport()
     shred_file(f, rep)
     assert rep.streams == 1 and not f.exists()
@@ -222,7 +222,7 @@ def test_l1_directory_alternate_stream_is_overwritten(tmp_path: Path):
     d = tmp_path / "d"; d.mkdir()
     with open(f"{d}:hid", "wb") as s:
         s.write(b"secret")
-    from shiva.shred import _named_streams
+    from shiva.wipe import _named_streams
     assert _named_streams(d) == ["hid"]
     rep = shred_tree(d)
     assert rep.streams == 1 and not d.exists()
@@ -231,7 +231,7 @@ def test_l1_directory_alternate_stream_is_overwritten(tmp_path: Path):
 @needs_age
 def test_m4_shred_failure_is_a_warning_not_a_failure(tmp_path: Path, monkeypatch):
     src = tmp_path / "doc.bin"; src.write_bytes(b"data")
-    monkeypatch.setattr(pipeline.shred, "shred_held", lambda *a, **k: (_ for _ in ()).throw(PermissionError("busy")))
+    monkeypatch.setattr(pipeline.wipe, "shred_held", lambda *a, **k: (_ for _ in ()).throw(PermissionError("busy")))
     res = jobs.run_jobs([src], "pw", True)
     assert res[0].ok and res[0].created.exists() and not res[0].original_removed
     assert "NOT" in res[0].message or "not" in res[0].message

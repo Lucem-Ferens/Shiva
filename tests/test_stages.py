@@ -284,9 +284,9 @@ def test_shred_success_midway_failure_and_refusal_all_attempted(tmp_path, monkey
     h = _plain(tmp_path, "h.bin")
 
     def refuse(held, report=None, allowed=None, expect=None):
-        raise folder.shred.ShredRefused("injected")
+        raise folder.wipe.ShredRefused("injected")
     with monkeypatch.context() as m:
-        m.setattr(folder.shred, "shred_held", refuse)
+        m.setattr(folder.wipe, "shred_held", refuse)
         r = _run(h, encrypt=True, shred=True)
     assert _st(r)[SHRED] == "attempted" and r.original_untouched and h.exists()
 
@@ -351,8 +351,8 @@ def _midway(d, mp):
 
 def _refused(d, mp):
     def refuse(held, report=None, allowed=None, expect=None):
-        raise folder.shred.ShredRefused("injected")
-    mp.setattr(folder.shred, "shred_held", refuse)
+        raise folder.wipe.ShredRefused("injected")
+    mp.setattr(folder.wipe, "shred_held", refuse)
     return _enc(d, encrypt=True, shred=True)
 
 
@@ -434,7 +434,7 @@ RECORDER_NAMES = {"rec", "stages", "NULL", "Recorder", "SHRED", "begin"}
 def test_recorder_names_absent_from_the_shred_code():
     assert not _names(_func(_tree("pipeline.py"), "shred_held_original")) & RECORDER_NAMES
     assert not _names(_func(_tree("folder.py"), "_shred_manifest")) & RECORDER_NAMES
-    for f in ("shred.py", "heldfile.py"):
+    for f in ("wipe.py", "heldfile.py"):
         assert not _names(_tree(f)) & RECORDER_NAMES, f
 
 

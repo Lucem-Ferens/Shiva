@@ -15,8 +15,8 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agecli, creds, errors, names, output, shred, storage
-from .shred import ShredReport, ShredRefused, _named_streams, _wipe_streams, is_link, shred_held, shred_tree
+from . import agecli, creds, errors, names, output, wipe, storage
+from .wipe import ShredReport, ShredRefused, _named_streams, _wipe_streams, is_link, shred_held, shred_tree
 from .stages import ENCRYPT, NULL, SHRED, VERIFY
 
 MARKER = ".shiva-staging-marker"
@@ -181,12 +181,12 @@ def _shred_manifest(plan: Plan, report: ShredReport, digests: dict[str, str]) ->
             continue
         held = None
         try:
-            held = shred.open_held(p)
+            held = wipe.open_held(p)
             streams = held.streams()
             if (held.info().size != e.size or held.stat_identity()[1] != e.ino
                     or any(n.lower() != "zone.identifier" for n in streams)
                     or digests.get(e.rel) is None or _held_digest(held, e.size) != digests[e.rel]):
-                raise shred.ShredChanged("the file is not the one that was archived")
+                raise wipe.ShredChanged("the file is not the one that was archived")
             shred_held(held, report, allowed=set(streams))
         except (ShredRefused, OSError):
             left += 1
@@ -217,7 +217,7 @@ def encrypt_folder_verify_shred(src: Path, passphrase: str, shred_original: bool
     if shred_original and not cred.can_verify:     # no private key, no trial decrypt: nothing may be shredded
         raise agecli.AgeError("shredding needs a key file for the trial decrypt; nothing was changed", "key_needed_to_verify")
     if shred_original:
-        shred.check_target(src)     # a drive, user, system or program folder is never shredded as a whole
+        wipe.check_target(src)     # a drive, user, system or program folder is never shredded as a whole
     base = output.dest_dir(src, out_dir, inside=src)
     stem, tail = src.name, ".tar.age"
     plan = plan_folder(src, shred_original)

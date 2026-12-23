@@ -20,7 +20,7 @@ from .metadata import CleanOutcome, Unsupported, runner
 from .metadata.jpeg import REENCODE_CHANGES
 from .metadata.webp import REENCODED as WEBP_REENCODED
 from .metadata.zipclean import OMITTED
-from .shred import ShredReport, _check_file
+from .wipe import ShredReport, _check_file
 from .stages import CLEAN, ENCRYPT, NULL, SHRED, VERIFY
 
 JPEG_CHANGES = REENCODE_CHANGES | {WEBP_REENCODED}     # what re-encoding reports; a confirmation for a file names them all

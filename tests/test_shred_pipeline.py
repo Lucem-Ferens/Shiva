@@ -5,7 +5,7 @@ import pytest
 
 from shiva import agecli
 from shiva.pipeline import encrypt_verify_shred
-from shiva.shred import shred_file, shred_tree
+from shiva.wipe import shred_file, shred_tree
 
 HAS_AGE = (agecli.bin_dir() / "age.exe").is_file()
 needs_age = pytest.mark.skipif(not HAS_AGE, reason="run tools/fetch_third_party.py or set SHIVA_AGE_DIR")
@@ -59,14 +59,14 @@ def test_pipeline_roundtrip_and_plaintext_gone(tmp_path: Path):
 @needs_age
 def test_refused_original_is_reported_as_not_removed_and_unchanged(tmp_path: Path, monkeypatch):
     """A refusal happens before anything is overwritten, so the warning must not say 'partly overwritten'."""
-    from shiva import shred
+    from shiva import wipe
     src = tmp_path / "doc.bin"
     data = os.urandom(50_000)
     src.write_bytes(data)
 
     def refuse(path, prot=None):
-        raise shred.ShredRefused("This is a system folder.")
-    monkeypatch.setattr(shred, "check_target", refuse)
+        raise wipe.ShredRefused("This is a system folder.")
+    monkeypatch.setattr(wipe, "check_target", refuse)
     dst, rep = encrypt_verify_shred(src, "correct horse")
     assert dst.exists() and src.read_bytes() == data
     assert "NOT deleted" in rep.warning and "not changed" in rep.warning and "partly" not in rep.warning

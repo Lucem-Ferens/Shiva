@@ -28,7 +28,7 @@ ignore = ["E702"]                  # several statements on one line with ";" is 
 
 [tool.mypy]
 # the modules on the encryption and deletion paths first; widen as they stay clean
-files = ["src/shiva/shred.py", "src/shiva/pipeline.py", "src/shiva/output.py", "src/shiva/agecli.py",
+files = ["src/shiva/wipe.py", "src/shiva/pipeline.py", "src/shiva/output.py", "src/shiva/agecli.py",
          "src/shiva/steps.py", "src/shiva/metadata/worker.py"]
 python_version = "3.12"
 platform = "win32"

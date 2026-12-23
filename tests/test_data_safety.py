@@ -9,7 +9,7 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from shiva import agecli, clean_pipeline, errors, folder, heldfile, jobs, output, pipeline, shred, ui_model, winjob  # noqa: E402
+from shiva import agecli, clean_pipeline, errors, folder, heldfile, jobs, output, pipeline, wipe, ui_model, winjob  # noqa: E402
 
 needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
 needs_nt = pytest.mark.skipif(os.name != "nt", reason="Windows-only")
@@ -36,10 +36,10 @@ def test_encrypt_and_shred_refuses_a_file_with_a_stream_that_would_be_destroyed(
     with pytest.raises(agecli.AgeError) as ei:
         pipeline.encrypt_verify_shred(f, PW, shred_original=True)
     assert ei.value.code == errors.HIDDEN_STREAMS
-    assert f.read_bytes() == b"main" and shred._named_streams(f) == ["notes"]
+    assert f.read_bytes() == b"main" and wipe._named_streams(f) == ["notes"]
     assert [p.name for p in tmp_path.iterdir()] == ["a.txt"]
     out, rep = pipeline.encrypt_verify_shred(f, PW, shred_original=False)       # no shredding: nothing is destroyed
-    assert out.exists() and rep is None and shred._named_streams(f) == ["notes"]
+    assert out.exists() and rep is None and wipe._named_streams(f) == ["notes"]
 
 
 @needs_nt
@@ -48,7 +48,7 @@ def test_clean_encrypt_and_shred_refuses_a_file_with_a_stream(tmp_path: Path):
     f = _png(tmp_path / "a.png"); _with_stream(f)
     with pytest.raises(agecli.AgeError) as ei:
         clean_pipeline.clean_encrypt_verify_shred(f, PW, shred_original=True)
-    assert ei.value.code == errors.HIDDEN_STREAMS and f.exists() and shred._named_streams(f) == ["notes"]
+    assert ei.value.code == errors.HIDDEN_STREAMS and f.exists() and wipe._named_streams(f) == ["notes"]
     assert [p.name for p in tmp_path.iterdir()] == ["a.png"]
 
 
@@ -210,8 +210,8 @@ def _patch_open(monkeypatch, accept) -> list:
 def test_a_short_write_is_retried_until_every_byte_is_written(tmp_path: Path, monkeypatch):
     f = tmp_path / "s.bin"; f.write_bytes(b"S" * 5000)
     made = _patch_open(monkeypatch, lambda n, call: max(1, n // 2))      # every write takes half of what is offered
-    rep = shred.ShredReport()
-    shred.shred_file(f, rep)
+    rep = wipe.ShredReport()
+    wipe.shred_file(f, rep)
     assert rep.files == 1 and not f.exists() and len(made[0].offered) > 1
     assert made[0].offered[0] == 5000 and made[0].offered[1] == 2500 and made[0].offered[2] == 1250
 
@@ -219,9 +219,9 @@ def test_a_short_write_is_retried_until_every_byte_is_written(tmp_path: Path, mo
 def test_a_write_that_takes_nothing_stops_before_truncating_and_the_file_is_kept(tmp_path: Path, monkeypatch):
     f = tmp_path / "s.bin"; f.write_bytes(b"S" * 5000)
     made = _patch_open(monkeypatch, lambda n, call: 0)
-    rep = shred.ShredReport()
+    rep = wipe.ShredReport()
     with pytest.raises(OSError, match="incomplete"):
-        shred.shred_file(f, rep)
+        wipe.shred_file(f, rep)
     assert rep.files == 0 and f.exists() and f.stat().st_size == 5000 and not made[0].truncated
 
 
