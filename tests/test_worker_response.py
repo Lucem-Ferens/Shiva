@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from shiva.metadata import CleanError, runner, worker
+from shiva.metadata import PDF_SLOW, CleanError, runner, worker
 
 
 def frame(header, payload=b""):
@@ -21,6 +21,19 @@ def test_parse_frame_rejects_malformed_frames():
         with pytest.raises(ValueError):
             worker.parse_frame(bad)
     assert worker.parse_frame(frame({"ok": True}, b"data")) == ({"ok": True}, b"data")
+
+
+def test_a_long_answer_about_a_scan_is_read():
+    """300 pages with 2,600 Chinese characters each are about 5 MB of escaped text."""
+    pages = [{"page": n, "text": "\u4e2d" * 2600} for n in range(1, 301)]
+    head, _ = worker.parse_frame(frame({"ok": True, "inspection": {"pages": 300, "layers": pages}}))
+    assert len(worker.sanitize_response(head)["inspection"]["layers"]) == 300
+
+
+def test_a_time_limit_is_named_for_a_pdf():
+    with pytest.raises(CleanError) as e:
+        runner._call_worker({"op": "inspect", "format": "pdf"}, b"%PDF-", None, 0)
+    assert e.value.code == PDF_SLOW
 
 
 def test_sanitize_keeps_only_expected_fields_and_types():

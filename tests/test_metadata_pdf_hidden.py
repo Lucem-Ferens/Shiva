@@ -136,7 +136,7 @@ VISIBLE_CASES = {
 def test_visible_text_is_not_marked(name):
     content, setup = VISIBLE_CASES[name]
     got = inspect_pdf(make(VISIBLE + content, setup))
-    assert got == {"pages": 1, "found": [], "faint": [], "layers": [], "different": [], "redact": [], "not_compared": []}
+    assert got == {"pages": 1, "found": [], "faint": [], "layers": [], "different": [], "redact": [], "not_compared": [], "no_copy": ""}
 
 
 def scan(pdf, page):
@@ -198,7 +198,7 @@ def test_damaged_file():
 
 def test_through_the_worker():
     got = runner.inspect_bytes(make(show(before="1 g")))
-    assert [f["text"] for f in got["found"]] == [SECRET] and got["incomplete"] is False
+    assert [f["text"] for f in got["found"]] == [SECRET] and got["incomplete"] is False and got["no_copy"] == ""
     with pytest.raises(CleanError):
         runner.inspect_bytes(b"%PDF-1.4 nothing here")
 
@@ -207,10 +207,10 @@ def test_through_the_worker():
     {"found": [{"page": 1, "reason": "tiny", "text": "x", "boxes": []}] * (worker.MAX_FINDINGS + 1)},
     {"found": [{"page": 1, "reason": "tiny", "text": "x" * (worker.MAX_PAGE_TEXT + 1), "boxes": []}]},
     {"found": [{"page": 9, "reason": "tiny", "text": "x", "boxes": []}]},
-    {"found": "none"}, {"layers": [None]}, {"redact": [0]}, {"pages": 0}, {"not_compared": None},
+    {"found": "none"}, {"layers": [None]}, {"redact": [0]}, {"pages": 0}, {"not_compared": None}, {"no_copy": None}, {"no_copy": "other"}, {"no_copy": []},
 ])
 def test_an_answer_that_is_cut_or_wrong_is_never_complete(change):
-    good = {"pages": 1, "found": [], "faint": [], "layers": [], "different": [], "redact": [], "not_compared": []}
+    good = {"pages": 1, "found": [], "faint": [], "layers": [], "different": [], "redact": [], "not_compared": [], "no_copy": ""}
     assert worker.sanitize_inspection(good) == {**good, "incomplete": False}
     assert worker.sanitize_inspection({**good, **change})["incomplete"] is True
 

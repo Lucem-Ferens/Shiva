@@ -5,6 +5,7 @@ import zlib
 import pikepdf
 import pytest
 
+from shiva import metadata
 from shiva.metadata import CleanError, Unsupported, pdf_unhide, runner, worker
 from shiva.metadata.pdf_hidden import inspect_pdf
 from shiva.metadata.pdf_unhide import remove_hidden
@@ -280,8 +281,9 @@ def test_no_copy_when_the_same_text_is_in_an_attached_file():
         pdf.attachments["a.txt"] = pikepdf.AttachedFileSpec(pdf, SECRET.encode(), filename="a.txt")
         buf = io.BytesIO()
         pdf.save(buf)
-    with pytest.raises(CleanError, match="also in an attached file"):
+    with pytest.raises(CleanError, match="also in an attached file") as e:
         remove_hidden(buf.getvalue())
+    assert e.value.code == metadata.PDF_ELSEWHERE
 
 
 def changed(data, change):
@@ -534,8 +536,9 @@ def test_a_wrong_picture_is_refused(monkeypatch):
 
 def test_time_limit_is_named(monkeypatch):
     monkeypatch.setattr(pdf_unhide, "MAX_SECONDS", -1)
-    with pytest.raises(CleanError, match="too long"):
+    with pytest.raises(CleanError, match="too long") as e:
         remove_hidden(make(VISIBLE + show(before="1 g")))
+    assert e.value.code == metadata.PDF_SLOW
 
 
 def test_nothing_hidden_changes_nothing_a_reader_sees():
@@ -572,13 +575,41 @@ def test_signed_file_is_refused():
         pdf.Root.AcroForm = pikepdf.Dictionary(Fields=[], SigFlags=3)
         field = pdf.make_indirect(pikepdf.Dictionary(FT=N.Sig, T="s", V=pikepdf.Dictionary(Type=N.Sig, ByteRange=[0, 1, 2, 3])))
         pdf.Root.AcroForm.Fields.append(field)
-    with pytest.raises(Unsupported, match="[Ss]igned"):
-        remove_hidden(make(VISIBLE + show(before="1 g"), signed))
+    data = make(VISIBLE + show(before="1 g"), signed)
+    with pytest.raises(Unsupported, match="[Ss]igned") as e:
+        remove_hidden(data)
+    assert e.value.code == metadata.PDF_SIGNED == inspect_pdf(data)["no_copy"]
 
 
-def test_encrypted_file_is_refused():
-    with pikepdf.open(io.BytesIO(make(VISIBLE))) as pdf:
+def test_xfa_form_is_refused():
+    def xfa(pdf, page):
+        pdf.Root.AcroForm = pikepdf.Dictionary(Fields=[], XFA=pdf.make_stream(b"<xdp/>"))
+    data = make(VISIBLE + show(before="1 g"), xfa)
+    with pytest.raises(Unsupported) as e:
+        remove_hidden(data)
+    assert e.value.code == metadata.PDF_FORM == inspect_pdf(data)["no_copy"]
+
+
+def locked(user):
+    with pikepdf.open(io.BytesIO(make(VISIBLE + show(before="1 g")))) as pdf:
         buf = io.BytesIO()
-        pdf.save(buf, encryption=pikepdf.Encryption(owner="x", user=""))
-    with pytest.raises(Unsupported, match="owner password"):
-        remove_hidden(buf.getvalue())
+        pdf.save(buf, encryption=pikepdf.Encryption(owner="x", user=user))
+    return buf.getvalue()
+
+
+def test_file_with_an_owner_password_is_checked_but_not_copied():
+    with pytest.raises(Unsupported, match="owner password") as e:
+        runner.unhide_bytes(locked(""))
+    got = runner.inspect_bytes(locked(""))
+    assert e.value.code == metadata.PDF_RESTRICTED == got["no_copy"]
+    assert [x["text"] for x in got["found"]] == [SECRET] and got["incomplete"] is False
+
+
+def test_file_that_needs_a_password_to_open_is_told_from_a_damaged_one():
+    for ask in (runner.inspect_bytes, runner.unhide_bytes):
+        with pytest.raises(CleanError) as e:
+            ask(locked("u"))
+        assert e.value.code == metadata.PDF_PASSWORD
+    with pytest.raises(CleanError) as e:
+        runner.inspect_bytes(b"%PDF-1.4 nothing here")
+    assert e.value.code is None

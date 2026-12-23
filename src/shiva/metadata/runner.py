@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .. import output, winjob
-from . import CleanCancelled, CleanError, CleanOutcome, Unsupported, dispatch, worker
+from . import PDF_SLOW, CleanCancelled, CleanError, CleanOutcome, Unsupported, dispatch, worker
 
 MAX_BYTES = 256 * 1024 * 1024   # in-memory cap; larger files are Unsupported for now (no disk staging yet)
 TIMEOUT_S = 120.0
@@ -106,7 +106,7 @@ def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | N
             raise CleanCancelled("Cancelled")
         if time.monotonic() > deadline:
             proc.kill(); t.join(2)
-            raise CleanError("Cleaning took too long and was stopped; the file may be damaged or hostile")
+            raise CleanError("Cleaning took too long and was stopped; the file may be damaged or hostile", code=PDF_SLOW if request["format"] == "pdf" else None)
     if box.get("too_big"):
         raise CleanError("The cleaning helper returned far more data than expected and was stopped; the file was not changed")
     out = box.get("out")

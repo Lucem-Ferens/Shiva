@@ -12,7 +12,7 @@ import json
 import struct
 import sys
 
-from . import CleanError, Unsupported, dispatch
+from . import PDF_FORM, PDF_RESTRICTED, PDF_SIGNED, CleanError, Unsupported, dispatch
 
 
 def _frame(header: dict, payload: bytes = b"") -> bytes:
@@ -20,7 +20,7 @@ def _frame(header: dict, payload: bytes = b"") -> bytes:
     return struct.pack(">I", len(h)) + h + payload
 
 
-MAX_HEADER = 4 * 1024 * 1024        # a header larger than this is not an answer of ours
+MAX_HEADER = 16 * 1024 * 1024       # a header larger than this is not an answer of ours
 MAX_TEXT = 2000                      # longest string kept from a helper answer
 MAX_ITEMS = 500                      # most list items kept from a helper answer
 
@@ -113,6 +113,8 @@ def sanitize_inspection(v) -> dict:
     redact = v.get("redact")
     out["redact"] = [n for n in redact[:MAX_FINDINGS] if type(n) is int and 1 <= n <= pages] if isinstance(redact, list) else []
     out["incomplete"] |= not isinstance(redact, list) or len(out["redact"]) != len(redact)
+    out["no_copy"] = v.get("no_copy") if v.get("no_copy") in ("", PDF_RESTRICTED, PDF_SIGNED, PDF_FORM) else ""
+    out["incomplete"] |= out["no_copy"] != v.get("no_copy")
     return out
 
 
@@ -130,7 +132,7 @@ def sanitize_copy(v) -> dict | None:
         return None
     if not all(isinstance(x, dict) and isinstance(x.get("text"), str) and isinstance(x.get("where"), str) for x in lists["also_in"]):
         return None
-    rest = sanitize_inspection({"found": [], "layers": [], "different": v.get("replaced"), **{k: v.get(k) for k in ("pages", "faint", "redact", "not_compared")}})
+    rest = sanitize_inspection({"found": [], "layers": [], "no_copy": "", "different": v.get("replaced"), **{k: v.get(k) for k in ("pages", "faint", "redact", "not_compared")}})
     longer = any(len(x["text"]) >= 4 and x["where"] != "a bookmark title" for x in lists["also_in"])
     if rest["incomplete"] or v["outcome"] == "checked" and (rest["not_compared"] or lists["not_searched"] or longer):
         return None

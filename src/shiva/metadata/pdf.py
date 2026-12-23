@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import pikepdf
 from pikepdf import ObjectType
 
-from . import CleanError, CleanOutcome, Unsupported
+from . import PDF_FORM, PDF_SIGNED, CleanError, CleanOutcome, Unsupported
 
 IMAGES_WARNING = "Images embedded in the PDF are not cleaned."
 # Shown to the user after every PDF clean. Nothing here is detected or handled by this module.
@@ -293,13 +293,13 @@ def _fields(pdf: pikepdf.Pdf) -> list:
 def _check_supported(pdf: pikepdf.Pdf, nodes: list) -> None:
     perms = pdf.Root.get("/Perms")
     if perms is not None and "/DocMDP" in perms:
-        raise Unsupported("Signed PDFs (DocMDP) are not supported: cleaning would invalidate the signature.")
+        raise Unsupported("Signed PDFs (DocMDP) are not supported: cleaning would invalidate the signature.", code=PDF_SIGNED)
     for d in nodes:
         if d.get("/Type") == "/Sig" or d.get("/FT") == "/Sig":
-            raise Unsupported("Signed PDFs are not supported: cleaning would invalidate the signature.")
+            raise Unsupported("Signed PDFs are not supported: cleaning would invalidate the signature.", code=PDF_SIGNED)
     acro = pdf.Root.get("/AcroForm")
     if acro is not None and "/XFA" in acro and len(acro.get("/Fields", [])) == 0:
-        raise Unsupported("XFA-only PDFs are not supported.")
+        raise Unsupported("XFA-only PDFs are not supported.", code=PDF_FORM)
 
 
 def _arr(o) -> list:

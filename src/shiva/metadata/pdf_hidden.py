@@ -8,6 +8,7 @@ inspect_pdf(data) -> dict (JSON-ready):
   "different": [{"page", "read", "drawn"}] /ActualText that replaces the drawn text by other text
   "redact":    pages with a redaction mark that was never applied
   "not_compared": [{"page", "what"}] places these checks do not reach; an empty "found" says nothing about them
+  "no_copy":   error code when pdf_unhide refuses this kind of file (owner password, signature, XFA form), else ""
 
 Method: each page is drawn as it is and once with all text switched off. A character whose place does not change is not
 visible, whatever is around it; one that changes a little is faint. Annotations are drawn into the page first, so their text is tested in the same way. Text
@@ -34,7 +35,7 @@ from collections import Counter
 
 import pikepdf
 
-from . import CleanError
+from . import PDF_PASSWORD, PDF_RESTRICTED, CleanError, Unsupported
 
 SCALE = 2.0
 MAX_PAGE_PIXELS = 8_000_000
@@ -691,7 +692,24 @@ def _replaced(read, drawn):
 # ------------------------------------------------------------------------------------------------ the whole file
 
 def inspect_pdf(data: bytes) -> dict:
-    return _inspect(data, time.monotonic() + MAX_SECONDS)
+    out = _inspect(data, time.monotonic() + MAX_SECONDS)
+    out["no_copy"] = _no_copy(data)
+    return out
+
+
+def _no_copy(data: bytes) -> str:
+    """Why pdf_unhide refuses this kind of file whatever is found in it: an error code, or ""."""
+    from .pdf import _check_supported, _walk
+    try:
+        with pikepdf.open(io.BytesIO(data)) as pdf:
+            if pdf.is_encrypted:
+                return PDF_RESTRICTED
+            _check_supported(pdf, _walk(pdf))
+    except Unsupported as e:
+        return e.code or ""
+    except (pikepdf.PdfError, RuntimeError, OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass                                             # a damaged file: the attempt to make a copy says so
+    return ""
 
 
 def _inspect(data: bytes, end: float, each=None, only=None) -> dict:
@@ -703,8 +721,10 @@ def _inspect(data: bytes, end: float, each=None, only=None) -> dict:
     try:
         pdf = pikepdf.open(io.BytesIO(data))
         doc = pdfium.PdfDocument(data)
-    except (pikepdf.PasswordError, pikepdf.PdfError, pdfium.PdfiumError) as e:
-        raise CleanError("The PDF could not be opened; it may be damaged or protected by a password") from e
+    except pikepdf.PasswordError as e:
+        raise CleanError("The PDF needs a password to be opened", code=PDF_PASSWORD) from e
+    except (pikepdf.PdfError, pdfium.PdfiumError) as e:
+        raise CleanError("The PDF could not be opened; it may be damaged") from e
     original = None
     try:
         total = out["pages"] = len(doc)

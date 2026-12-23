@@ -34,7 +34,7 @@ from collections import Counter
 
 import pikepdf
 
-from . import CleanError, Unsupported
+from . import PDF_ELSEWHERE, PDF_PASSWORD, PDF_RESTRICTED, PDF_SLOW, CleanError, Unsupported
 from .pdf import _ins, _show_repl, clean_pdf
 from .pdf_hidden import (FAINT, MARK, MAX_DEPTH, MAX_PAGES, VISIBLE, _addr, _appearance, _entry, _flat_page, _File, _inspect, _look_into, _own_forms, _Page,
                          _meaning, _replaced, _says, _shown, _strip_actual, _TooMuch, _values)
@@ -325,7 +325,7 @@ def _expected(pdfium, page, look: _Look, limit, places, end):
 
     def change(ks):
         if time.monotonic() > end:
-            raise CleanError(TOO_LONG)
+            raise CleanError(TOO_LONG, code=PDF_SLOW)
         return pg.without([objs[k].raw for k in ks])
 
     # Where the reader sees something, it is kept as a picture: ink of a glyph that reads as other text, specks of tiny text.
@@ -457,7 +457,7 @@ def _streams(pdfium, pdf, end):
                 x.get("/Type") in (pikepdf.Name.ObjStm, pikepdf.Name.XRef):
             continue
         if time.monotonic() > end:
-            raise CleanError(TOO_LONG)
+            raise CleanError(TOO_LONG, code=PDF_SLOW)
         if x.objgen in drawn:
             yield _properties(x), "a property list in a page", BLOCK
             continue
@@ -558,7 +558,7 @@ def _still_there(pdfium, data, removed, visible, end):
             full = long & _pieces(text) if long else set()
             hits = full if rule == LIST_LONG else full | {p for p in short if p in text}
             if full and rule in (BLOCK, BLOCK_LONG) or rule == BLOCK and any(len(p) >= SHORT for p in hits):
-                raise CleanError(f"No copy was made: hidden text of a page is also in {where}")
+                raise CleanError(f"No copy was made: hidden text of a page is also in {where}", code=PDF_ELSEWHERE)
             if hits:
                 p = max(hits, key=lambda x: (len(x), -text.index(x)))
                 also[p, where] = {"text": p, "where": where}
@@ -578,7 +578,9 @@ def remove_hidden(data: bytes, faint: bool = False) -> tuple[bytes, dict]:
     try:
         with pikepdf.open(io.BytesIO(data)) as pdf:
             if pdf.is_encrypted:
-                raise Unsupported("This PDF is protected by an owner password: it can be checked, but no copy can be made")
+                raise Unsupported("This PDF is protected by an owner password: it can be checked, but no copy can be made", code=PDF_RESTRICTED)
+    except pikepdf.PasswordError as e:
+        raise CleanError("The PDF needs a password to be opened", code=PDF_PASSWORD) from e
     except pikepdf.PdfError:
         pass                                             # named by the cleaner
     source = clean_pdf(data, METADATA).data
@@ -610,7 +612,7 @@ def _pixels(pdfium, data, end, flat=True):
     try:
         for i in range(min(len(doc), MAX_PAGES)):
             if time.monotonic() > end:
-                raise CleanError(TOO_LONG)
+                raise CleanError(TOO_LONG, code=PDF_SLOW)
             page = _flat_page(pdfium.raw, doc, i, _File()) if flat else doc[i]
             pg = _Page(pdfium, page)
             out[i] = _digest(pg.img), _words(pg.chars()) if flat else ""
@@ -633,7 +635,7 @@ def _look_at(data, only, faint, end, images=()):
 
     report = _inspect(marked, end, each, only)
     if time.monotonic() > end or only and only - set(looks):
-        raise CleanError(TOO_LONG)
+        raise CleanError(TOO_LONG, code=PDF_SLOW)
     with pikepdf.open(io.BytesIO(data)) as pdf:          # other pages may show the same forms
         for key, _holder in _holders(pdf, set(range(len(pdf.pages))) - set(looks)):
             keep |= numbers[key]
@@ -739,7 +741,7 @@ def _replacements(pdfium, data, stripped, end):
     try:
         for i in pages:
             if time.monotonic() > end:
-                raise CleanError(TOO_LONG)
+                raise CleanError(TOO_LONG, code=PDF_SLOW)
             read, drawn = (_flat_page(pdfium.raw, doc, i, _File()).get_textpage().get_text_range() for doc in (a, b))
             differs = _replaced(read, drawn)
             if differs:

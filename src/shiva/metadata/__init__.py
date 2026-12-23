@@ -11,6 +11,14 @@ from dataclasses import dataclass, field
 
 
 ARCHIVE_MEMBER = "archive_member"   # error code: an archive holds a member whose format cannot be cleaned
+# error codes of the check for hidden text in a PDF
+PDF_PASSWORD = "pdf_password"       # needs a password to open
+PDF_SLOW = "pdf_slow"               # stopped by a time limit
+PDF_ELSEWHERE = "pdf_elsewhere"     # no copy: hidden text is also in a place outside the pages that stays
+# also the values of "no_copy" in the answer to the check: the file can be checked, but no copy can be made
+PDF_RESTRICTED = "pdf_restricted"   # owner password
+PDF_SIGNED = "pdf_signed"
+PDF_FORM = "pdf_form"               # XFA form without ordinary fields
 
 
 class CleanError(Exception):
