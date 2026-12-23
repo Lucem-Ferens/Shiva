@@ -228,3 +228,63 @@ def test_hidden_streams_left_out_of_the_encrypted_file_show_on_the_row(tmp_path:
     row = ui_model.result_row(r, "encrypt")
     assert r.ok and r.warnings == [folder.STREAMS_NOTE] and row.status == "Warning"
     assert any(folder.STREAMS_NOTE in x for x in row.details)
+
+
+@needs_age
+@pytest.mark.skipif(os.name != "nt", reason="NTFS streams")
+@pytest.mark.parametrize("kind", ["cleaned", "cannot be cleaned"])
+def test_hidden_streams_show_on_the_row_of_clean_and_encrypt_too(tmp_path: Path, kind):
+    src = _png(tmp_path / "p.png") if kind == "cleaned" else tmp_path / "x.bin"
+    if kind != "cleaned":
+        src.write_bytes(b"no known format")
+    with open(f"{src}:notes", "wb") as fh:
+        fh.write(b"hidden")
+    r = run_steps([src], "correct horse battery", StepOptions(clean=True, encrypt=True, allow_unclean=True))[0]
+    row = ui_model.result_row(r, "clean", frozenset({"encrypt"}))
+    assert r.ok and folder.STREAMS_NOTE in r.warnings and row.status == "Warning"
+
+
+def _leftover(root: Path) -> Path:
+    left = root / ".Docs.shiva-part"; left.mkdir()
+    (left / folder.MARKER).write_bytes(b"m")
+    return left
+
+
+def test_an_item_that_is_listed_but_not_part_of_the_run_survives_the_sweep(tmp_path: Path):
+    f = _leftover(tmp_path) / "x.bin"; f.write_bytes(b"alpha")
+    run = tmp_path / "p.png"; run.write_bytes(b"x")
+    assert jobs.sweep_leftovers([run], None, lambda s: None, listed=[f]) == [] and f.read_bytes() == b"alpha"
+    jobs.sweep_leftovers([run], None, lambda s: None)
+    assert not f.exists()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="junctions")
+@pytest.mark.parametrize("through", [False, True])
+def test_a_listed_path_that_is_or_uses_a_junction_in_a_leftover_survives(tmp_path: Path, through):
+    import _winapi
+    real = tmp_path / "real"; real.mkdir(); (real / "a.txt").write_bytes(b"alpha")
+    work = tmp_path / "work"; work.mkdir()
+    link = _leftover(work) / "link"; _winapi.CreateJunction(str(real), str(link))
+    run = work / "p.png"; run.write_bytes(b"x")
+    jobs.sweep_leftovers([run], None, lambda s: None, listed=[link / "a.txt" if through else link])
+    assert (link / "a.txt").read_bytes() == b"alpha"
+
+
+@pytest.mark.parametrize("end", [".", " ", ". ."])
+def test_a_reserved_name_is_refused_with_the_ending_windows_drops(end):
+    from shiva import output
+    with pytest.raises(agecli.AgeError):
+        output.check_result_name(f".{HEX}.shiva-part{end}")
+    output.check_result_name("notes.txt" + end)
+
+
+def test_the_listed_items_are_resolved_once_however_many_leftovers_there_are(tmp_path: Path, monkeypatch):
+    from shiva import output
+    files = [tmp_path / f"f{i}.txt" for i in range(50)]
+    for i in range(20):
+        p = tmp_path / f".{i:032x}.shiva-part"; p.write_bytes(b"x"); os.utime(p, (OLD, OLD))
+    calls = []
+    real = output.Listed._load
+    monkeypatch.setattr(output.Listed, "_load", lambda self: calls.append(1) or real(self))
+    jobs.sweep_leftovers(files, None, lambda s: None)
+    assert calls == [1] and not list(tmp_path.glob("*.shiva-part*"))

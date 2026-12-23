@@ -543,6 +543,9 @@ class MainWindow(QMainWindow):
             page.ask_isolation(False)           # the answer is used up
             page.set_running(run_rows, opts, verify=getattr(pw, "can_verify", True))
             self._thread = QThread()
+            opts.listed = tuple(r.path for p in self.pages.values() for r in p.rows)      # also what this run leaves out
+            if self.checkPage.opened is not None:
+                opts.listed += (self.checkPage.opened,)
             self._worker = _Worker(paths, pw, opts)
             del pw
             self._worker.moveToThread(self._thread)

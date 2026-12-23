@@ -29,6 +29,7 @@ class StepOptions:
     jpeg_subsampling: str = "source"      # source | 420 (re-encode only)
     unknown_members: str = "abort"      # files that hold others (_HOLDERS): abort | omit | keep parts that cannot be cleaned
     out_dir: Path | None = None           # save results here instead of next to the original (None = next to it)
+    listed: tuple[Path, ...] = ()         # everything in the lists of the window: the clean-up before a run leaves it alone
     isolated: bool = True                 # False: the user agreed to read the files of this run without isolation
     pdf_categories: dict[str, list[str]] = field(default_factory=dict)   # str(path) -> keys to remove (PDF and Office)
 
@@ -85,7 +86,7 @@ def run_steps(paths: list[Path], passphrase: str, opts: StepOptions,
               progress: Callable[[int, int], None] = lambda d, t: None) -> list[JobResult]:
     from . import clean_pipeline
     results: list[JobResult] = []
-    sweep_problems = jobs.sweep_leftovers(paths, opts.out_dir, log)     # also for runs that only clean
+    sweep_problems = jobs.sweep_leftovers(paths, opts.out_dir, log, opts.listed)     # also for runs that only clean
     for i, p in enumerate(paths):
         p = Path(p)
         progress(i, len(paths))
@@ -143,7 +144,7 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
         taken = jobs.usual_item(r.output, usual)
         return JobResult(p, True, msg, created=r.output,
                          renamed=taken is not None, usual=taken, unchanged=r.unchanged,
-                         warnings=(r.outcome.warnings if r.outcome else []) + r.notes,
+                         warnings=(r.outcome.warnings if r.outcome else []) + r.notes + jobs._stream_note(p),
                          kept=_kept(r.outcome) if r.outcome else [],
                          removed=_labels(r.outcome.removed) if r.outcome else [],
                          changed=_labels(r.outcome.content_changed) if r.outcome else [],

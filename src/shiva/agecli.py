@@ -149,7 +149,7 @@ def _run(args: list[str], src: Path | None, dst: Path | None, passphrase: str | 
     except FileExistsError as e:
         raise OutputExists(str(e)) from e
     err_buf: list[bytes] = []
-    # `src` may be an already-open binary file (a held file: a second open of it is refused). Then it is read from its
+    # `src` may be an already-open binary file. Then it is read from its
     # current position and left open for the caller.
     own_in = src is not None and not hasattr(src, "read") and identity is None
     source: Any = src            # a path or an already-open binary file

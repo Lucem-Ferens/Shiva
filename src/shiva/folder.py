@@ -335,8 +335,12 @@ def decrypt_folder(src: Path, passphrase: str, cancel: threading.Event | None = 
         except FileExistsError:
             n += 1
         except OSError as e:  # e.g. antivirus holding a file
-            if not os.path.lexists(staging):    # another window swept it in the moment after the marker was closed
+            try:
+                os.lstat(staging)
+            except FileNotFoundError:    # another window swept it in the moment after the marker was closed
                 raise FolderRefused("the restored folder was removed by another Shiva window; decrypt it again") from e
+            except OSError:
+                pass
             last = e
             tries += 1
             if tries >= 5:

@@ -274,3 +274,19 @@ def test_an_encrypted_copy_and_its_original_stay_and_the_banner_says_so_once(w, 
     w.start(); _finish(w)
     assert (tmp_path / "a.cleaned.jpg.age").exists() and (src.read_bytes(), copy.read_bytes()) == before
     assert e.resultBanner.text().count(m.KEPT_NOTE) == 1
+
+
+@pytest.mark.parametrize("where", ["clean", "encrypt", "check"])
+def test_a_run_never_removes_a_listed_file_that_it_leaves_out(w, tmp_path, where):
+    from shiva import folder
+    left = tmp_path / ".Docs.shiva-part"; left.mkdir(); (left / folder.MARKER).write_bytes(b"m")
+    kept = left / "x.bin"; kept.write_bytes(b"no known format")
+    img = tmp_path / "a.jpg"
+    Image.new("RGB", (16, 16)).save(img, comment=b"note")
+    w.set_tab(where)
+    if where == "check":
+        w.checkPage._check = lambda path: None      # opened, and its check has not ended
+    w.add_paths([kept])
+    w.set_tab("clean"); w.add_paths([img]); w.wait_for_probes(); QApplication.processEvents()
+    w.start(); _finish(w)
+    assert (tmp_path / "a.cleaned.jpg").exists() and kept.read_bytes() == b"no known format"

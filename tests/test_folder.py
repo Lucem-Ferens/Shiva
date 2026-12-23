@@ -323,3 +323,19 @@ def test_archive_path_too_long_for_the_output_folder_has_its_own_code_and_leaves
         folder.decrypt_folder(arch, "pw")
     assert ei.value.code == "restore_path_too_long"
     assert not (tmp_path / "Big").exists() and not list(tmp_path.glob(".*shiva-part*"))
+
+
+@needs_age
+def test_a_restored_folder_that_vanishes_before_its_rename_is_not_reported_as_there(tmp_path: Path, monkeypatch):
+    src = tmp_path / "Data"; src.mkdir(); (src / "a.txt").write_bytes(b"alpha")
+    out, _ = folder.encrypt_folder_verify(src, "pw")
+    shutil.rmtree(src)
+    real = os.rename
+
+    def another_window_was_first(a, b):
+        shutil.rmtree(a)
+        return real(a, b)
+    monkeypatch.setattr(folder.os, "rename", another_window_was_first)
+    with pytest.raises(FolderRefused, match="decrypt it again"):
+        folder.decrypt_folder(out, "pw")
+    assert [p.name for p in tmp_path.iterdir()] == [out.name]

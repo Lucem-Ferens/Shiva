@@ -257,6 +257,7 @@ class CheckPage(QWidget):
         super().__init__()
         self.win = win
         self.state = "empty"
+        self.opened: Path | None = None                # the file on the page, also while it is read or when that failed
         self.checked: Checked | None = None
         self.copy: Copy | None = None
         self.saved: Path | None = None
@@ -492,6 +493,7 @@ class CheckPage(QWidget):
 
     def open_path(self, path: Path) -> None:
         had = self.checked is not None
+        self.opened = path
         self.checked = self.copy = self.saved = self.folder = None
         self.isolated = True
         self._pictures.clear()

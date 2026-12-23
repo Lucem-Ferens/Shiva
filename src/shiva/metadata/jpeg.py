@@ -271,7 +271,6 @@ def _decode(data: bytes):
 REENCODE_QUALITY = 90
 REENCODED = "JPEG re-encoded (lossy)"
 ROTATED = "image rotated to match its Exif orientation"
-REENCODE_CHANGES = frozenset({REENCODED, ROTATED})   # what re-encoding reports; a confirmation for a file names both
 _MIN_PSNR_DB = 20.0   # separates a correct re-encode (>= 21.7 dB measured) from a broken one (inverted colours: <= 20.0 dB)
 _ORIENT_OPS = {2: "FLIP_LEFT_RIGHT", 3: "ROTATE_180", 4: "FLIP_TOP_BOTTOM", 5: "TRANSPOSE", 6: "ROTATE_270",
                7: "TRANSVERSE", 8: "ROTATE_90"}

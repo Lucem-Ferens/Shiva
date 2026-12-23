@@ -167,7 +167,7 @@ def classify(path: Path) -> tuple[str, str | None]:
 
 
 def classify_file(f, size: int) -> tuple[str, str | None]:
-    """classify() for a file that is already open (a held file cannot be opened a second time)."""
+    """classify() for a file that is already open."""
     f.seek(0)
     head = f.read(2048)
     zipped = head[:2] == b"PK"
@@ -271,15 +271,6 @@ def read_snapshot(src: Path) -> tuple[bytes, tuple[int, int]]:
     return data, (st.st_size, st.st_mtime_ns)
 
 
-def read_all(f, size: int) -> bytes:
-    """The whole content of an open (held) file. Other programs cannot write to a held file, so the length is the only check."""
-    f.seek(0)
-    data = f.read()
-    if len(data) != size:
-        raise CleanError("The file could not be read completely; nothing was done")
-    return data
-
-
 ZONE = ":Zone.Identifier"         # the stream in which Windows marks a file that came from the internet
 
 
@@ -332,8 +323,10 @@ def write_new(data: bytes, base: Path, stem: str, tail: str, zone: int | None = 
         if not still_ours:      # another program replaced it: that file is not ours to overwrite
             raise CleanError("The cleaned file was replaced by another program after it was written; "
                              "Shiva left it alone and nothing else was touched")
-        err = CleanError("The cleaned file changed after it was written; it was removed and nothing else was touched")
-        output.attach(err, output.discard_part(final, (part_stat.st_dev, part_id)))      # it holds cleaned plaintext: overwrite it, and report if that fails
+        gone = output.discard_part(final, (part_stat.st_dev, part_id))      # it holds cleaned plaintext: overwrite it, and report if that fails
+        err = CleanError("The cleaned file changed after it was written; "
+                         + ("it could not be removed" if gone.outcome == output.LEFT else "it was removed and nothing else was touched"))
+        output.attach(err, gone)
         raise err
     return final, numbered, marked
 

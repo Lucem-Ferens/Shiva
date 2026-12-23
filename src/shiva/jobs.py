@@ -1,7 +1,6 @@
 """Qt-free batch job runner used by the GUI (and testable without a display)."""
 from __future__ import annotations
 
-import os
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -68,13 +67,14 @@ def failure(p: Path, e: BaseException) -> JobResult:
                         getattr(e, "cleanup_problems", []))
 
 
-def sweep_leftovers(paths, out_dir: Path | None, log: Callable[[str], None]) -> list[output.Cleanup]:
-    """Remove leftover temporary items of interrupted runs from the folders a run touches; returns those not cleanly overwritten."""
+def sweep_leftovers(paths, out_dir: Path | None, log: Callable[[str], None], listed=()) -> list[output.Cleanup]:
+    """Remove leftover temporary items of interrupted runs from the folders a run touches; returns those not cleanly
+    overwritten. `listed`: items in the lists of the window that are not part of this run; they are left alone too."""
     parents = {Path(p).parent for p in paths}
     if out_dir is not None and output.folder_exists(out_dir):
         parents.add(Path(out_dir))
     problems: list[output.Cleanup] = []
-    skip = {os.path.normcase(os.path.abspath(p)) for p in paths}       # items the user chose are never swept
+    skip = output.Listed([*paths, *listed])       # items the user chose are never swept
     for parent in parents:
         n = output.sweep_stale_parts(parent, problems, skip) + folder.sweep_stale_staging(parent, problems, skip)
         if n:

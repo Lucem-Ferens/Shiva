@@ -204,14 +204,61 @@ def _touch(p: Path) -> None:
         pass
 
 
-def is_selected(p: Path, skip) -> bool:
-    """True when `p` is one of the paths the user chose for this run, holds one of them, or lies inside one: a run never
-    sweeps its own input. Compared as real paths, since the output folder may be spelled differently."""
-    return any(_is_inside(Path(s), p) or _is_inside(p, Path(s)) for s in skip or ())
+def _forms(p: Path) -> set[Path]:
+    """`p` as it is written and as it resolves: a listed path can lead through a link that lies inside a leftover."""
+    s = _loopback_to_local(str(p))
+    return {Path(os.path.abspath(s)), Path(os.path.realpath(s))}
+
+
+def _keys(p: Path) -> set:
+    """What `p` is recognised by: its text, and its file id where there is one (that covers every other spelling)."""
+    keys: set = {os.path.normcase(str(p))}
+    try:
+        st = os.stat(p)
+        if st.st_ino:
+            keys.add((st.st_dev, st.st_ino))
+    except OSError:
+        pass
+    return keys
+
+
+class Listed:
+    """The files and folders the user listed: a sweep leaves alone whatever is one, holds one or lies inside one.
+    Resolved once, and only when a sweep finds something to ask about."""
+
+    def __init__(self, paths):
+        self._paths = list(paths)
+        self._items: set | None = None      # the listed items
+        self._chain: set = set()            # they and every folder above them
+
+    def _load(self) -> set:
+        items: set = set()
+        chain: set = set()
+        seen: set[Path] = set()
+        for form in {f for s in self._paths for f in _forms(s)}:
+            items |= _keys(form)
+            for p in (form, *form.parents):
+                if p in seen:
+                    break
+                seen.add(p)
+                chain |= _keys(p)
+        self._items, self._chain = items, chain
+        return items
+
+    def touches(self, p: Path) -> bool:
+        items = self._load() if self._items is None else self._items
+        forms = _forms(p)
+        return any(_keys(f) & self._chain for f in forms) or any(_keys(a) & items for f in forms for a in f.parents)
+
+
+def is_selected(p: Path, skip: Listed | None) -> bool:
+    """True when a sweep must leave `p` alone because of what the user listed."""
+    return skip is not None and skip.touches(p)
 
 
 def check_result_name(name: str) -> None:
     """Refuse a decrypted result whose name (chosen by the sender) a later sweep would take for a leftover of ours."""
+    name = name.rstrip(". ")        # Windows drops these from the end of a name
     if is_ours_file(name) or is_claimed(name):
         raise AgeError(f"{name!r} is a name Shiva uses for its own temporary items; nothing was written", "reserved_name")
 
