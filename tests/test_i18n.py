@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from shiva import i18n, jobs, steps, storage  # noqa: E402
 from shiva import ui_model as m  # noqa: E402
-from shiva.gui import ConfirmDialog, MainWindow, PdfDialog  # noqa: E402
+from shiva.gui import MainWindow, PdfDialog  # noqa: E402
 from shiva.metadata import office, pdf  # noqa: E402
 
 QApplication.instance() or QApplication([])
@@ -75,7 +75,7 @@ def test_catalog_has_clean_keys():
     for k, v in CATALOG.items():
         assert k == k.strip() and "\n" not in k, k
         assert v.strip() and "\n" not in v, k
-        assert "安全刪除" not in v, "shredding is best-effort; never claim secure deletion"
+        assert "安全刪除" not in v, "overwriting is best effort; never claim secure deletion"
     # a placeholder in the translation must exist in the source
     import re
     for k, v in CATALOG.items():
@@ -83,18 +83,9 @@ def test_catalog_has_clean_keys():
         assert set(re.findall(r"%(\d)", v)) <= src or k.startswith("unit:"), k
 
 
-def test_shred_refusal_texts_are_translated(zh):
-    from shiva import wipe
-    for text in wipe.REFUSAL_TEXT.values():
-        assert zh.dyn(text) != text and not any(c.isascii() and c.isalpha() for c in zh.dyn(text).replace("Shiva", ""))
-        out = zh.dyn(f"Not shredded: {text} Nothing was changed.")
-        assert out.startswith("未銷毀：") and out.endswith("沒有任何變更。")
-
-
 def test_units_plurals_and_lists(zh):
     assert zh.dyn("Clean 1 file") == "清理 1 個檔案"
     assert zh.dyn("Clean 3 files") == "清理 3 個檔案"
-    assert zh.dyn("Shred 2 items...") == "銷毀 2 個項目..."
     assert zh.dyn("Encrypt 3 items and decrypt 2") == "加密 3 個項目，並解密 2 個"
     assert zh.dyn("1 done, 2 failed.") == "完成 1 個、失敗 2 個。"
     # a list whose items contain commas is matched longest label first
@@ -130,7 +121,7 @@ def _covered(text: str) -> bool:
 
 
 GUI_FILES = sorted((ROOT / "src" / "shiva" / "gui").glob("*.py"))
-GUI_WRAPPED_LITERALS = 449  # total over the package; a split or a move must not lose a file or a literal
+GUI_WRAPPED_LITERALS = 435  # total over the package; a split or a move must not lose a file or a literal
 
 
 def test_every_literal_wrapped_in_gui_has_an_entry(zh):
@@ -169,12 +160,9 @@ def test_no_bare_english_literal_goes_to_a_widget():
 
 def _scenario_texts() -> list[str]:
     F = m.Facts
-    base = dict(probed=True, exists=True, classified=True, storage_done=True, counted=True)
-    out: list[str] = [m.CLEAN_LIMITS, m.SHRED_LINE, m.LOST_PW, m.SHORT_PW_WARNING, m.RISK_SSD, m.RISK_REMOVABLE,
-                      m.RISK_NETWORK, m.RISK_CLOUD, m.RISK_UNKNOWN, m.NOTE_CONTENT, m.NOTE_ARCHIVE,
-                      m.DEFAULT_REENCODE]
-    out += [t for _k, t in m.ABOUT_SHREDDING] + [m.ABOUT_TITLE]
-    out += list(m.wipe.REFUSAL_TEXT.values()) + [f"Not shredded: {t} Nothing was changed." for t in m.wipe.REFUSAL_TEXT.values()]
+    base = dict(probed=True, exists=True, classified=True, counted=True)
+    out: list[str] = [m.CLEAN_LIMITS, m.LOST_PW, m.SHORT_PW_WARNING, m.KEPT_NOTE, m.DEFAULT_REENCODE]
+    out += list(m.FAIL_TEXT.values())
     for t in m.TITLES.values():
         out += list(t)
     facts = [("clean", F(Path("a.jpg"), fmt_status="supported", fmt="jpeg", **base)),
@@ -183,21 +171,18 @@ def _scenario_texts() -> list[str]:
              ("clean", F(Path("n.bin"), placeholder=True, **base)),
              ("clean", F(Path("n.bin"), class_error="PermissionError", **base)),
              ("clean", F(Path("n"), exists=False, probed=True)), ("clean", F(Path("n"))),
-             ("encrypt", F(Path("a.txt"), **base)), ("encrypt", F(Path("a.age"), is_age=True, **base)),
-             ("shred", F(Path("a.txt"), drive_kind="ssd", cloud_provider="X", **base))]
+             ("encrypt", F(Path("a.txt"), **base)), ("encrypt", F(Path("a.age"), is_age=True, **base))]
     for tab, f in facts:
         for mode in ("auto", "encrypt", "decrypt"):
             ri = m.row_info(f, tab, overlap=True, mode=mode)
             out += [ri.status, ri.note]
-    for tab, extra in (("clean", frozenset()), ("clean", frozenset({"encrypt"})), ("clean", frozenset({"encrypt", "shred"})),
-                       ("encrypt", frozenset()), ("encrypt", frozenset({"shred"}))):
+    for tab, extra in (("clean", frozenset()), ("clean", frozenset({"encrypt"})), ("encrypt", frozenset())):
         ri = m.row_info(F(Path("a.jpg"), fmt_status="supported", fmt="jpeg", **base), tab, extra)
-        out += [ri.note, m.options_note(m.tab_steps(tab, extra)), m.primary_label(tab, extra, [ri, ri]),
-                m.primary_label(tab, extra, [ri])]
-    for tab in ("clean", "encrypt", "shred"):
+        out += [ri.note, m.primary_label(tab, [ri, ri]), m.primary_label(tab, [ri])]
+    for tab in ("clean", "encrypt"):
         act = {"encrypt": "decrypt"}.get(tab, tab)
-        out += [m.primary_label(tab, frozenset(), []), m.primary_label(tab, frozenset(), [m.RowInfo("Ready", "", True, act)] * 3)]
-    out.append(m.primary_label("encrypt", frozenset(), [m.RowInfo("Ready", "", True, "encrypt")] * 3
+        out += [m.primary_label(tab, []), m.primary_label(tab, [m.RowInfo("Ready", "", True, act)] * 3)]
+    out.append(m.primary_label("encrypt", [m.RowInfo("Ready", "", True, "encrypt")] * 3
                                + [m.RowInfo("Ready", "", True, "decrypt")] * 2))
     for a in (("", "", True), ("abc", "", True), ("abc", "abc", True), ("abcdefghij", "x", True), ("x", "", False)):
         ps = m.pw_state(a[0], a[1], a[2], not a[2])
@@ -209,48 +194,34 @@ def _scenario_texts() -> list[str]:
         r = m.disable_reason(*args)
         if r:
             out.append(r)
-    for a in ((True, True, 3, False), (True, False, 3, True), (False, True, 1, False), (False, False, 1, False),
-              (True, False, 1, False)):
-        out += list(m.shred_dialog_text(*a))
     for plain in (True, False):
         for kind in ("ssd", "network", "removable", "unknown"):
             out += m.out_dir_notes(storage.StorageInfo(Path("a"), drive_kind=kind, cloud_provider="OneDrive"), plain)
-    for kind in ("ssd", "removable", "network", "unknown"):
-        for fs in ("NTFS", "ReFS"):
-            out += storage.StorageInfo(Path("a"), drive_kind=kind, filesystem=fs, cloud_provider="OneDrive").warnings()
     P = Path
-    for tab, ticked in (("clean", frozenset()), ("encrypt", frozenset()), ("shred", frozenset()),
-                        ("clean", frozenset({"encrypt", "shred"})), ("clean", frozenset({"encrypt"})),
-                        ("encrypt", frozenset({"shred"}))):
+    for tab, ticked in (("clean", frozenset()), ("encrypt", frozenset()), ("clean", frozenset({"encrypt"}))):
         for kw in (dict(created=P("C:/x/a.cleaned.jpg"), removed=["Exif camera/date", "Exif GPS"],
                         warnings=["Images embedded in the PDF are not cleaned."]),
-                   dict(created=P("C:/y/a.cleaned.jpg"), kept=["colour profile (ICC)"], original_removed=True,
-                        shred_attempted=True),
-                   dict(created=P("C:/x/a.cleaned.jpg"), shred_attempted=True),
+                   dict(created=P("C:/y/a.cleaned.jpg"), kept=["colour profile (ICC)"]),
                    dict(ok=False, error_kind="error"), dict(ok=False, error_kind="unsupported"),
-                   dict(ok=False, cancelled=True), dict(ok=False, cancelled=True, shred_attempted=True),
-                   dict(ok=False, partially_shredded=True),
+                   dict(ok=False, cancelled=True),
+                   dict(created=P("C:/x/a.cleaned.jpg"), plaintext_left=["C:/x/.a"], plaintext_deleted=["C:/x/.b"],
+                        unrecognized=["C:/x/.c"]),
                    dict(path=P("C:/x/a.txt.age"), created=P("C:/x/a.txt")),
                    dict(unchanged=True), dict(unchanged=True, kept=["colour profile (ICC)"]),
                    dict(unchanged=True, kept=[steps.KEPT_UNCLEAN], warnings=["a.txt was kept unchanged and may leak metadata"]),
                    dict(created=P("C:/x/a.cleaned (1).jpg"), renamed=True, usual=P("C:/x/a.cleaned.jpg")),
                    dict(created=P("C:/x/a.cleaned (1).jpg"), renamed=True),
                    dict(path=P("C:/x/a.txt.age"), created=P("C:/x/a (1).txt"), renamed=True, usual=P("C:/x/a.txt")),
-                   dict(created=P("C:/x/a.cleaned.jpg.age"), unchanged=True),
-                   dict(original_removed=True, shred_attempted=True)):
+                   dict(created=P("C:/x/a.cleaned.jpg.age"), unchanged=True)):
             kw.setdefault("path", P("C:/x/a.jpg")); kw.setdefault("ok", True); kw.setdefault("message", "msg")
             rr = m.result_row(jobs.JobResult(**kw), tab, ticked, 1000, 2000, uncleanable=(tab == "clean" and "encrypt" in ticked))
             out += [rr.text, rr.status_cell] + [d for d in rr.details if not d.startswith("Reason:")]
-    out += list(m.RISK_CAUSE.values()) + [m.RISK_ROW_ONLINE, m.RISK_ROW_SERVER, m.RISK_SUMMARY, m.risk_row_text([m.RISK_SSD, m.RISK_CLOUD]),
-                                          "All 3 items: " + m.RISK_SSD, "In a.txt, c.txt: " + m.RISK_SSD,
-                                          "In a.txt, c.txt and 3 more: " + m.RISK_SSD, "1 item not found",
-                                          "2 files not found and left out of the run.", "Previous results cleared",
-                                          m.summary_text(["Done", "Failed"], "shred"),
-                                          m.summary_text(["Done", "Not found"])]
+    out += ["1 item not found", "2 files not found and left out of the run.", "Previous results cleared",
+            m.summary_text(["Done", "Not found"])]
     sk = m.skipped_row(P("a"), m.RowInfo("Not supported", "Folders can't be cleaned yet.", False), 10)
     out += [sk.text] + sk.details
     for sts in (["Done", "Failed"], ["Done"], ["Failed", "Failed"], ["Cancelled", "Done", "Warning"],
-                ["Not fully shredded"], [], ["Skipped"]):
+                [], ["Skipped"]):
         out += [m.summary_text(sts), m.finish_text(sts, len(sts))]
     out += [m.finish_text(["Done", "Cancelled", "Cancelled"], 3), m.finish_text(["Cancelled"], 1)]
     # status-bar and dialog texts that gui.py builds with f-strings
@@ -258,11 +229,10 @@ def _scenario_texts() -> list[str]:
             "Scanning a.pdf ...", "a.pdf: cannot be scanned (OSError); it will be reported as failed.",
             "The output folder does not exist: X Nothing was changed.",
             "The output folder is inside the folder being processed (d). Choose a folder outside it. Nothing was changed.",
-            "Working on 2 of 5: a.txt", "Results will be saved in X. Unlike the originals, these copies are not encrypted.",
+            "Working on 2 of 5: a.txt", 
             "Encrypt 2 files without cleaning?", "a.bin - not supported yet", "d (4 items)",
-            "a.docx: will also remove comments, tracked changes (changes content).",
             "Cancelled. Nothing was changed.", "Cancelling after the current item...", "Closing after the current item...",
-            "Files that can't be cleaned are encrypted but their originals are never shredded.", "12+ items"]
+            "12+ items"]
     return out
 
 
@@ -307,7 +277,6 @@ def test_engine_labels_are_translated(zh):
              "text becomes unselectable and unsearchable, links, bookmarks and forms are lost, the file is usually larger",
              "x.pdf was kept unchanged and may leak metadata", "omitted member with an unsupported format: x.bin",
              "NOT cleaned: This file type cannot be cleaned yet. Metadata, file name, size and times of this file are unchanged.",
-             "The original was kept. Cleaning changed its content: comments.",
              "padding, compression tables and hidden bytes in the image data", "JPEG re-encoded (lossy)",
              "image rotated to match its Exif orientation"]
     missing = [s for s in srcs if not _translated(zh, s)]
@@ -341,17 +310,9 @@ def test_window_lists_and_buttons_in_chinese(zh, win, tmp_path):
     p.pwEdit.setText("abc")
     assert p.strengthLabel.text() == "長度：3 個字元"
     assert "密碼太短" in p.pwWarnLabel.text()
-    win.set_tab("shred")
-    s = win.pages["shred"]
-    assert "全磁碟加密" in s.noteLabel.text() and "盡力而為" in s.noteLabel.text()
-    assert "安全刪除" not in s.noteLabel.text()
 
 
 def test_dialogs_in_chinese(zh, win):
-    title, body, do = m.shred_dialog_text(True, True, 2)
-    dlg = ConfirmDialog(win, title, body, ["a.txt"], ["x.txt: " + storage.StorageInfo(Path("a"), drive_kind="ssd").warnings()[0]], do)
-    assert dlg.windowTitle() == "加密後要銷毀 2 個原始檔嗎？"
-    assert dlg.cancelBtn.text() == "取消" and dlg.doBtn.text() == "銷毀原始檔"
     cats = [dict(key="info", label=pdf._LABELS["info"], detail="Author, Title", content_changing=False, default_checked=True),
             dict(key="links", label=pdf._LABELS["links"], detail="3 link(s)", content_changing=True, default_checked=False),
             dict(key="x", label="Theme files", detail="colours, fonts and effects of the design", content_changing=False,
@@ -379,7 +340,6 @@ def test_key_mode_texts_are_translated(zh):
     assert zh.dyn(K.key_summary([R.Recipient(R.STANDARD, "age1" + "q" * 58)])) == "1 把標準金鑰。"
     assert zh.dyn("Decrypted with your key file to a.txt. The .age file is kept.").startswith("已解密並存為 a.txt（使用您的私鑰檔）。")
     s = K.CredState(mode=K.MODE_KEYS, key_file=K.KF_LOCKED)
-    assert zh.dyn(K.shred_after_reason(s)) == "先解鎖您的私鑰檔。銷毀需要用它驗證每個加密後的副本。"
     for text in (K.cred_reason(s, True), K.NOT_RECIPIENT, K.LOSS_WARNING, *K._FAIL.values(),
                  K.key_fail_text("key_mismatch", True), K.path_problem("a.txt")):
         out = zh.dyn(text)
@@ -390,9 +350,3 @@ def test_clean_count_line_is_translated(zh):
     assert zh.dyn(" ".join(m.ready_line(1, 0, False))) == "1 個檔案可清理。"
     text = zh.dyn(" ".join(m.ready_line(3, 2, True)))
     assert text == "3 個檔案可清理。2 個無法清理。PDF 與 Office 檔案可能會先詢問要移除哪些內容。"
-
-
-def test_copy_shred_confirmation_is_translated(zh):
-    for text in (m.COPIES_BODY, m.BOTH_BODY):
-        said = zh.dyn(text)
-        assert not any(c.isascii() and c.isalpha() for c in said), said

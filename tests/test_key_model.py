@@ -37,10 +37,7 @@ def test_decrypt_reasons():
     assert K.cred_reason(S(key_file=K.KF_UNLOCKED), True) is None and K.cred_reason(S(key_file=K.KF_CHOSEN), True) is None
 
 
-def test_shred_after_needs_the_key_file_in_key_mode_only():
-    assert K.shred_after_reason(K.CredState()) is None
-    assert K.shred_after_reason(S(recipients=[STD])) and K.shred_after_reason(S(key_file=K.KF_LOCKED))
-    assert K.shred_after_reason(S(key_file=K.KF_UNLOCKED)) is None and K.shred_after_reason(S(key_file=K.KF_CHOSEN)) is None
+def test_own_key_needs_the_key_file_in_key_mode_only():
     assert K.own_key_available(S(key_file=K.KF_UNLOCKED)) and not K.own_key_available(S(key_file=K.KF_LOCKED))
     assert not K.own_key_available(K.CredState(key_file=K.KF_UNLOCKED))
 
@@ -50,18 +47,15 @@ def test_summary_line():
     assert K.key_summary([PQ, PQ]) == "2 post-quantum keys." and K.key_summary([STD]) == "1 standard key."
 
 
-@pytest.mark.parametrize("tab,mode", [("encrypt", "encrypt"), ("encrypt", "decrypt"), ("clean", "encrypt"), ("shred", "encrypt")])
+@pytest.mark.parametrize("tab,mode", [("encrypt", "encrypt"), ("encrypt", "decrypt"), ("clean", "encrypt")])
 def test_option_view_gating_for_keys(tab, mode):
-    ticks = {"shred_after": True, "own_key": True}
+    ticks = {"own_key": True}
     for key_mode in (False, True):
         for ready in (False, True):
             v = m.option_view(tab, mode, ticks, m.OptionFacts(key_mode=key_mode, key_ready=ready))
             enc_page = tab == "encrypt" and mode == "encrypt"
             assert v.shown["own_key"] == (enc_page and key_mode)
             assert v.enabled["own_key"] == (enc_page and key_mode and ready) and v.live["own_key"] == v.enabled["own_key"]
-            if tab == "encrypt" and mode == "encrypt":
-                assert v.enabled["shred_after"] == (not key_mode or ready)
-                assert v.live["shred_after"] == v.enabled["shred_after"]
             assert not (v.live["own_key"] and not v.shown["own_key"])
 
 
@@ -90,12 +84,10 @@ def test_unconfirmed_post_quantum_is_worded_as_not_confirmed():
     assert row.status == "Done" and row.text.startswith("Encrypted for 1 key (post-quantum). Verified with your key file.")
 
 
-@pytest.mark.parametrize("extra,ticked", [({}, frozenset()),
-                                          ({"original_removed": True, "shred_attempted": True}, frozenset({"shred"}))])
-def test_post_quantum_denied_by_age_inspect_is_not_claimed_in_the_row(extra, ticked):
+def test_post_quantum_denied_by_age_inspect_is_not_claimed_in_the_row():
     r = _ok(key_mode=True, recipient_count=2, recipient_kinds="post-quantum", verified_with_key=True,
-            post_quantum_confirmed=False, **extra)
-    row = m.result_row(r, "encrypt", ticked)
+            post_quantum_confirmed=False)
+    row = m.result_row(r, "encrypt")
     assert row.status == "Warning"
     assert row.text.startswith("Encrypted for 2 keys. Not confirmed as post-quantum: see details. "
                                "Verified with your key file. Saved as a.txt.age.")
@@ -107,13 +99,6 @@ def test_password_results_are_unchanged_and_never_post_quantum():
     row = m.result_row(_ok(), "encrypt")
     assert row.text == "Encrypted and verified. Saved as a.txt.age. Original kept."
     assert not any("post-quantum" in d for d in row.details)
-
-
-def test_key_results_with_shredding_use_the_key_head():
-    r = _ok(key_mode=True, recipient_count=1, recipient_kinds="standard", verified_with_key=True, original_removed=True,
-            shred_attempted=True)
-    row = m.result_row(r, "encrypt", frozenset({"shred"}))
-    assert row.text.startswith("Encrypted for 1 key. Verified with your key file. Saved as a.txt.age. Original shredded")
 
 
 def test_key_decrypt_row():
@@ -140,7 +125,7 @@ def test_skipped_verify_stage_is_worded_skipped_and_a_single_step_hides_the_list
     r = _ok(key_mode=True, recipient_count=1, recipient_kinds="standard",
             stages=(("encrypt", "done"), ("verify", "skipped")))
     assert m.recorded_stage_lines(r, frozenset({"encrypt"})) == []          # one step: no list
-    lines = m.recorded_stage_lines(r, frozenset({"encrypt", "shred"}))
+    lines = m.recorded_stage_lines(r, frozenset({"clean", "encrypt"}))
     assert any(l.word == "Skipped" for l in lines)
 
 

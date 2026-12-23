@@ -3,7 +3,6 @@ import struct
 
 import pytest
 
-from shiva import agecli, steps
 from shiva.metadata import CleanError, Unsupported, dispatch, tiff
 
 Image = pytest.importorskip("PIL.Image")
@@ -160,15 +159,6 @@ def test_orientation_is_applied_to_the_picture(orientation):
     assert pixels(out.data) == ("L", want.size, want.tobytes())
     assert ("orientation tag (applied to the image)" in out.removed) == (orientation != 1)
     assert bool(out.content_changed) == (orientation != 1)
-
-
-@pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="run tools/fetch_third_party.py or set SHIVA_AGE_DIR")
-@pytest.mark.parametrize("orientation,kept", [(1, False), (3, True)])
-def test_a_turned_original_is_not_shredded_without_confirmation(tmp_path, orientation, kept):
-    src = tmp_path / "scan.tif"
-    src.write_bytes(build([page(3, 2, [8], 1, bytes(range(6)), t274=(3, [orientation]))]))
-    result = steps.run_steps([src], "correct horse battery staple", steps.StepOptions(clean=True, encrypt=True, shred=True))[0]
-    assert result.ok and src.exists() == kept
 
 
 def test_all_pages_are_kept_and_a_preview_is_dropped():

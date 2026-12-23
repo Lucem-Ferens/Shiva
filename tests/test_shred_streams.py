@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from shiva import agecli, folder, heldfile, pipeline, wipe, steps
+from shiva import agecli, folder, heldfile, wipe
 from shiva.wipe import StreamListError
 
 needs_nt = pytest.mark.skipif(os.name != "nt", reason="Windows-only")
@@ -110,54 +110,18 @@ def test_shred_tree_lists_everything_before_it_writes_anything(tmp_path: Path, m
     assert (d / "a.txt").read_bytes() == b"first" and (d / "sub" / "z.txt").read_bytes() == b"last"
 
 
-def test_shred_only_step_says_nothing_was_changed(tmp_path: Path, monkeypatch):
-    f = tmp_path / "a.txt"; f.write_bytes(b"data")
-    _unreadable(monkeypatch)
-    r = steps._shred_only(f)
-    assert not r.ok and "Nothing was changed" in r.message and "partly" not in r.message
-    assert not r.partially_shredded and f.read_bytes() == b"data"
-
-
 def test_folder_plan_refuses_when_streams_cannot_be_listed(tmp_path: Path, monkeypatch):
     src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"data")
     monkeypatch.setattr(folder, "_named_streams", _boom)
-    with pytest.raises(folder.FolderRefused, match="hidden data streams"):
-        folder.plan_folder(src, shred_original=True)
-    with pytest.raises(folder.FolderRefused):
-        folder.plan_folder(src, shred_original=False)    # unknown streams must not pass as "none" either
+    with pytest.raises(folder.FolderRefused, match="hidden data streams"):       # unknown streams must not pass as "none"
+        folder.plan_folder(src)
 
 
-@needs_age
-def test_encrypt_with_shredding_refuses_before_any_work_when_streams_cannot_be_listed(tmp_path: Path, monkeypatch):
-    f = tmp_path / "a.txt"; f.write_bytes(b"data")
-    _unreadable(monkeypatch)
-    with pytest.raises(agecli.AgeError) as ei:
-        pipeline.encrypt_verify_shred(f, "pw-pw-pw-pw", shred_original=True)
-    assert ei.value.code == "streams_unreadable" and f.read_bytes() == b"data"
-    assert [p.name for p in tmp_path.iterdir()] == ["a.txt"]          # no output was made on a promise it cannot keep
-    out, rep = pipeline.encrypt_verify_shred(f, "pw-pw-pw-pw", shred_original=False)      # without shredding nothing is lost
-    assert out.exists() and rep is None
-
-
-def test_folder_manifest_shred_keeps_what_it_cannot_list(tmp_path: Path, monkeypatch):
-    src = tmp_path / "d"; (src / "sub").mkdir(parents=True); (src / "sub" / "a.txt").write_bytes(b"data")
-    plan = folder.plan_folder(src, shred_original=True)
-    _unreadable(monkeypatch)
-    digests = {"sub/a.txt": __import__("hashlib").sha256(b"data").hexdigest()}
-    left = folder._shred_manifest(plan, wipe.ShredReport(), digests)
-    assert left == 3 and (src / "sub" / "a.txt").read_bytes() == b"data"      # the file, sub and the root all stay
-
-
-def test_unreadable_listing_has_its_own_code_on_the_shred_row_and_the_folder_row(tmp_path: Path, monkeypatch):
+def test_unreadable_listing_has_its_own_code_on_the_folder_row(tmp_path: Path, monkeypatch):
     from shiva import jobs, ui_model
-    f = tmp_path / "a.txt"; f.write_bytes(b"data")
-    _unreadable(monkeypatch)
-    row = ui_model.result_row(steps._shred_only(f), "shred")
-    assert row.status == "Failed" and "hidden data" in row.text and "Not supported" not in row.text
-    assert "Nothing was changed" in row.text and "Original unchanged" not in row.text
     src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"data")
     monkeypatch.setattr(folder, "_named_streams", _boom)
     with pytest.raises(folder.FolderRefused) as ei:
-        folder.plan_folder(src, shred_original=False)
+        folder.plan_folder(src)
     row = ui_model.result_row(jobs.failure(src, ei.value), "encrypt")
-    assert "hidden data" in row.text and "Select the row for details" not in row.text
+    assert row.status == "Failed" and "hidden data" in row.text and "Select the row for details" not in row.text

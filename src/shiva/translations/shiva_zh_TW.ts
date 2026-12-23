@@ -6,13 +6,10 @@
     <message><source>unit:file</source><translation>%1 個檔案</translation></message>
     <message><source>unit:item</source><translation>%1 個項目</translation></message>
     <message><source>unit:character</source><translation>%1 個字元</translation></message>
-    <message><source>unit:original</source><translation>%1 個原始檔</translation></message>
     <message><source>Clean metadata</source><translation>清理中繼資料</translation></message>
     <message><source>Images, PDF, Office, audio, ZIP</source><translation>圖片、PDF、Office、音訊、ZIP</translation></message>
     <message><source>Encrypt</source><translation>加密</translation></message>
     <message><source>Files and folders</source><translation>檔案與資料夾</translation></message>
-    <message><source>Shred</source><translation>銷毀</translation></message>
-    <message><source>Overwrite and delete</source><translation>覆寫並刪除</translation></message>
     <message><source>Settings</source><translation>設定</translation></message>
     <message><source>Language and saved choices</source><translation>語言與已儲存的選擇</translation></message>
     <message><source>About</source><translation>關於</translation></message>
@@ -28,16 +25,15 @@
     <message><source>Third-party notices couldn't be opened.</source><translation>無法開啟第三方聲明。</translation></message>
     <message><source>See %1 in the program folder.</source><translation>請見程式資料夾中的 %1。</translation></message>
     <message><source>Files can't be added here.</source><translation>這裡無法加入檔案。</translation></message>
-    <message><source>Choose Clean metadata, Encrypt or Shred.</source><translation>選擇「清理中繼資料」、「加密」或「銷毀」。</translation></message>
+    <message><source>Choose Check, Clean metadata or Encrypt.</source><translation>選擇「檢查」、「清理中繼資料」或「加密」。</translation></message>
+    <message><source>Check PDFs for hidden text, clean file metadata, and encrypt and decrypt with age.</source><translation>檢查 PDF 中的隱藏文字、清理檔案的中繼資料，並以 age 加密與解密。</translation></message>
+    <message><source>Used to verify the encrypted files.</source><translation>用來驗證加密後的檔案。</translation></message>
     <message><source>This window keeps its language until you restart.</source><translation>重新啟動前，這個視窗會維持目前的語言。</translation></message>
     <message><source>The settings file can't be deleted.</source><translation>無法刪除設定檔。</translation></message>
     <message><source>The language is used for this run only.</source><translation>語言只在這次執行有效。</translation></message>
     <message><source>The settings file can't be written.</source><translation>無法寫入設定檔。</translation></message>
     <message><source>Clean</source><translation>清理</translation></message>
     <message><source>Decrypt</source><translation>解密</translation></message>
-    <message><source>Shred originals</source><translation>銷毀原始檔</translation></message>
-    <message><source>Encrypt the cleaned copies</source><translation>加密清理後的副本</translation></message>
-    <message><source>Shred the originals after a verified encryption</source><translation>加密並驗證無誤後，銷毀原始檔</translation></message>
     <message><source>Ready</source><translation>就緒</translation></message>
     <message><source>Encrypt files</source><translation>加密檔案</translation></message>
     <message><source>Decrypt .age files</source><translation>解密 .age 檔案</translation></message>
@@ -48,7 +44,6 @@
     <message><source>Clear list</source><translation>清除清單</translation></message>
     <message><source>Remove selected</source><translation>移除所選</translation></message>
     <message><source>Show technical details</source><translation>顯示技術細節</translation></message>
-    <message><source>Old data of the original may stay on the drive.</source><translation>原始檔的舊資料可能留在磁碟上。</translation></message>
     <message><source>More</source><translation>更多</translation></message>
     <message><source>Language</source><translation>語言</translation></message>
     <message><source>System default</source><translation>系統預設</translation></message>
@@ -56,7 +51,6 @@
     <message><source>Reset saved choices</source><translation>重設已儲存的選擇</translation></message>
     <message><source>Saved choices were reset.</source><translation>已儲存的選擇已重設。</translation></message>
     <message><source>Saved choices could not be reset.</source><translation>無法重設已儲存的選擇。</translation></message>
-    <message><source>Clean file metadata, encrypt and decrypt with age, and shred files (best effort).</source><translation>清理檔案中繼資料、用 age 加密與解密，以及銷毀檔案（盡力而為）。</translation></message>
     <message><source>Free software, licence GPL-3.0-or-later.</source><translation>自由軟體，授權為 GPL-3.0-or-later。</translation></message>
     <message><source>Warning:</source><translation>警告：</translation></message>
     <message><source>Failed:</source><translation>失敗：</translation></message>
@@ -69,8 +63,6 @@
     <message><source>Cleaned copies are saved next to the originals.</source><translation>清理後的副本會存放在原始檔旁邊。</translation></message>
     <message><source>Add files or folders to encrypt</source><translation>加入要加密的檔案或資料夾</translation></message>
     <message><source>Drop anything here. To open .age files, choose Decrypt above.</source><translation>可以把任何東西拖放到這裡。要開啟 .age 檔案，選上方的「解密」。</translation></message>
-    <message><source>Add files or folders to shred</source><translation>加入要銷毀的檔案或資料夾</translation></message>
-    <message><source>Items are overwritten and deleted. This can't be undone.</source><translation>項目會先覆寫再刪除，無法復原。</translation></message>
     <message><source>Add .age files to decrypt</source><translation>加入要解密的 .age 檔案</translation></message>
     <message><source>Drop files ending in .age here.</source><translation>把副檔名為 .age 的檔案拖放到這裡。</translation></message>
     <message><source>You need the password or key file they were encrypted with.</source><translation>需要加密時使用的密碼或私鑰檔。</translation></message>
@@ -104,8 +96,6 @@
     <message><source>Documents and archives (%U)</source><translation>文件與壓縮檔（%U）</translation></message>
     <message><source>Also applies to pictures inside documents and archives.</source><translation>也適用於文件與壓縮檔內的圖片。</translation></message>
     <message><source>After encrypting</source><translation>加密之後</translation></message>
-    <message><source>Tick "Encrypt the cleaned copies" first.</source><translation>先勾選「加密清理後的副本」。</translation></message>
-    <message><source>Available when you encrypt.</source><translation>加密時才能使用。</translation></message>
     <message><source>JPEG: keep the rotation tag</source><translation>JPEG：保留旋轉標記</translation></message>
     <message><source>Other Exif data is still removed.</source><translation>其他 Exif 資料仍會移除。</translation></message>
     <message><source>Keep the colour profile</source><translation>保留色彩描述檔</translation></message>
@@ -154,8 +144,6 @@
     <message><source>Cancel</source><translation>取消</translation></message>
     <message><source>Cancel the run</source><translation>取消這次執行</translation></message>
     <message><source>Back to list</source><translation>回到清單</translation></message>
-    <message><source>Items affected</source><translation>受影響的項目</translation></message>
-    <message><source>Why overwriting may not work here:</source><translation>覆寫在這裡可能無效的原因：</translation></message>
     <message><source>(folder)</source><translation>(資料夾)</translation></message>
     <message><source>Folder</source><translation>資料夾</translation></message>
     <message><source>File</source><translation>檔案</translation></message>
@@ -166,7 +154,6 @@
     <message><source>✗ Failed</source><translation>✗ 失敗</translation></message>
     <message><source>– Skipped</source><translation>– 已略過</translation></message>
     <message><source>⊘ Cancelled</source><translation>⊘ 已取消</translation></message>
-    <message><source>✗ Not fully shredded</source><translation>✗ 未完全銷毀</translation></message>
     <message><source>Processed</source><translation>已處理</translation></message>
     <message><source>Working...</source><translation>處理中...</translation></message>
     <message><source>Waiting</source><translation>等待中</translation></message>
@@ -186,10 +173,7 @@
     <message><source>%T1 Nothing was changed.</source><translation>%1沒有任何變更。</translation></message>
     <message><source>Drop anything here.</source><translation>把任何東西拖放到這裡。</translation></message>
     <message><source>If you lose this password, the files can't be opened.</source><translation>密碼遺失就無法開啟檔案。</translation></message>
-    <message><source>Shredding starts only after a trial decrypt passes.</source><translation>通過試解密驗證後才會銷毀。</translation></message>
     <message><source>Warning: %1</source><translation>警告：%1</translation></message>
-    <message><source>Needed to verify the encrypted files and to shred.</source><translation>驗證加密檔案與銷毀時需要。</translation></message>
-    <message><source>Needed to verify the encrypted files.</source><translation>驗證加密檔案時需要。</translation></message>
     <message><source>English words: type them with an English keyboard.</source><translation>單字為英文，用英文輸入法輸入。</translation></message>
     <message><source>Warning: other programs can read a copied password.</source><translation>警告：其他程式能讀取複製的密碼。</translation></message>
     <message><source>Copying lets other programs read the password. Windows may also keep it in clipboard history (Win+V) or sync it to other devices. Shiva asks Windows not to, and removes the password from the clipboard after %1 seconds if it is still there.</source><translation>複製後，其他程式能讀取這個密碼。Windows 也可能把它保留在剪貼簿歷程記錄 (Win+V)，或同步到其他裝置。Shiva 會要求 Windows 不要這樣做；若密碼仍在剪貼簿中，會在 %1 秒後清除。</translation></message>
@@ -203,7 +187,6 @@
     <message><source>Retry failed files...</source><translation>重試失敗的檔案...</translation></message>
     <message><source>Cancelling after the current item...</source><translation>將在目前的項目處理完後取消...</translation></message>
     <message><source>Closing after the current item...</source><translation>將在目前的項目處理完後關閉...</translation></message>
-    <message><source>Files that can't be cleaned are encrypted but their originals are never shredded.</source><translation>無法清理的檔案會被加密，但它們的原始檔絕不會被銷毀。</translation></message>
     <message><source>%1 - not supported yet</source><translation>%1 - 目前尚不支援</translation></message>
     <message><source>%1 (%N2 items)</source><translation>%1（%2 個項目）</translation></message>
     <message><source>%1 (%N2+ items)</source><translation>%1（%2+ 個項目）</translation></message>
@@ -231,10 +214,6 @@
     <message><source>Links, bookmarks, form fields, attachments and comments are lost (visible comments stay as part of the picture)</source><translation>連結、書籤、表單欄位、附件與註解都會消失（看得見的註解會留在圖片裡）</translation></message>
     <message><source>The file is usually larger, and small text may look less sharp</source><translation>檔案通常會變大，小字可能比較不清晰</translation></message>
     <message><source>All other items in this list are removed too</source><translation>這份清單中的其他項目也會一併移除</translation></message>
-    <message><source>Save readable copies here?</source><translation>要把可讀的副本存放在這裡嗎？</translation></message>
-    <message><source>Results will be saved in %1.</source><translation>結果會存放在 %1。</translation></message>
-    <message><source>Unlike the originals, these copies are not encrypted.</source><translation>和原始檔不同，這些副本沒有加密。</translation></message>
-    <message><source>Save here</source><translation>存放在這裡</translation></message>
     <message><source>Keep parts that cannot be cleaned?</source><translation>要保留無法清理的部分嗎？</translation></message>
     <message><source>Parts of an archive or document that Shiva cannot clean will be copied unchanged.</source><translation>壓縮檔或文件中 Shiva 無法清理的部分會原封不動地複製。</translation></message>
     <message><source>They may still contain personal metadata.</source><translation>它們仍可能含有個人的中繼資料。</translation></message>
@@ -242,9 +221,7 @@
     <message><source>Keep parts and clean</source><translation>保留這些部分並清理</translation></message>
     <message><source>Encrypt %U without cleaning?</source><translation>要在不清理的情況下加密 %U嗎？</translation></message>
     <message><source>Shiva can't clean these, so their metadata stays inside the encrypted files.</source><translation>Shiva 無法清理這些檔案，所以它們的中繼資料會留在加密檔案裡面。</translation></message>
-    <message><source>Their originals will not be shredded.</source><translation>它們的原始檔不會被銷毀。</translation></message>
     <message><source>Encrypt anyway</source><translation>仍要加密</translation></message>
-    <message><source>%1: will also remove %T2 (changes content).</source><translation>%1：也會移除 %2（會改變內容）。</translation></message>
     <message><source>Checking...</source><translation>檢查中...</translation></message>
     <message><source>Not found</source><translation>找不到</translation></message>
     <message><source>Not supported</source><translation>不支援</translation></message>
@@ -260,15 +237,6 @@
     <message><source>Will be decrypted.</source><translation>會解密。</translation></message>
     <message><source>Will be encrypted.</source><translation>會加密。</translation></message>
     <message><source>Also inside a listed folder.</source><translation>同時也在清單中的資料夾內。</translation></message>
-    <message><source>Will be shredded.</source><translation>會銷毀。</translation></message>
-    <message><source>This is a whole drive.</source><translation>這是整個磁碟。</translation></message>
-    <message><source>Shred files or folders inside it instead.</source><translation>改為銷毀其中的檔案或資料夾。</translation></message>
-    <message><source>This is your user folder.</source><translation>這是您的使用者資料夾。</translation></message>
-    <message><source>This is a system folder.</source><translation>這是系統資料夾。</translation></message>
-    <message><source>Shred your own files instead.</source><translation>改為銷毀您自己的檔案。</translation></message>
-    <message><source>Shiva runs from this folder.</source><translation>Shiva 正從這個資料夾執行。</translation></message>
-    <message><source>Shred files somewhere else.</source><translation>改為銷毀其他位置的檔案。</translation></message>
-    <message><source>Not shredded: %M1 Nothing was changed.</source><translation>未銷毀：%1沒有任何變更。</translation></message>
     <message><source>Windows would not list the hidden data streams of %R1 (error %N2).</source><translation>Windows 無法列出 %1 的隱藏資料流（錯誤 %2）。</translation></message>
     <message><source>Already encrypted. Use Decrypt on the Encrypt page.</source><translation>已加密。到「加密」頁面使用「解密」。</translation></message>
     <message><source>Online-only cloud file. Make it available offline first.</source><translation>僅存在雲端的檔案。先設為可離線使用。</translation></message>
@@ -280,12 +248,7 @@
     <message><source>Not supported.</source><translation>不支援。</translation></message>
     <message><source>Will be cleaned.</source><translation>會清理。</translation></message>
     <message><source>Will be cleaned and encrypted.</source><translation>會清理並加密。</translation></message>
-    <message><source>Will be cleaned, then its original shredded.</source><translation>會清理，然後銷毀其原始檔。</translation></message>
-    <message><source>Will be encrypted, then its original shredded.</source><translation>會加密，然後銷毀其原始檔。</translation></message>
-    <message><source>Will be cleaned and encrypted, then its original shredded.</source><translation>會清理並加密，然後銷毀其原始檔。</translation></message>
     <message><source>Cloud-synced folder: copies may stay online</source><translation>雲端同步資料夾：副本可能留在線上</translation></message>
-    <message><source>SSD: overwriting can't be guaranteed</source><translation>SSD：無法保證覆寫有效</translation></message>
-    <message><source>Removable drive: overwriting can't be guaranteed</source><translation>卸除式磁碟：無法保證覆寫有效</translation></message>
     <message><source>Network drive: copies may stay on the server</source><translation>網路磁碟：副本可能留在伺服器上</translation></message>
     <message><source>Drive type unknown</source><translation>磁碟類型不明</translation></message>
     <message><source>File larger than %1 MB cannot be cleaned yet</source><translation>大於 %1 MB 的檔案目前還不能清理</translation></message>
@@ -295,8 +258,6 @@
     <message><source>⚠ Warning: short password. Use 8 or more characters.</source><translation>⚠ 警告：密碼太短。使用 8 個字元以上。</translation></message>
     <message><source>✓ Passwords match</source><translation>✓ 兩次密碼相符</translation></message>
     <message><source>✗ Passwords do not match</source><translation>✗ 兩次密碼不相符</translation></message>
-    <message><source>Shred the cleaned copies after a verified encryption</source><translation>加密並驗證無誤後，銷毀清理後的副本</translation></message>
-    <message><source>Shred the originals of the other files after a verified encryption</source><translation>加密並驗證無誤後，銷毀其他檔案的原始檔</translation></message>
     <message><source>Encrypt copies...</source><translation>加密副本...</translation></message>
     <message><source>Encrypt files...</source><translation>加密檔案...</translation></message>
     <message><source>Include files that can't be cleaned</source><translation>一併加入無法清理的檔案</translation></message>
@@ -308,39 +269,12 @@
     <message><source>Cleaned copy.</source><translation>清理後的副本。</translation></message>
     <message><source>Not cleaned.</source><translation>未清理。</translation></message>
     <message><source>Metadata stays.</source><translation>中繼資料會保留。</translation></message>
-    <message><source>A cleaned copy in the list could not be matched.</source><translation>清單中有一個清理後的副本對不上紀錄。</translation></message>
-    <message><source>Cleaned copies: %1</source><translation>清理後的副本：%1</translation></message>
-    <message><source>Shred 1 cleaned copy after encrypting?</source><translation>加密後要銷毀 1 個清理後的副本嗎？</translation></message>
-    <message><source>Shred %N1 cleaned copies after encrypting?</source><translation>加密後要銷毀 %1 個清理後的副本嗎？</translation></message>
-    <message><source>Shred cleaned copies</source><translation>銷毀清理後的副本</translation></message>
-    <message><source>Each cleaned copy is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>每個清理後的副本，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
-    <message><source>Each item listed here is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.</source><translation>這裡列出的每個項目，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。</translation></message>
-    <message><source>A failed check keeps it.</source><translation>檢查失敗就會保留。</translation></message>
-    <message><source>Encrypt %U and shred %N1...</source><translation>加密 %U，並銷毀 %1 個...</translation></message>
-    <message><source>Shredding happens only after a result passes.</source><translation>銷毀只會在結果通過驗證之後進行。</translation></message>
-    <message><source>Shred cleaned copy</source><translation>銷毀清理後的副本</translation></message>
-    <message><source>Cleaned copy shredded (best effort).</source><translation>已銷毀清理後的副本（盡力而為）。</translation></message>
     <message><source>Cleaned copy kept.</source><translation>已保留清理後的副本。</translation></message>
-    <message><source>Cleaned copy kept (not shredded; see details).</source><translation>已保留清理後的副本（未銷毀；請見詳細資料）。</translation></message>
-    <message><source>The cleaned copy may be partly overwritten.</source><translation>清理後的副本可能已被部分覆寫。</translation></message>
     <message><source>Cleaned copy unchanged.</source><translation>清理後的副本未更動。</translation></message>
-    <message><source>Cleaned copy shredded (best effort): yes</source><translation>清理後的副本已銷毀（盡力而為）：是</translation></message>
-    <message><source>Cleaned copy shredded (best effort): not completely</source><translation>清理後的副本已銷毀（盡力而為）：未完全</translation></message>
-    <message><source>Cleaned copy: not shredded</source><translation>清理後的副本：未銷毀</translation></message>
-    <message><source>Original: not shredded</source><translation>原始檔：未銷毀</translation></message>
-    <message><source>Old data of the cleaned copy may stay on the drive.</source><translation>清理後副本的舊資料可能留在磁碟上。</translation></message>
-    <message><source>You can't undo this.</source><translation>這無法復原。</translation></message>
-    <message><source>A cleaned copy is inside a folder that would be shredded.</source><translation>有一個清理後的副本位於即將銷毀的資料夾內。</translation></message>
-    <message><source>Remove the folder from the list.</source><translation>從清單中移除該資料夾。</translation></message>
-    <message><source>Original kept: it changed after cleaning.</source><translation>已保留原始檔：它在清理之後被更動過。</translation></message>
-    <message><source>Cleaned copy kept: it changed after cleaning.</source><translation>已保留清理後的副本：它在清理之後被更動過。</translation></message>
-    <message><source>Shred it on the Shred page if you want it gone.</source><translation>若不想保留，到「銷毀」頁面銷毀它。</translation></message>
-    <message><source>Not shredded, cleaned copy kept</source><translation>未銷毀，已保留清理後的副本</translation></message>
     <message><source>Cleaned.</source><translation>已清理。</translation></message>
     <message><source>No unencrypted copy is saved. The originals are kept.</source><translation>不會儲存未加密的副本。原始檔會保留。</translation></message>
     <message><source>No unencrypted copy is saved.</source><translation>不會儲存未加密的副本。</translation></message>
     <message><source>The originals are kept.</source><translation>原始檔會保留。</translation></message>
-    <message><source>Used to verify the encrypted files and to encrypt to your own key.</source><translation>用來驗證加密檔案，以及加密給您自己的金鑰。</translation></message>
     <message><source>Without your key file, the results are not verified.</source><translation>沒有您的私鑰檔，結果不會經過驗證。</translation></message>
     <message><source>▾ Also encrypt</source><translation>▾ 並加密</translation></message>
     <message><source>Clean and encrypt (menu)</source><translation>清理並加密（選單）</translation></message>
@@ -355,69 +289,38 @@
     <message><source>Decrypt %U</source><translation>解密 %U</translation></message>
     <message><source>Encrypt %U and decrypt %N1</source><translation>加密 %U，並解密 %1 個</translation></message>
     <message><source>Encrypt and decrypt %U</source><translation>加密並解密 %U</translation></message>
-    <message><source>Shred %U...</source><translation>銷毀 %U...</translation></message>
     <message><source>Clean and encrypt %U</source><translation>清理並加密 %U</translation></message>
-    <message><source>Encrypt and shred %U...</source><translation>加密並銷毀 %U...</translation></message>
-    <message><source>Clean, encrypt and shred %U...</source><translation>清理、加密並銷毀 %U...</translation></message>
     <message><source>Add files to clean.</source><translation>加入要清理的檔案。</translation></message>
     <message><source>Add files or folders.</source><translation>加入檔案或資料夾。</translation></message>
     <message><source>Checking the added items...</source><translation>正在檢查加入的項目...</translation></message>
     <message><source>Add at least one file that can be cleaned.</source><translation>至少加入一個可以清理的檔案。</translation></message>
     <message><source>Cleaning removes known metadata only.</source><translation>清理只會移除已知的中繼資料。</translation></message>
     <message><source>Watermarks, visible content, the file name and its dates are not changed.</source><translation>浮水印、可見內容、檔名與檔案日期都不會被更改。</translation></message>
-    <message><source>Shredding overwrites items and deletes them.</source><translation>銷毀會覆寫項目並將其刪除。</translation></message>
-    <message><source>Results are best-effort: SSDs, cloud sync, Windows shadow copies and the file system journal can keep traces.</source><translation>結果只能盡力而為：SSD、雲端同步、Windows 陰影複本與檔案系統日誌都可能留下痕跡。</translation></message>
-    <message><source>Full-disk encryption is the stronger protection.</source><translation>全磁碟加密的保護更強。</translation></message>
     <message><source>If you lose this password, your files cannot be opened.</source><translation>如果遺失這個密碼，您的檔案就無法開啟。</translation></message>
     <message><source>It cannot be recovered.</source><translation>這個密碼無法找回。</translation></message>
     <message><source>Store it somewhere safe.</source><translation>把它存放在安全的地方。</translation></message>
-    <message><source>Each result is encrypted and verified by trial decrypt.</source><translation>每個結果都會加密並以試解密驗證。</translation></message>
-    <message><source>The cleaned copy is not encrypted.</source><translation>清理後的副本沒有加密。</translation></message>
     <message><source>The output folder is cloud-synced (%1): readable copies will be uploaded and old versions may stay online.</source><translation>輸出資料夾會雲端同步（%1）：可讀的副本會被上傳，舊版本可能留在線上。</translation></message>
     <message><source>The output folder is cloud-synced (%1): the encrypted files will be uploaded.</source><translation>輸出資料夾會雲端同步（%1）：加密檔案會被上傳。</translation></message>
     <message><source>The output folder is on a network drive: the server and its backups may keep copies.</source><translation>輸出資料夾位於網路磁碟：伺服器及其備份可能保留副本。</translation></message>
-    <message><source>The output folder is on an SSD: readable copies you delete later cannot be reliably overwritten.</source><translation>輸出資料夾位於 SSD：您之後刪除的可讀副本無法被可靠地覆寫。</translation></message>
+    <message><source>The output folder is on an SSD: readable copies may be recoverable after you delete them.</source><translation>輸出資料夾位於 SSD：可讀副本在您刪除後，仍可能被復原。</translation></message>
     <message><source>The output folder is on a removable drive: it may be lost or read by others.</source><translation>輸出資料夾位於卸除式磁碟：它可能遺失，或被其他人讀取。</translation></message>
     <message><source>Shiva could not tell what kind of drive the output folder is on.</source><translation>Shiva 無法判斷輸出資料夾位於哪一種磁碟。</translation></message>
-    <message><source>Shred %U?</source><translation>要銷毀 %U嗎？</translation></message>
-    <message><source>Shred %U after encrypting?</source><translation>加密後要銷毀 %U嗎？</translation></message>
-    <message><source>Shred %U after cleaning?</source><translation>清理後要銷毀 %U嗎？</translation></message>
-    <message><source>These items will be overwritten and deleted.</source><translation>這些項目會先覆寫再刪除。</translation></message>
-    <message><source>Overwriting is best effort and can't be guaranteed.</source><translation>覆寫只能盡力而為，無法保證。</translation></message>
-    <message><source>This can't be undone.</source><translation>這無法復原。</translation></message>
-    <message><source>No copy is made and nothing is checked first.</source><translation>不會先建立副本，也不會先做任何檢查。</translation></message>
-    <message><source>After each file is cleaned, encrypted and verified by trial decrypt, its original is overwritten and deleted.</source><translation>每個檔案清理、加密並以試解密驗證之後，會先覆寫再刪除其原始檔。</translation></message>
-    <message><source>After each file is encrypted and verified by trial decrypt, its original is overwritten and deleted.</source><translation>每個檔案加密並以試解密驗證之後，會先覆寫再刪除其原始檔。</translation></message>
-    <message><source>If any check fails, the original is kept.</source><translation>只要有任何檢查失敗，就會保留原始檔。</translation></message>
-    <message><source>After each cleaned copy is saved and checked against the original, the original is overwritten and deleted.</source><translation>每個清理後的副本存檔並與原始檔核對之後，會先覆寫再刪除原始檔。</translation></message>
-    <message><source>If cleaning changes content in another way, that original is kept and the result says so.</source><translation>如果清理以其他方式改變了內容，該原始檔會被保留，結果中也會說明。</translation></message>
-    <message><source>JPEG and lossy WebP images, including those inside documents and archives, are re-encoded with a small loss of quality. Shiva keeps no copy of the original images.</source><translation>JPEG 與有損 WebP 圖片（包含文件與壓縮檔內的）會重新編碼，畫質會略有損失。Shiva 不會保留原始圖片的副本。</translation></message>
-    <message><source>Archives with parts left out lose those parts.</source><translation>有排除部分內容的壓縮檔會失去那些部分。</translation></message>
-    <message><source>Not cleaned, metadata stays: %1</source><translation>未清理，中繼資料會保留：%1</translation></message>
-    <message><source>Their originals are kept.</source><translation>會保留它們的原始檔。</translation></message>
+    <message><source>The encrypted files are new. The unencrypted files are still there.</source><translation>加密檔案是另存的新檔。未加密的檔案仍在原處。</translation></message>
+    <message><source>Check it, and delete it yourself if you do not need it.</source><translation>檢查它；若不需要，自行刪除。</translation></message>
+    <message><source>Delete the items named in the details.</source><translation>刪除詳細資料列出的項目。</translation></message>
     <message><source>Done</source><translation>完成</translation></message>
     <message><source>Warning</source><translation>警告</translation></message>
     <message><source>Failed</source><translation>失敗</translation></message>
     <message><source>Skipped</source><translation>已略過</translation></message>
     <message><source>Cancelled</source><translation>已取消</translation></message>
-    <message><source>Not fully shredded</source><translation>未完全銷毀</translation></message>
-    <message><source>Not fully shredded.</source><translation>未完全銷毀。</translation></message>
     <message><source>Verify by trial decrypt</source><translation>以試解密驗證</translation></message>
-    <message><source>Shred original</source><translation>銷毀原始檔</translation></message>
     <message><source>Not started</source><translation>未開始</translation></message>
-    <message><source>Not shredded</source><translation>未銷毀</translation></message>
-    <message><source>Shredded (best effort)</source><translation>已銷毀（盡力而為）</translation></message>
-    <message><source>Not shredded, original kept</source><translation>未銷毀，已保留原始檔</translation></message>
     <message><source>Done, some metadata not removed</source><translation>完成，部分中繼資料未移除</translation></message>
     <message><source>:</source><translation>：</translation></message>
     <message><source>Steps for %1</source><translation>「%1」的步驟</translation></message>
-    <message><source>Some items were already overwritten or deleted.</source><translation>有些項目已經被覆寫或刪除。</translation></message>
-    <message><source>Check what is left in %1.</source><translation>檢查 %1 中剩下的內容。</translation></message>
-    <message><source>Cancelled while shredding.</source><translation>銷毀途中已取消。</translation></message>
     <message><source>Cancelled.</source><translation>已取消。</translation></message>
     <message><source>Original unchanged.</source><translation>原始檔未更動。</translation></message>
     <message><source>See details.</source><translation>請見詳細資料。</translation></message>
-    <message><source>The original may be partly overwritten.</source><translation>原始檔可能已被部分覆寫。</translation></message>
     <message><source>Select the row for the reason.</source><translation>選取此列可查看原因。</translation></message>
     <message><source>The default name already exists, so a number was added.</source><translation>預設檔名已存在，所以加上了編號。</translation></message>
     <message><source>Not enough free space for the output.</source><translation>可用空間不足，無法寫入輸出。</translation></message>
@@ -433,7 +336,6 @@
     <message><source>Check the permissions or choose another output folder.</source><translation>檢查權限，或改選其他輸出資料夾。</translation></message>
     <message><source>The output path is too long.</source><translation>輸出路徑太長。</translation></message>
     <message><source>Readable temporary data may still be in %1.</source><translation>可讀的暫存資料可能仍在 %1。</translation></message>
-    <message><source>Shred or delete it yourself.</source><translation>自行銷毀或刪除。</translation></message>
     <message><source>A temporary file with readable data was deleted without being overwritten.</source><translation>含可讀資料的暫存檔已刪除，但未覆寫。</translation></message>
     <message><source>Still there: %R1</source><translation>仍存在：%1</translation></message>
     <message><source>Deleted, not overwritten: %R1</source><translation>已刪除，未覆寫：%1</translation></message>
@@ -442,32 +344,26 @@
     <message><source>A path inside this archive is too long for this output folder.</source><translation>封存檔內有路徑對這個輸出資料夾來說太長。</translation></message>
     <message><source>Choose an output folder with a shorter path.</source><translation>改選路徑較短的輸出資料夾。</translation></message>
     <message><source>Shorten the file name or choose an output folder with a shorter path.</source><translation>縮短檔名，或改選路徑較短的輸出資料夾。</translation></message>
-    <message><source>FAT or exFAT drive: Shiva checks the file less strictly before deleting it than on NTFS.</source><translation>FAT 或 exFAT 磁碟：Shiva 在刪除前對檔案的檢查比在 NTFS 上寬鬆。</translation></message>
-    <message><source>Shredding is not supported on this drive.</source><translation>此磁碟不支援銷毀。</translation></message>
-    <message><source>Turn off shredding, or use a file on a local NTFS, FAT or exFAT drive.</source><translation>關閉銷毀，或改用本機 NTFS、FAT 或 exFAT 磁碟上的檔案。</translation></message>
-    <message><source>Shiva shreds only files on local NTFS, FAT or exFAT drives.</source><translation>Shiva 只能銷毀位於本機 NTFS、FAT 或 exFAT 磁碟上的檔案。</translation></message>
     <message><source>The item changed while Shiva was working.</source><translation>項目在 Shiva 處理期間已變更。</translation></message>
     <message><source>Close any program that uses it and run again.</source><translation>關閉使用它的程式後再執行一次。</translation></message>
     <message><source>Windows would not list this item's hidden data.</source><translation>Windows 無法列出這個項目的隱藏資料。</translation></message>
-    <message><source>This item has hidden data (NTFS data streams) that would not be encrypted, and shredding would destroy it.</source><translation>這個項目有隱藏資料（NTFS 資料流）不會被加密，銷毀時會一併被覆寫。</translation></message>
-    <message><source>Turn off shredding or remove the hidden data.</source><translation>關閉銷毀，或先移除隱藏資料。</translation></message>
     <message><source>Windows would not apply the safety limits to the encryption helper, so it was stopped before it processed the file.</source><translation>Windows 未能對加密輔助程式套用安全限制，因此在它處理檔案前就已停止。</translation></message>
     <message><source>Shiva left alone an item in %1 that is named like a leftover but is not one it can recognise.</source><translation>Shiva 沒有處理 %1 中一個名稱像殘留檔、但無法辨認是否為自己建立的項目。</translation></message>
-    <message><source>Check it, and shred or delete it yourself if you do not need it.</source><translation>檢查它；若不需要，自行銷毀或刪除。</translation></message>
     <message><source>Left alone: %R1</source><translation>未處理：%1</translation></message>
     <message><source>Check the item's permissions and run again.</source><translation>檢查這個項目的權限後再執行一次。</translation></message>
     <message><source>The file changed during the run.</source><translation>檔案在執行期間被更動。</translation></message>
     <message><source>Close any program that edits it and run again.</source><translation>關閉正在編輯它的程式後再執行一次。</translation></message>
     <message><source>The trial decrypt did not match, so the encrypted copy was removed.</source><translation>試解密的結果不符，加密副本已移除。</translation></message>
     <message><source>Run again.</source><translation>再執行一次。</translation></message>
-    <message><source>The output changed after it was verified.</source><translation>輸出在驗證後被更動。</translation></message>
+    <message><source>The decrypted name is one Shiva uses for its own temporary items.</source><translation>解密後的名稱是 Shiva 暫存項目專用的名稱。</translation></message>
+    <message><source>Rename the .age file and run again.</source><translation>重新命名 .age 檔案後再執行一次。</translation></message>
+    <message><source>Hidden data attached to this item in Windows (NTFS streams) is not included in the encrypted file.</source><translation>加密檔案不包含 Windows 附加在這個項目上的隱藏資料（NTFS 資料流）。</translation></message>
+    <message><source>Windows would not list hidden data attached to this item, so some may be missing from the encrypted file.</source><translation>Windows 無法列出附加在這個項目上的隱藏資料，加密檔案可能缺少其中一部分。</translation></message>
+    <message><source>The output changed after Shiva wrote it.</source><translation>Shiva 寫入後，輸出被更動過。</translation></message>
     <message><source>Delete it and run again.</source><translation>刪除它後再執行一次。</translation></message>
     <message><source>The folder was decrypted but could not be renamed.</source><translation>資料夾已解密，但無法重新命名。</translation></message>
     <message><source>The data is in the hidden folder named in the details.</source><translation>資料在詳細資料列出的隱藏資料夾內。</translation></message>
     <message><source>Rename or move it.</source><translation>自行重新命名或移動它。</translation></message>
-    <message><source>Original may be partly overwritten.</source><translation>原始檔可能已被部分覆寫。</translation></message>
-    <message><source>The original may be partly overwritten. Check it before use. See details.</source><translation>原始檔可能已被部分覆寫。使用前先檢查。請見詳細資料。</translation></message>
-    <message><source>Check it before use.</source><translation>使用前先檢查。</translation></message>
     <message><source>The output folder %1 already exists.</source><translation>輸出資料夾 %1 已存在。</translation></message>
     <message><source>The output file %1 already exists.</source><translation>輸出檔案 %1 已存在。</translation></message>
     <message><source>The output folder %1 already exists in %2.</source><translation>%2 中已有輸出資料夾 %1。</translation></message>
@@ -475,9 +371,6 @@
     <message><source>Rename or move it, or choose another output folder.</source><translation>重新命名或移走它，或改選其他輸出資料夾。</translation></message>
     <message><source>Failed. Contains a part that cannot be cleaned. Original unchanged. Learn more</source><translation>失敗。內含無法清理的部分。原始檔未更動。了解更多</translation></message>
     <message><source>The file holds a part whose format can't be cleaned (named under Reason), so nothing was written. Under "Format settings", choose "When a part can't be cleaned" to leave such parts out of the copy or copy them as they are. Copied parts may still hold metadata.</source><translation>檔案內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「格式設定」的「有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。</translation></message>
-    <message><source>Shredded (best effort).</source><translation>已銷毀（盡力而為）。</translation></message>
-    <message><source>See details for limits at this location.</source><translation>此位置的限制請見詳細資料。</translation></message>
-    <message><source>Part of the original may remain.</source><translation>原始檔可能還有一部分殘留。</translation></message>
     <message><source>Decrypted to %T1.</source><translation>已解密並存為 %1。</translation></message>
     <message><source>The .age file is kept.</source><translation>已保留 .age 檔。</translation></message>
     <message><source>Encrypted and verified.</source><translation>已加密並驗證。</translation></message>
@@ -494,9 +387,6 @@
     <message><source>That name already exists, so a number was added.</source><translation>該名稱已存在，所以加上了編號。</translation></message>
     <message><source>Encrypted without cleaning (its metadata stays).</source><translation>未經清理就加密（其中繼資料會保留）。</translation></message>
     <message><source>Cleaned, encrypted and verified.</source><translation>已清理、加密並驗證。</translation></message>
-    <message><source>Original shredded (best effort).</source><translation>已銷毀原始檔（盡力而為）。</translation></message>
-    <message><source>The original could not be fully shredded.</source><translation>原始檔無法完全銷毀。</translation></message>
-    <message><source>Original kept (not shredded; see details).</source><translation>已保留原始檔（未銷毀；請見詳細資料）。</translation></message>
     <message><source>Not removed: %T1.</source><translation>未移除：%1。</translation></message>
     <message><source>Warning in details.</source><translation>警告請見詳細資料。</translation></message>
     <message><source>Limits apply: see details.</source><translation>有已知限制：請見詳細資料。</translation></message>
@@ -504,7 +394,6 @@
     <message><source>%N1 done</source><translation>完成 %1 個</translation></message>
     <message><source>%N1 warnings</source><translation>警告 %1 個</translation></message>
     <message><source>%N1 warning</source><translation>警告 %1 個</translation></message>
-    <message><source>%N1 not fully shredded</source><translation>未完全銷毀 %1 個</translation></message>
     <message><source>%N1 failed</source><translation>失敗 %1 個</translation></message>
     <message><source>%N1 skipped</source><translation>已略過 %1 個</translation></message>
     <message><source>%N1 cancelled</source><translation>取消 %1 個</translation></message>
@@ -512,27 +401,14 @@
     <message><source>%U not found</source><translation>找不到 %U</translation></message>
     <message><source>Previous results cleared</source><translation>先前的結果已清除</translation></message>
     <message><source>%U not found and left out of the run.</source><translation>找不到 %U，已排除在本次執行之外。</translation></message>
-    <message><source>%N1 shredded (best effort)</source><translation>已銷毀 %1 個（盡力而為）</translation></message>
     <message><source>All %U: %M1</source><translation>全部 %U：%1</translation></message>
     <message><source>In %R1: %M2</source><translation>於 %1：%2</translation></message>
-    <message><source>In %R1 and %N2 more: %M3</source><translation>於 %1 及另外 %2 個：%3</translation></message>
-    <message><source>Traces of shredded items may remain: %1.</source><translation>已銷毀的項目可能留有痕跡：%1。</translation></message>
     <message><source>on an SSD</source><translation>位於 SSD</translation></message>
     <message><source>on a removable drive</source><translation>位於卸除式磁碟</translation></message>
     <message><source>on a network drive</source><translation>位於網路磁碟</translation></message>
-    <message><source>in a cloud folder</source><translation>位於雲端資料夾</translation></message>
-    <message><source>on a drive of unknown type</source><translation>位於類型不明的磁碟</translation></message>
-    <message><source>stored compressed by Windows</source><translation>由 Windows 壓縮儲存</translation></message>
-    <message><source>stored as a sparse file</source><translation>以稀疏檔案儲存</translation></message>
-    <message><source>contains a file compressed by Windows</source><translation>內含 Windows 壓縮的檔案</translation></message>
-    <message><source>contains a sparse file</source><translation>內含稀疏檔案</translation></message>
-    <message><source>contains a file encrypted by Windows (EFS)</source><translation>內含 Windows 加密 (EFS) 的檔案</translation></message>
-    <message><source>stored encrypted by Windows (EFS)</source><translation>由 Windows 加密儲存 (EFS)</translation></message>
-    <message><source>Copies may stay online.</source><translation>副本可能留在線上。</translation></message>
     <message><source>The server may keep copies.</source><translation>伺服器可能保留副本。</translation></message>
     <message><source>Nothing was changed.</source><translation>沒有任何變更。</translation></message>
     <message><source>Originals of cancelled items are unchanged.</source><translation>已取消項目的原始檔未更動。</translation></message>
-    <message><source>Check the items marked Not fully shredded.</source><translation>檢查標示為「未完全銷毀」的項目。</translation></message>
     <message><source>Done.</source><translation>完成。</translation></message>
     <message><source>File: %R1</source><translation>檔案：%1</translation></message>
     <message><source>Output: %R1</source><translation>輸出：%1</translation></message>
@@ -541,27 +417,8 @@
     <message><source>Note: %M1</source><translation>備註：%1</translation></message>
     <message><source>Status: %T1</source><translation>狀態：%1</translation></message>
     <message><source>Reason: %R1</source><translation>原因：%1</translation></message>
-    <message><source>Original shredded (best effort): yes</source><translation>原始檔已銷毀（盡力而為）：是</translation></message>
-    <message><source>Original shredded (best effort): not completely</source><translation>原始檔已銷毀（盡力而為）：未完全</translation></message>
-    <message><source>This file is on an SSD: wear levelling means overwriting cannot be guaranteed.</source><translation>這個檔案位於 SSD：因損耗平均(wear levelling)，無法保證覆寫有效。</translation></message>
-    <message><source>Shiva could not tell whether this drive is encrypted.</source><translation>Shiva 無法判斷這個磁碟是否已加密。</translation></message>
-    <message><source>Turn it on before saving sensitive files.</source><translation>儲存敏感檔案之前先開啟。</translation></message>
-    <message><source>Windows reports BitLocker on for this drive.</source><translation>Windows 回報這個磁碟已開啟 BitLocker 加密。</translation></message>
-    <message><source>It protects leftover data only while the drive is locked, such as when the computer is off (a locked screen does not count).</source><translation>它只在磁碟鎖定時（例如電腦關機）保護殘留資料；鎖定螢幕不算。</translation></message>
-    <message><source>Data written before BitLocker was turned on may not be covered.</source><translation>開啟 BitLocker 之前寫入的資料可能不在保護範圍內。</translation></message>
-    <message><source>Windows reports no BitLocker encryption for this drive.</source><translation>Windows 回報這個磁碟沒有 BitLocker 加密。</translation></message>
-    <message><source>Shiva does not check other encryption such as VeraCrypt.</source><translation>Shiva 不會檢查 VeraCrypt 等其他加密。</translation></message>
-    <message><source>This file is on a removable drive, which is often flash memory: overwriting cannot be guaranteed.</source><translation>這個檔案位於卸除式磁碟（通常是快閃記憶體）：無法保證覆寫有效。</translation></message>
-    <message><source>This file is on a network drive: the server and its backups may keep copies that Shiva cannot reach.</source><translation>這個檔案位於網路磁碟：伺服器及其備份可能保留 Shiva 無法觸及的副本。</translation></message>
-    <message><source>Shiva could not tell what kind of drive this is; do not rely on overwriting.</source><translation>Shiva 無法判斷這是哪一種磁碟；不要仰賴覆寫。</translation></message>
-    <message><source>This file is in a cloud-synced folder (%1): copies and old versions may remain online and in the provider's recycle bin.</source><translation>這個檔案位於雲端同步資料夾（%1）：副本與舊版本可能留在線上及服務商的資源回收筒。</translation></message>
-    <message><source>The file system keeps a journal, and Windows shadow copies may hold earlier versions.</source><translation>檔案系統會保留日誌，Windows 陰影複本也可能保存較早的版本。</translation></message>
-    <message><source>The file system keeps a journal and may write copy-on-write, and Windows shadow copies may hold earlier versions.</source><translation>檔案系統會保留日誌並可能採用寫入時複製，Windows 陰影複本也可能保存較早的版本。</translation></message>
-    <message><source>Overwrite is best-effort: wear levelling on flash storage (SSDs, USB sticks), file system journals, shadow copies and cloud sync may keep copies.</source><translation>覆寫只能盡力而為：快閃儲存（SSD、USB 隨身碟）的損耗平均、檔案系統日誌、陰影複本與雲端同步都可能保留副本。</translation></message>
     <message><source>NOT cleaned: %T1.</source><translation>未清理：%1。</translation></message>
     <message><source>Metadata, file name, size and times of this file are unchanged.</source><translation>這個檔案的中繼資料、檔名、大小與時間都沒有改變。</translation></message>
-    <message><source>The original was kept: files that were not cleaned are never shredded here.</source><translation>已保留原始檔：沒有清理過的檔案在這裡絕不會被銷毀。</translation></message>
-    <message><source>The original was kept. Cleaning changed its content: %T1.</source><translation>已保留原始檔。清理改變了其內容：%1。</translation></message>
     <message><source>Read this file without isolation</source><translation>不隔離，直接讀取這個檔案</translation></message>
     <message><source>Clean without isolation</source><translation>不隔離，直接清理</translation></message>
     <message><source>Tick "Read this file without isolation" first.</source><translation>先勾選「不隔離，直接讀取這個檔案」。</translation></message>
@@ -778,57 +635,9 @@
     <message><source>Text can't be selected or searched, and links, bookmarks, form fields and attachments are lost.</source><translation>文字將無法選取或搜尋，連結、書籤、表單欄位與附件都會消失。</translation></message>
     <message><source>Warning: the cleaned copy will not contain %1.</source><translation>警告：清理後的副本不會包含 %1。</translation></message>
     <message><source>Default: JPEG and WebP images are re-encoded (slight quality loss)</source><translation>預設：JPEG 與 WebP 圖片會重新編碼（畫質略降）</translation></message>
-    <message><source>Starts only after a trial decrypt passes.</source><translation>通過試解密驗證後才會銷毀。</translation></message>
-    <message><source>Best effort: traces can remain.</source><translation>盡力而為：痕跡可能殘留。</translation></message>
     <message><source>Warning: parts that can't be cleaned are copied as they are and may still hold personal metadata.</source><translation>警告：無法清理的部分會原封不動地複製，可能仍含有個人的中繼資料。</translation></message>
-    <message><source>Warning: these files keep their metadata inside the encrypted copy, and their originals are not deleted.</source><translation>警告：這些檔案的中繼資料會留在加密後的副本裡，它們的原始檔也不會被刪除。</translation></message>
-    <message><source>Learn about shredding</source><translation>了解銷毀</translation></message>
-    <message><source>Learn why shredding can fail</source><translation>了解為什麼銷毀可能失敗</translation></message>
-    <message><source>Shredding is best effort: traces can remain.</source><translation>銷毀只能盡力而為：痕跡可能殘留。</translation></message>
-    <message><source>They will be overwritten and deleted as far as the drive allows.</source><translation>它們會在磁碟允許的範圍內被覆寫並刪除。</translation></message>
-    <message><source>Shiva keeps no copy and you can't undo this.</source><translation>Shiva 不會保留副本，也無法復原。</translation></message>
-    <message><source>After each encrypted copy passes a trial decrypt, its original is overwritten and deleted as far as the drive allows.</source><translation>每個加密副本通過試解密後，其原始檔會在磁碟允許的範圍內被覆寫並刪除。</translation></message>
-    <message><source>If a check fails, the original is kept.</source><translation>如果檢查失敗，就會保留原始檔。</translation></message>
-    <message><source>Each original is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt. A failed check keeps it. You can't undo this.</source><translation>每個原始檔會在磁碟允許的範圍內被覆寫並刪除，但只在其加密檔案通過試解密之後。檢查失敗就會保留。這無法復原。</translation></message>
     <message><source>Add files...</source><translation>加入檔案...</translation></message>
-    <message><source>Available in a moment.</source><translation>稍後即可使用。</translation></message>
     <message><source>Close</source><translation>關閉</translation></message>
-    <message><source>Warning: on an SSD, so old data may stay on the drive.</source><translation>警告：位於 SSD，舊資料可能留在磁碟上。</translation></message>
-    <message><source>Warning: on a removable drive, so old data may stay on it.</source><translation>警告：位於卸除式磁碟，舊資料可能留在上面。</translation></message>
-    <message><source>Warning: on a network drive, so the server may keep copies.</source><translation>警告：位於網路磁碟，伺服器可能保留副本。</translation></message>
-    <message><source>Warning: in a cloud folder, so copies may stay online.</source><translation>警告：位於雲端資料夾，副本可能留在線上。</translation></message>
-    <message><source>Warning: on a drive of unknown type, so old data may stay on it.</source><translation>警告：位於類型不明的磁碟，舊資料可能留在上面。</translation></message>
-    <message><source>Warning: compressed by Windows, so old data may stay on the drive.</source><translation>警告：已被 Windows 壓縮，舊資料可能留在磁碟上。</translation></message>
-    <message><source>Warning: a sparse file, so old data may stay on the drive.</source><translation>警告：這是稀疏檔案，舊資料可能留在磁碟上。</translation></message>
-    <message><source>Warning: encrypted by Windows (EFS), so old data may stay on the drive.</source><translation>警告：已被 Windows 加密 (EFS)，舊資料可能留在磁碟上。</translation></message>
-    <message><source>Warning: contains a file compressed by Windows, so old data may stay on the drive.</source><translation>警告：內含已被 Windows 壓縮的檔案，舊資料可能留在磁碟上。</translation></message>
-    <message><source>Warning: contains a sparse file, so old data may stay on the drive.</source><translation>警告：內含稀疏檔案，舊資料可能留在磁碟上。</translation></message>
-    <message><source>Warning: contains a file encrypted by Windows (EFS), so old data may stay on the drive.</source><translation>警告：內含已被 Windows 加密 (EFS) 的檔案，舊資料可能留在磁碟上。</translation></message>
-    <message><source>This file is compressed by Windows: overwriting may leave the old data in other places on the drive.</source><translation>這個檔案已被 Windows 壓縮：覆寫後，舊資料可能留在磁碟的其他位置。</translation></message>
-    <message><source>This file is a sparse file: overwriting may leave the old data in other places on the drive.</source><translation>這個檔案是稀疏檔案：覆寫後，舊資料可能留在磁碟的其他位置。</translation></message>
-    <message><source>This file is encrypted by Windows (EFS): overwriting may leave the old data in other places on the drive.</source><translation>這個檔案已被 Windows 加密 (EFS)：覆寫後，舊資料可能留在磁碟的其他位置。</translation></message>
-    <message><source>About shredding</source><translation>關於銷毀</translation></message>
-    <message><source>What Shred does</source><translation>銷毀做了什麼</translation></message>
-    <message><source>Shred overwrites the contents of an item, then deletes it.</source><translation>銷毀會覆寫項目的內容，然後刪除它。</translation></message>
-    <message><source>Shiva keeps no copy.</source><translation>Shiva 不會保留副本。</translation></message>
-    <message><source>Why it can fail</source><translation>為什麼可能失敗</translation></message>
-    <message><source>Overwriting writes to the file's own place on the drive.</source><translation>覆寫只會寫入檔案在磁碟上原本的位置。</translation></message>
-    <message><source>Some storage keeps older data elsewhere.</source><translation>有些儲存裝置會把較舊的資料保留在別的地方。</translation></message>
-    <message><source>SSDs and USB sticks: wear levelling (spreading writes over the chip) can leave old data in place.</source><translation>SSD 與隨身碟：損耗平均（把寫入分散到整個晶片）可能讓舊資料留在原處。</translation></message>
-    <message><source>File system journal: Windows can keep a log of recent changes, and very small files can live in the file index.</source><translation>檔案系統日誌：Windows 可能保留最近變更的紀錄，很小的檔案也可能存放在檔案索引裡。</translation></message>
-    <message><source>Shadow copies and backups: restore points or backups can hold earlier versions of a file.</source><translation>陰影複本與備份：還原點或備份可能保存檔案較早的版本。</translation></message>
-    <message><source>Cloud folders and network drives: the provider or server can keep copies and old versions.</source><translation>雲端資料夾與網路磁碟：服務商或伺服器可能保留副本與舊版本。</translation></message>
-    <message><source>What helps</source><translation>有什麼幫助</translation></message>
-    <message><source>Turn on full-disk encryption before you store sensitive files.</source><translation>存放敏感檔案之前，先開啟全磁碟加密。</translation></message>
-    <message><source>Recovered data is then unreadable without the disk's key.</source><translation>這樣即使資料被還原，沒有磁碟的金鑰也無法讀取。</translation></message>
-    <message><source>Keep sensitive files in encrypted form (use the Encrypt page) instead of leaving readable copies.</source><translation>敏感檔案以加密形式保存（使用「加密」頁面），不要留下可讀的副本。</translation></message>
-    <message><source>Before you give away or sell a drive, erase the whole drive with the maker's tool, or destroy it physically.</source><translation>送人或賣掉磁碟之前，用製造商的工具清除整顆磁碟，或將它實體破壞。</translation></message>
-    <message><source>What Shiva checks</source><translation>Shiva 會檢查什麼</translation></message>
-    <message><source>Shiva checks the drive type and cloud folders and shows a Warning on items that are worse than usual.</source><translation>Shiva 會檢查磁碟類型與雲端資料夾，並對風險比平常高的項目顯示警告。</translation></message>
-    <message><source>It can't see shadow copies or backups.</source><translation>它看不到陰影複本或備份。</translation></message>
-    <message><source>What Shiva can't promise</source><translation>Shiva 無法保證什麼</translation></message>
-    <message><source>Shiva can't promise that deleted data stays unrecoverable.</source><translation>Shiva 無法保證已刪除的資料不可復原。</translation></message>
-    <message><source>Results are labelled "best effort".</source><translation>結果會標示為「盡力而為」。</translation></message>
     <message><source>Encrypt with</source><translation>加密方式</translation></message>
     <message><source>Decrypt with</source><translation>解密方式</translation></message>
     <message><source>Recipient keys</source><translation>收件人金鑰</translation></message>
@@ -858,7 +667,6 @@
     <message><source>Pasted</source><translation>貼上</translation></message>
     <message><source>Your key file</source><translation>您的私鑰檔</translation></message>
     <message><source>Your key file (optional)</source><translation>您的私鑰檔（選填）</translation></message>
-    <message><source>Used to verify the encrypted copy (required for shredding) and to encrypt to your own key.</source><translation>用來驗證加密後的複本（銷毀時必須有），以及加密給您自己的金鑰。</translation></message>
     <message><source>Key file path</source><translation>私鑰檔路徑</translation></message>
     <message><source>Choose key file...</source><translation>選擇私鑰檔...</translation></message>
     <message><source>Choose key file</source><translation>選擇私鑰檔</translation></message>
@@ -913,10 +721,8 @@
     <message><source>Shiva can't decrypt with SSH keys. Choose an age key file.</source><translation>Shiva 無法用 SSH 金鑰解密。選擇 age 私鑰檔。</translation></message>
     <message><source>Enter the key file password, then press Unlock.</source><translation>輸入私鑰檔密碼，再按「解鎖」。</translation></message>
     <message><source>Enter the key file password again.</source><translation>再輸入一次私鑰檔密碼。</translation></message>
-    <message><source>Shredding needs it to verify each encrypted copy.</source><translation>銷毀需要用它驗證每個加密後的副本。</translation></message>
     <message><source>Choose your key file first.</source><translation>先選擇您的私鑰檔。</translation></message>
     <message><source>Unlock your key file first.</source><translation>先解鎖您的私鑰檔。</translation></message>
-    <message><source>The trial decrypt uses your key file.</source><translation>試解密會使用您的私鑰檔。</translation></message>
     <message><source>Post-quantum: yes (confirmed by age-inspect).</source><translation>後量子：是（age-inspect 已確認）。</translation></message>
     <message><source>Post-quantum: no (age-inspect says the file does not use a post-quantum key).</source><translation>後量子：否（age-inspect 表示這個檔案未使用後量子金鑰）。</translation></message>
     <message><source>Post-quantum: not confirmed (age-inspect gave no answer).</source><translation>後量子：未確認（age-inspect 沒有回答）。</translation></message>
@@ -933,7 +739,6 @@
     <message><source>1 standard key.</source><translation>1 把標準金鑰。</translation></message>
     <message><source>%N1 standard keys.</source><translation>%1 把標準金鑰。</translation></message>
     <message><source>A key file is needed to open this file. Choose one and run again.</source><translation>開啟這個檔案需要私鑰檔。選擇一個，再執行。</translation></message>
-    <message><source>Shredding needs your key file to verify the encrypted copy first. Choose it, or turn off shredding.</source><translation>銷毀需要您的私鑰檔，才能先驗證加密後的副本。選擇私鑰檔，或關閉銷毀。</translation></message>
     <message><source>Enter the key file password and run again.</source><translation>輸入私鑰檔密碼，再執行。</translation></message>
     <message><source>The key file password is wrong, or the key file is damaged. Check the password and run again.</source><translation>私鑰檔密碼不正確，或私鑰檔已損毀。檢查密碼後再執行。</translation></message>
     <message><source>The key file is damaged. Use a backup copy of it.</source><translation>私鑰檔已損毀。改用它的備份。</translation></message>
@@ -1169,7 +974,6 @@
     <message><source>Choose a PDF first.</source><translation>先選擇 PDF。</translation></message>
     <message><source>No copy to make: these checks found no hidden text.</source><translation>這些檢查沒有找到隱藏文字，所以沒有副本可製作。</translation></message>
     <message><source>Previous results cleared.</source><translation>已清除先前的結果。</translation></message>
-    <message><source>Choose Check, Clean metadata, Encrypt or Shred.</source><translation>選擇「檢查」、「清理中繼資料」、「加密」或「銷毀」。</translation></message>
     <message><source>The copy named in the details was written but could not be read back, so it was not checked. Delete it and run again.</source><translation>詳細資料列出的副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。</translation></message>
     <message><source>%1 was written but could not be read back, so it was not checked. Delete it and save again.</source><translation>%1 已寫入，但無法讀回，所以沒有核對。請刪除它，再儲存一次。</translation></message>
     <message><source>Not saved yet.</source><translation>尚未儲存。</translation></message>

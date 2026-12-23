@@ -1,4 +1,4 @@
-"""Offscreen tests of the four-page window (src/shiva/gui.py). Visual layout is not covered here."""
+"""Offscreen tests of the window (src/shiva/gui.py). Visual layout is not covered here."""
 import os
 import time
 from pathlib import Path
@@ -15,7 +15,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from shiva import agecli, jobs, steps, tokens  # noqa: E402
 from shiva import ui_model as m  # noqa: E402
-from shiva.gui import ConfirmDialog, MainWindow, PdfDialog, widgets  # noqa: E402
+from shiva.gui import MainWindow, PdfDialog, widgets  # noqa: E402
 
 needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
 QApplication.instance() or QApplication([])
@@ -48,33 +48,33 @@ def run_and_wait(win, timeout=30.0):
 # ---------------------------------------------------------------- shell
 def test_navigation_and_accessible_names(w):
     assert [b.accessibleName() for b in w.nav.values()] == [
-        "Check", "Clean metadata", "Encrypt", "Shred, Overwrite and delete", "Settings", "About"]
+        "Check", "Clean metadata", "Encrypt", "Settings", "About"]
     assert w.current_tab() == "clean"
-    for sc in [s for s in w.findChildren(QShortcut) if s.key().toString() == "Ctrl+4"]:
+    for sc in [s for s in w.findChildren(QShortcut) if s.key().toString() == "Ctrl+3"]:
         sc.activated.emit()
-    assert w.current_tab() == "shred"
-    assert "combine" not in w.nav and len(w.pages) == 3
+    assert w.current_tab() == "encrypt"
+    assert "shred" not in w.nav and len(w.pages) == 2
 
 
 def test_per_tab_lists_and_duplicates(w, tmp_path):
     a = mk(tmp_path, "a.bin")
     assert w.add_paths([a, a]) == 1                       # duplicate inside one drop ignored
     assert w.add_paths([a]) == 0 and "1 already in the list" in w.statusLine.text()
-    assert len(w.pages["clean"].rows) == 1 and all(len(w.pages[t].rows) == 0 for t in ("encrypt", "shred"))
-    w.pages["shred"].add_paths([a])
-    assert len(w.pages["shred"].rows) == 1
+    assert len(w.pages["clean"].rows) == 1 and not w.pages["encrypt"].rows
+    w.pages["encrypt"].add_paths([a])
+    assert len(w.pages["encrypt"].rows) == 1
 
 
 def test_drop_on_tab_header_adds_only_to_that_tab(w, tmp_path):
     a = mk(tmp_path, "a.bin"); b = mk(tmp_path, "b.bin")
-    w.nav["shred"].dropped.emit([a])
-    assert w.current_tab() == "shred" and len(w.pages["shred"].rows) == 1 and not w.pages["clean"].rows
-    assert w.statusLine.text() == "1 added to Shred"
+    w.set_tab("encrypt"); w.nav["clean"].dropped.emit([a])
+    assert w.current_tab() == "clean" and len(w.pages["clean"].rows) == 1 and not w.pages["encrypt"].rows
+    assert w.statusLine.text() == "1 added to Clean metadata"
     mime = QMimeData(); mime.setUrls([QUrl.fromLocalFile(str(b))])
     ev = QDropEvent(QPointF(1, 1), Qt.CopyAction, mime, Qt.LeftButton, Qt.NoModifier)
     w.nav["encrypt"].dropEvent(ev)
     assert w.current_tab() == "encrypt" and [r.path.name for r in w.pages["encrypt"].rows] == ["b.bin"]
-    assert len(w.pages["shred"].rows) == 1
+    assert len(w.pages["clean"].rows) == 1
 
 
 def test_folder_on_clean_is_not_supported_and_not_expanded(w, tmp_path):
@@ -100,19 +100,11 @@ def test_folder_is_counted_in_background(w, tmp_path):
 
 
 # ---------------------------------------------------------------- options per tab
-def test_build_options_per_tab(w, tmp_path):
+def test_build_options_per_tab(w):
     def key(o):
-        return (o.clean, o.encrypt, o.shred, o.decrypt_age)
-    assert key(w.pages["clean"].build_options()) == (True, False, False, False)
-    assert key(w.pages["encrypt"].build_options()) == (False, True, False, True)
-    assert key(w.pages["shred"].build_options()) == (False, False, True, False)
-    c, e = w.pages["clean"], w.pages["encrypt"]
-    assert not c.shredAfterCheck.isVisibleTo(c) and not e.shredAfterCheck.isChecked()   # Clean has none; Encrypt: off
-    e.shredAfterCheck.setChecked(True)
-    assert key(e.build_options()) == (False, True, True, True)
-    e.set_crypt_mode("decrypt")                              # decrypt mode: the option is not shown, un-ticked and inert
-    assert not e.shredAfterCheck.isVisibleTo(e) and not e.shredAfterCheck.isChecked()
-    assert key(e.build_options()) == (False, True, False, True)
+        return (o.clean, o.encrypt, o.decrypt_age)
+    assert key(w.pages["clean"].build_options()) == (True, False, False)
+    assert key(w.pages["encrypt"].build_options()) == (False, True, True)
 
 
 def test_a_setting_exists_only_for_a_listed_format(w, tmp_path):
@@ -132,7 +124,7 @@ def test_a_setting_exists_only_for_a_listed_format(w, tmp_path):
     p.clear_list()                                       # the last file of a format takes its settings with it
     o = p.build_options(); assert not o.keep_orientation and not o.keep_icc and o.jpeg_mode == "reencode"
     assert not p.keepQualityCheck.isChecked()
-    assert not w.pages["shred"].moreOptionsRow.isVisibleTo(w.pages["shred"])
+    assert not w.pages["encrypt"].moreOptionsRow.isVisibleTo(w.pages["encrypt"])
 
 
 def test_jpeg_options_follow_each_other(w, tmp_path):
@@ -209,42 +201,10 @@ def test_passphrase_cleared_at_run_start_cannot_be_undone(w, tmp_path):
 def test_clean_page_has_no_encryption_and_points_to_the_one_pass_menu(w, tmp_path):
     c = w.pages["clean"]
     w.add_paths([mk(tmp_path, "a.bin")]); w.wait_for_probes()
-    assert not c.shredAfterCheck.isVisibleTo(c) and not c.pwBlock.isVisibleTo(c)
+    assert not c.pwBlock.isVisibleTo(c)
     assert "trial decrypt" not in c.noteLabel.text() and not hasattr(c, "onePassNote")
     assert c.moreCleanBtn.text() == "▾ Also encrypt"      # the arrow names what it holds
     assert not c.moreCleanBtn.isEnabled()      # nothing here can be cleaned
-
-
-def test_encrypt_page_delete_originals_option(w, tmp_path):
-    e = w.pages["encrypt"]
-    w.set_tab("encrypt")
-    assert e.shredAfterCheck.isVisibleTo(e) and not e.shredAfterCheck.isChecked()
-    assert e.noteLabel.text() == "" and e.primaryBtn.text() == "Encrypt"
-    w.add_paths([mk(tmp_path, "a.bin")]); w.wait_for_probes()
-    assert e.primaryBtn.text() == "Encrypt 1 item" and e.shredAfterCheck._desc == ""
-    e.shredAfterCheck.setChecked(True); w.wait_for_probes()
-    # the consequence sits under the box that causes it, and only while the box is ticked
-    assert e.primaryBtn.text() == "Encrypt and shred 1 item..." and e.noteLabel.text() == ""
-    assert "trial decrypt" in e.shredAfterCheck._desc and m.TRAILER in e.shredAfterCheck._desc
-    assert e.shredAfterCheck.accessibleDescription() == e.shredAfterCheck._desc
-    e.pwEdit.setText("long enough pw"); e.pwConfirmEdit.setText("long enough pw")
-    assert e.primaryBtn.isEnabled()
-    e.set_crypt_mode("decrypt")
-    assert (not e.shredAfterCheck.isEnabled()) and not e.shredAfterCheck.isChecked() and e.shredAfterCheck._desc == ""
-
-
-def test_encrypt_page_delete_originals_declined_changes_nothing(w, tmp_path, monkeypatch):
-    f = mk(tmp_path, "s.bin")
-    seen = {}
-    monkeypatch.setattr(w, "confirm_shred", lambda items, notes, changes, opts, tips=None: seen.update(items=items, o=opts) or False)
-    w.set_tab("encrypt"); e = w.pages["encrypt"]
-    w.add_paths([f]); e.shredAfterCheck.setChecked(True); w.wait_for_probes()
-    e.pwEdit.setText("long enough pw"); e.pwConfirmEdit.setText("long enough pw")
-    w.start()
-    assert f.exists() and not (tmp_path / "s.bin.age").exists()
-    assert seen["items"] == [m.display_path(f)] and seen["o"].encrypt and seen["o"].shred and not seen["o"].clean
-    assert w.statusLine.text() == "Cancelled. Nothing was changed." and not w.busy
-    assert e.pwEdit.text() == "long enough pw"                 # nothing started, nothing cleared
 
 
 def test_keep_parts_option_has_an_inline_warning(w, tmp_path):
@@ -259,131 +219,6 @@ def test_keep_parts_option_has_an_inline_warning(w, tmp_path):
 
 
 # ---------------------------------------------------------------- dialogs
-def test_confirm_dialog_destructive_button_is_delayed_and_has_one_primary(w):
-    from PySide6.QtWidgets import QPushButton
-    d = ConfirmDialog(w, "Shred 1 item?", "body", ["a.bin"], [], "Shred", delay_ms=150)
-    d.show(); QApplication.processEvents()
-    assert not d.doBtn.isEnabled()                       # click-through protection right after opening
-    QTest.qWait(300)
-    assert d.doBtn.isEnabled()
-    assert [b.text() for b in d.findChildren(QPushButton) if b.property("primary")] == [d.cancelBtn.text()]
-    assert (not d.trailerLabel.isVisibleTo(d)) and (not d.learnLink.isVisibleTo(d))      # shown only when asked for
-
-
-def test_confirm_dialog_item_tips_hold_the_full_path(w):
-    full = "D:\\" + "x" * 80 + "\\old.txt"
-    d = ConfirmDialog(w, "Shred 1 item?", "body", [m.display_path(full)], [], "Shred", item_tips=[full])
-    it = d.itemList.item(0)
-    assert "..." in it.text() and len(it.text()) <= 60
-    from PySide6.QtGui import QTextDocumentFragment
-    assert QTextDocumentFragment.fromHtml(it.toolTip()).toPlainText() == full        # the tip is escaped text, shown exactly
-    assert it.text().startswith("D:\\") and it.text().endswith("old.txt")
-
-
-def test_display_path_never_empty_and_shortens_in_the_middle():
-    assert m.display_path("D:\\") == "D:\\"
-    assert m.display_path("") == "?"
-    short = "C:\\Data\\a.txt"
-    assert m.display_path(short) == short
-    long = "C:\\" + "d" * 100 + "\\end.txt"
-    out = m.display_path(long, 40)
-    assert len(out) == 40 and out.startswith("C:\\") and out.endswith("end.txt") and "..." in out
-
-
-def test_shred_row_refused_for_protected_location(w, tmp_path, monkeypatch):
-    from shiva import wipe
-    prot = tmp_path / "prot"; prot.mkdir()
-    monkeypatch.setattr(wipe, "default_protected", lambda: wipe.Protected(exact=(str(prot),)))
-    w.set_tab("shred"); w.add_paths([prot, mk(tmp_path, "ok.bin")]); w.wait_for_probes()
-    rows = {r.path.name: r.info for r in w.pages["shred"].rows}
-    assert not rows["prot"].run and rows["prot"].status == "Not supported"
-    assert rows["prot"].note.startswith(wipe.REFUSAL_TEXT["system_folder"])
-    assert rows["ok.bin"].run
-
-
-def test_confirm_dialog_warning_lines_trailer_and_help_link(w):
-    d = ConfirmDialog(w, "Shred 2 items?", "body", ["a.bin", "\t" + m.RISK_CLOUD, "b.bin"], [], "Shred",
-                      trailer=m.TRAILER, learn_link=m.WHY_LINK, delay_ms=0)
-    d.show(); QApplication.processEvents()
-    texts = [d.itemList.item(i).text().strip() for i in range(d.itemList.count())]
-    assert texts == ["a.bin", m.RISK_CLOUD, "b.bin"]
-    assert d.trailerLabel.isVisibleTo(d) and d.trailerLabel.text() == m.TRAILER
-    got = []
-    d.learnRequested.connect(lambda: got.append(1)); d.learnLink.click()
-    assert got == [1]
-
-
-def test_shred_confirmation_lists_risks_per_item_and_adds_trailer_only_with_a_risk(w, tmp_path, monkeypatch):
-    seen = {}
-    def fake(self):
-        seen["texts"] = [self.itemList.item(i).text().strip() for i in range(self.itemList.count())]
-        seen["trailer"] = not self.trailerLabel.isHidden(); seen["title"] = self.windowTitle()
-        seen["body"] = [l.text() for l in self.findChildren(type(self.trailerLabel))]
-        return 0
-    monkeypatch.setattr(ConfirmDialog, "exec", fake)
-    f = mk(tmp_path, "a.txt")
-    w.set_tab("shred"); w.add_paths([f]); w.wait_for_probes()
-    row = w.pages["shred"].rows[0]
-    row.facts.drive_kind, row.facts.cloud_provider, row.facts.storage_done = "hdd", None, True
-    w.pages["shred"].start()
-    assert seen["texts"] == [m.display_path(f)] and not seen["trailer"] and seen["title"] == "Shred 1 item?"
-    row.facts.drive_kind = "ssd"
-    w.pages["shred"].start()
-    assert seen["texts"] == [m.display_path(f), m.RISK_SSD] and seen["trailer"]
-    assert f.exists()                                    # declined: nothing was shredded
-
-
-def test_about_shredding_dialog_and_links(w):
-    from shiva.gui import AboutShreddingDialog
-    d = AboutShreddingDialog(w); d.show(); QApplication.processEvents()
-    html = d.aboutText.toPlainText()
-    for head in ("What Shred does", "Why it can fail", "What helps", "What Shiva checks", "What Shiva can't promise"):
-        assert head in html
-    assert "securely deleted" not in html and "wear levelling" in html
-    assert d.closeBtn.property("primary") and d.closeBtn.isDefault()
-    w.set_tab("shred"); p = w.pages["shred"]
-    assert p.aboutShredLink.isVisibleTo(p) and p.noteLabel.text() == m.SHRED_LINE + " " + m.TRAILER
-    assert not w.pages["clean"].aboutShredLink.isVisibleTo(w.pages["clean"])
-    opened = []
-    w.show_about_shredding = lambda: opened.append(1)
-    p.aboutShredLink.click()
-    assert opened == [1]
-
-
-def test_confirm_dialog_cancel_is_default_focus_and_esc(w):
-    d = ConfirmDialog(w, "Shred 1 item?", "body", ["a.bin"], [], "Shred")
-    d.show(); QApplication.processEvents()
-    assert d.cancelBtn.isDefault() and not d.doBtn.autoDefault() and d.focusWidget() is d.cancelBtn
-    assert d.doBtn.geometry().x() < d.cancelBtn.geometry().x()          # do-it LEFT, Cancel RIGHT
-    QTest.keyClick(d, Qt.Key_Escape)
-    assert d.result() == d.DialogCode.Rejected
-    d2 = ConfirmDialog(w, "t", "b", [], [], "Shred"); d2.show()
-    QTest.keyClick(d2, Qt.Key_Return)                                    # Enter presses the default: Cancel
-    assert d2.result() == d2.DialogCode.Rejected
-    d3 = ConfirmDialog(w, "t", "b", [], [], "Shred", delay_ms=0); d3.show(); d3.doBtn.click()
-    assert d3.result() == d3.DialogCode.Accepted
-
-
-def test_confirm_dialog_enter_never_shreds_even_with_do_button_focused(w):
-    d = ConfirmDialog(w, "Shred 1 item?", "body", ["a.bin"], [], "Shred", delay_ms=0)
-    d.show(); QApplication.processEvents()
-    d.doBtn.setFocus(); QApplication.processEvents()
-    assert d.focusWidget() is d.doBtn and not d.doBtn.isDefault() and not d.doBtn.autoDefault()
-    QTest.keyClick(d, Qt.Key_Return); QTest.keyClick(d, Qt.Key_Enter)
-    assert d.result() != d.DialogCode.Accepted
-    assert d.cancelBtn.text() == "Cancel" and d.itemList.maximumHeight() <= 140
-
-
-def test_shred_declined_leaves_files_and_passphrase(w, tmp_path, monkeypatch):
-    f = mk(tmp_path, "s.bin")
-    seen = {}
-    monkeypatch.setattr(w, "confirm_shred", lambda items, notes, changes, opts, tips=None: seen.update(items=items, o=opts) or False)
-    w.set_tab("shred"); w.add_paths([f]); w.wait_for_probes()
-    w.start()
-    assert f.exists() and seen["items"] == [m.display_path(f)] and not seen["o"].encrypt and not seen["o"].clean
-    assert w.statusLine.text() == "Cancelled. Nothing was changed."
-
-
 def test_pdf_use_for_others_only_when_categories_were_all_shown(w, tmp_path, monkeypatch):
     def cat(k, cc=False):
         return {"key": k, "label": k.upper(), "detail": "d", "content_changing": cc}
@@ -404,7 +239,6 @@ def test_pdf_use_for_others_only_when_categories_were_all_shown(w, tmp_path, mon
     assert shown == ["p1.pdf", "p2.pdf"]                    # p2 has JavaScript that p1's dialog never showed
     assert o.pdf_categories[str(tmp_path / "p1.pdf")] == ["info"]
     assert o.pdf_categories[str(tmp_path / "p3.pdf")] == ["info"]    # subset of what p1 showed: shortcut applies
-    assert w._seen_changes == {str(tmp_path / "p2.pdf"): ["JS"]}
     monkeypatch.setattr(w, "choose_pdf_categories", lambda *a: None)
     assert not w._choose_pdfs(rows, steps.StepOptions(clean=True, encrypt=False))
 
@@ -417,26 +251,6 @@ def test_pdf_dialog_defaults(w):
 
 
 # ---------------------------------------------------------------- runs and results
-def test_shred_run_builds_results_table(w, tmp_path, monkeypatch):
-    f = mk(tmp_path, "gone.bin", b"x" * 3000); g = tmp_path / "missing.bin"
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: True)
-    w.set_tab("shred"); w.add_paths([f]); w.wait_for_probes()
-    run_and_wait(w)
-    p = w.pages["shred"]
-    assert not f.exists() and p.mode == "results"
-    t = p.resultTable
-    assert t.rowCount() == 1 and t.item(0, 0).text().endswith("Done") and t.item(0, 1).text() == "gone.bin"
-    assert "best effort" in t.item(0, 2).text() and t.item(0, 3).text() == "2.9 KB"
-    assert "Reason:" not in p.detailPane.toPlainText()          # engine text is behind the checkbox
-    p.showTechCheck.setChecked(True)
-    assert "Reason:" in p.detailPane.toPlainText() and p.summaryLabel.text() == "1 done."
-    assert p.resultBanner.text().endswith("1 shredded (best effort).")
-    assert w.statusLine.isHidden() and p.primaryBtn.text() == "Back to list" and p.primaryBtn.isEnabled()   # the banner is the only summary
-    assert "gone.bin" in p.results_text()
-    p.primaryBtn.click()                                    # Back to list: shredded item is gone, list empty
-    assert p.mode == "list" and not p.rows
-
-
 def test_clean_run_on_png(w, tmp_path):
     Image = pytest.importorskip("PIL.Image")
     from PIL.PngImagePlugin import PngInfo
@@ -462,7 +276,7 @@ def test_encrypt_then_decrypt_with_short_passphrase(w, tmp_path):
     assert (tmp_path / "t.txt.age").exists() and f.exists() and p.pwEdit.text() == ""
     assert "Encrypted and verified. Saved as t.txt.age. Original kept." in p.resultTable.item(0, 2).text()
     # an old file made with a 2-character passphrase must still be decryptable
-    h = mk(tmp_path, "old.bin", b"old"); jobs.run_jobs([h], "ab", False); h.unlink()
+    h = mk(tmp_path, "old.bin", b"old"); jobs.run_jobs([h], "ab"); h.unlink()
     p.clearBtn.click()
     w.add_paths([tmp_path / "old.bin.age"], "encrypt"); w.wait_for_probes()
     p.pwEdit.setText("ab")
@@ -530,9 +344,9 @@ def test_keep_parts_runs_without_a_confirmation_window_and_is_marked(w, tmp_path
     p.moreOptionsRow.setChecked(True); p.keepPartsCheck.setChecked(True)
     assert p.keepPartsHint.isVisibleTo(p)               # the warning sits next to the option
     asked = []
-    monkeypatch.setattr(ConfirmDialog, "exec", lambda self: asked.append(1) or 1)
+    monkeypatch.setattr(PdfDialog, "exec", lambda self: asked.append(1) or 1)
     run_and_wait(w)
-    assert not asked and p.statuses == ["Warning"]      # only irreversible actions confirm; the result says what stayed
+    assert not asked and p.statuses == ["Warning"]      # no second window; the result says what stayed
     assert list(tmp_path.glob("*.cleaned.*"))
 
 
@@ -589,7 +403,6 @@ def test_office_files_get_their_own_dialog(w, tmp_path, monkeypatch):
     assert w._choose_pdfs(rows, o)
     assert seen == [("pdf", "a.pdf", 0), ("office", "b.docx", 1)]       # c.odt reuses b.docx's choices
     assert o.pdf_categories[str(tmp_path / "c.odt")] == ["props", "comments"]
-    assert w._seen_changes == {str(tmp_path / "b.docx"): ["comments"], str(tmp_path / "c.odt"): ["comments"]}
     assert steps._clean_options(tmp_path / "c.odt", o, "odt")["categories"] == ["props", "comments"]
     assert "categories" not in steps._clean_options(tmp_path / "x.docx", o, "docx")
 
@@ -605,13 +418,8 @@ def test_docx_run_keeps_comments_by_default(w, tmp_path):
     assert b"carol says" in out["word/comments.xml"] and b"Alice Author" not in out["docProps/core.xml"]
 
 
-def test_shred_dialog_mentions_parts_left_out(tmp_path):
-    assert any("Archives with parts left out" in n for n in m.confirm_notes(True, True))
-    assert not any("parts left out" in n for n in m.confirm_notes(True, False))
-
-
 def test_remove_selected_button_and_empty_state_button(w, tmp_path):
-    w.set_tab("shred"); p = w.pages["shred"]
+    w.set_tab("encrypt"); p = w.pages["encrypt"]
     assert p.view.currentIndex() == 0
     assert not p.removeSelectedBtn.isEnabled()
     w.add_paths([mk(tmp_path, "a.txt"), mk(tmp_path, "b.txt"), mk(tmp_path, "c.txt")]); w.wait_for_probes()
@@ -629,21 +437,6 @@ def test_drag_feedback_on_empty_state(w):
     assert p.dropActive and "Drop files to add them" in p.emptyState.text()
     p.set_drop_active(False)
     assert not p.dropActive and p.emptyState.text() == normal
-
-
-def test_result_banner_levels_and_risky_shred(w, tmp_path, monkeypatch):
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: True)
-    f = mk(tmp_path, "s.bin")
-    w.set_tab("shred"); p = w.pages["shred"]; w.add_paths([f]); w.wait_for_probes()
-    run_and_wait(w)
-    assert p.resultBanner.property("level") == "success" and p.resultBanner.text().startswith("✓")
-    assert "1 shredded (best effort)" in p.resultBanner.text() and "done" not in p.resultBanner.text()
-    g = mk(tmp_path, "t.bin")
-    p.back_to_list(); w.add_paths([g]); w.wait_for_probes()
-    monkeypatch.setattr(w, "_risk_lines", lambda row: ["Warning: on an SSD, so old data may stay on the drive."])
-    run_and_wait(w)
-    assert p.resultBanner.property("level") == "warning" and "⚠" in p.resultBanner.text()
-    assert "Traces of shredded items may remain: on an SSD." in p.resultBanner.text()
 
 
 def test_running_state_busy_bar_and_elapsed_seconds(w, tmp_path):
@@ -665,7 +458,7 @@ def test_running_state_busy_bar_and_elapsed_seconds(w, tmp_path):
 
 
 def test_empty_state_has_a_primary_add_files_button(w):
-    for tab in ("clean", "encrypt", "shred"):
+    for tab in ("clean", "encrypt"):
         p = w.pages[tab]
         assert p.view.currentIndex() == 0 and p.emptyAddBtn.property("primary") is True
         assert p.emptyAddBtn.text().replace("&", "") == "Add files..." and p.emptyAddBtn.accessibleName() == "Add files"
@@ -833,35 +626,6 @@ def test_a_skipped_file_on_the_clean_page_makes_the_banner_a_warning(w, tmp_path
     assert w.statusLine.isHidden()
 
 
-def _refuse_one(monkeypatch, name):
-    from shiva import wipe
-    real = wipe.refusal_reason
-    monkeypatch.setattr(wipe, "refusal_reason", lambda p, prot=None: "program_folder" if Path(p).name == name else real(p, prot))
-
-
-def test_a_file_whose_shredding_is_refused_makes_the_shred_banner_a_warning(w, tmp_path, monkeypatch):
-    _refuse_one(monkeypatch, "refused.bin")
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: True)
-    w.set_tab("shred"); p = w.pages["shred"]
-    w.add_paths([mk(tmp_path, "ok.bin"), mk(tmp_path, "refused.bin")]); w.wait_for_probes()
-    run_and_wait(w)
-    assert sorted(p.statuses) == ["Done", "Skipped"]
-    assert p.resultBanner.property("level") == "warning" and (tmp_path / "refused.bin").exists()
-
-
-@needs_age
-def test_a_file_whose_shredding_is_refused_is_not_encrypted_and_the_banner_says_so(w, tmp_path, monkeypatch):
-    _refuse_one(monkeypatch, "refused.bin")
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: True)
-    w.set_tab("encrypt"); e = w.pages["encrypt"]
-    w.add_paths([mk(tmp_path, "ok.bin"), mk(tmp_path, "refused.bin")]); e.shredAfterCheck.setChecked(True); w.wait_for_probes()
-    e.pwEdit.setText("long enough pw"); e.pwConfirmEdit.setText("long enough pw")
-    run_and_wait(w)
-    assert sorted(e.statuses) == ["Done", "Skipped"]
-    assert e.resultBanner.property("level") == "warning"
-    assert (tmp_path / "refused.bin").exists() and not (tmp_path / "refused.bin.age").exists()
-
-
 @needs_age
 def test_a_file_of_the_other_mode_leaves_the_encrypt_banner_neutral(w, tmp_path):
     w.set_tab("encrypt"); e = w.pages["encrypt"]
@@ -885,12 +649,22 @@ def test_default_jpeg_resave_is_a_state_of_the_format_card_not_a_warning(w, tmp_
 
 def test_empty_clean_page_leaves_out_what_the_card_already_says(w):
     p = w.pages["clean"]
-    assert not p.reasonLabel.isVisibleTo(p) and not p.addFolderBtn.isVisibleTo(p) and p.nextStepsGroup.isHidden()
+    assert not p.reasonLabel.isVisibleTo(p) and not p.addFolderBtn.isVisibleTo(p)
 
 
-def test_a_heading_over_a_single_box_is_left_out(w, tmp_path):
-    e = w.pages["encrypt"]; w.set_tab("encrypt")
-    w.add_paths([mk(tmp_path, "a.bin"), mk(tmp_path, "b.bin")]); w.wait_for_probes()
-    assert e.nextStepsGroup.isVisibleTo(e) and e.nextStepsGroup.title() == ""
-    e.copies[e.rows[0].key] = "0" * 64; e.refresh_rows()      # a handed-over copy adds the second box
-    assert e.nextStepsGroup.title() == "After encrypting"
+@needs_age
+def test_after_encrypting_the_banner_says_once_that_the_files_are_still_there(w, tmp_path):
+    files = [mk(tmp_path, n, b"x" * 3000) for n in ("a.bin", "b.bin")]
+    w.set_tab("encrypt"); p = w.pages["encrypt"]
+    w.add_paths(files); w.wait_for_probes()
+    p.pwEdit.setText("long enough pw"); p.pwConfirmEdit.setText("long enough pw")
+    run_and_wait(w)
+    assert all(f.read_bytes() == b"x" * 3000 for f in files) and p.resultBanner.property("level") == "success"
+    assert p.resultBanner.text() == "✓ 2 done. " + m.KEPT_NOTE and p.resultBanner.text() in p.resultBanner.accessibleDescription()
+    assert "Reason:" not in p.detailPane.toPlainText()          # engine text is behind the check box
+    p.showTechCheck.setChecked(True)
+    assert "Reason:" in p.detailPane.toPlainText() and "a.bin" in p.results_text()
+    p.clear_list(); w.add_paths([tmp_path / "a.bin.age"], "encrypt"); w.wait_for_probes()
+    p.pwEdit.setText("long enough pw")
+    run_and_wait(w)
+    assert (tmp_path / "a (1).bin").exists() and m.KEPT_NOTE not in p.resultBanner.text()      # nothing was encrypted

@@ -1,4 +1,4 @@
-"""The dim layer behind the shred confirmation: there while the dialog runs, gone afterwards (also after an error)."""
+"""The dim layer behind the Clean and encrypt window: there while the dialog runs, gone afterwards (also after an error)."""
 import os
 
 import pytest
@@ -12,14 +12,10 @@ from PySide6.QtWidgets import QApplication, QDialog  # noqa: E402
 from shiva import tokens  # noqa: E402
 from shiva.gui import MainWindow  # noqa: E402
 from shiva.gui import widgets  # noqa: E402
-from shiva.gui import window as window_mod  # noqa: E402
+from shiva.gui import onepass  # noqa: E402
 from shiva.gui.widgets import DimLayer  # noqa: E402
 
 QApplication.instance() or QApplication([])
-
-
-class _Opts:
-    clean = False; encrypt = False; unknown_members = "keep"; shred = True; shred_copies = False; copies = {}
 
 
 @pytest.fixture
@@ -47,10 +43,10 @@ def test_layer_exists_during_the_dialog_and_is_gone_after(w, monkeypatch):
         seen["mouse"] = layers[0].testAttribute(Qt.WA_TransparentForMouseEvents)
         return QDialog.Accepted
 
-    monkeypatch.setattr(window_mod.ConfirmDialog, "exec", fake_exec)
+    monkeypatch.setattr(onepass.CleanEncryptDialog, "exec", fake_exec)
     w.pages["clean"].emptyAddBtn.setFocus(); before = w.focusWidget()
     assert before is w.pages["clean"].emptyAddBtn
-    assert w.confirm_shred(["a.jpg"], [], {}, _Opts()) is True
+    w.ask_clean_encrypt(1, 0, [])
     QApplication.processEvents()
     assert seen == {"n": 1, "covers": True, "focus": True, "mouse": True}
     assert _layers(w) == [] and w.focusWidget() is before          # the window's own focus widget is untouched
@@ -60,16 +56,16 @@ def test_layer_is_removed_when_the_dialog_raises(w, monkeypatch):
     def boom(self):
         raise RuntimeError("dialog failed")
 
-    monkeypatch.setattr(window_mod.ConfirmDialog, "exec", boom)
+    monkeypatch.setattr(onepass.CleanEncryptDialog, "exec", boom)
     with pytest.raises(RuntimeError):
-        w.confirm_shred(["a.jpg"], [], {}, _Opts())
+        w.ask_clean_encrypt(1, 0, [])
     QApplication.processEvents()
     assert _layers(w) == []
 
 
-def test_cancelled_dialog_returns_false_and_removes_the_layer(w, monkeypatch):
-    monkeypatch.setattr(window_mod.ConfirmDialog, "exec", lambda self: QDialog.Rejected)
-    assert w.confirm_shred(["a.jpg"], [], {}, _Opts()) is False
+def test_cancelled_dialog_returns_none_and_removes_the_layer(w, monkeypatch):
+    monkeypatch.setattr(onepass.CleanEncryptDialog, "exec", lambda self: QDialog.Rejected)
+    assert w.ask_clean_encrypt(1, 0, []) is None
     assert _layers(w) == []
 
 

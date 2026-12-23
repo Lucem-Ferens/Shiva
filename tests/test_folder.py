@@ -1,5 +1,6 @@
 import io
 import os
+import shutil
 import subprocess
 import tarfile
 import threading
@@ -7,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from shiva import agecli, folder, heldfile, jobs, names
+from shiva import agecli, folder, jobs, names
 from shiva.folder import FolderRefused
 
 needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
@@ -52,43 +53,31 @@ def hostile_archive(path: Path, members: list[tuple[str, bytes | None, dict]], p
 
 
 @needs_age
-def test_roundtrip_with_unicode_empty_dirs_and_shred(tmp_path: Path):
+def test_roundtrip_with_unicode_and_empty_dirs(tmp_path: Path):
     src = tmp_path / "資料夾"; src.mkdir()
     make_tree(src)
     before = snapshot(src)
-    out, rep, notes = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert out.name == "資料夾.tar.age" and not src.exists() and rep.warning is None
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["資料夾.tar.age"]
+    out, notes = folder.encrypt_folder_verify(src, "pw")
+    assert out.name == "資料夾.tar.age" and snapshot(src) == before and notes == []
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["資料夾", "資料夾.tar.age"]
+    shutil.rmtree(src)
     back = folder.decrypt_folder(out, "pw")
     assert back == src and snapshot(back) == before
 
 
-def test_protected_folder_is_refused_before_anything_is_written(tmp_path: Path, monkeypatch):
-    from shiva import wipe
-    src = tmp_path / "d"; src.mkdir(); make_tree(src)
-    before = snapshot(src)
-
-    def refuse(path, prot=None):
-        raise wipe.ShredRefused("protected")
-    monkeypatch.setattr(wipe, "check_target", refuse)
-    with pytest.raises(wipe.ShredRefused):
-        folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["d"] and snapshot(src) == before
-
-
 @needs_age
-def test_archive_without_shredding_does_not_consult_the_protected_folder_guard(tmp_path: Path, monkeypatch):
+def test_encrypting_does_not_consult_the_protected_folder_guard(tmp_path: Path, monkeypatch):
     from shiva import wipe
     src = tmp_path / "d"; src.mkdir(); make_tree(src)
     monkeypatch.setattr(wipe, "check_target", lambda *a, **k: pytest.fail("guard consulted"))
-    out, _, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=False)
+    out, _ = folder.encrypt_folder_verify(src, "pw")
     assert out.exists() and (src / "a.txt").exists()
 
 
 @needs_age
 def test_decrypt_never_overwrites_existing_folder(tmp_path: Path):
     src = tmp_path / "d"; src.mkdir(); make_tree(src)
-    out, _, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=False)
+    out, _ = folder.encrypt_folder_verify(src, "pw")
     back = folder.decrypt_folder(out, "pw")
     assert back.name == "d (1)" and (back / "a.txt").read_bytes() == b"alpha"
     assert (src / "a.txt").read_bytes() == b"alpha" and not any(p.name.startswith(".") for p in tmp_path.iterdir())
@@ -97,7 +86,8 @@ def test_decrypt_never_overwrites_existing_folder(tmp_path: Path):
 @needs_age
 def test_wrong_passphrase_leaves_no_staging(tmp_path: Path):
     src = tmp_path / "d"; src.mkdir(); make_tree(src)
-    out, _, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+    out, _ = folder.encrypt_folder_verify(src, "pw")
+    shutil.rmtree(src)
     with pytest.raises(agecli.AgeError):
         folder.decrypt_folder(out, "wrong")
     assert [p.name for p in tmp_path.iterdir()] == ["d.tar.age"]
@@ -106,7 +96,8 @@ def test_wrong_passphrase_leaves_no_staging(tmp_path: Path):
 @needs_age
 def test_truncated_archive_is_not_restored(tmp_path: Path):
     src = tmp_path / "d"; src.mkdir(); make_tree(src)
-    out, _, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+    out, _ = folder.encrypt_folder_verify(src, "pw")
+    shutil.rmtree(src)
     data = out.read_bytes()
     out.write_bytes(data[: len(data) // 2])
     with pytest.raises(agecli.AgeError):
@@ -123,24 +114,20 @@ def test_junction_in_source_is_refused_and_nothing_changes(tmp_path: Path):
     if r.returncode != 0:
         pytest.skip("no junction")
     with pytest.raises(FolderRefused):
-        folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+        folder.encrypt_folder_verify(src, "pw")
     assert (src / "f").exists() and (outside / "keep").exists() and not (tmp_path / "d.tar.age").exists()
 
 
 @needs_age
-def test_hard_links_archived_as_copies_when_not_shredding_and_refused_when_shredding(tmp_path: Path):
+def test_hard_links_are_archived_as_copies(tmp_path: Path):
     src = tmp_path / "d"; src.mkdir()
     (src / "a.txt").write_bytes(b"same")
     try:
         os.link(src / "a.txt", src / "b.txt")
     except OSError:
         pytest.skip("no hard links")
-    with pytest.raises(FolderRefused):
-        folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert (src / "b.txt").read_bytes() == b"same"
-    out, _, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=False)
-    back = folder.decrypt_folder(out, "pw") if False else None  # d exists: restore elsewhere
-    other = tmp_path / "x"; other.mkdir()
+    out, _ = folder.encrypt_folder_verify(src, "pw")
+    other = tmp_path / "x"; other.mkdir()       # d exists: restore elsewhere
     moved = other / out.name
     out.rename(moved)
     restored = folder.decrypt_folder(moved, "pw")
@@ -196,7 +183,7 @@ def test_hostile_archive_links_and_devices_are_rejected(tmp_path: Path):
 
 
 @needs_age
-def test_source_changed_during_run_is_not_shredded_and_new_files_survive(tmp_path: Path, monkeypatch):
+def test_source_changed_during_run_fails_and_new_files_survive(tmp_path: Path, monkeypatch):
     src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"one")
     real = agecli.decrypt_consume
 
@@ -206,82 +193,33 @@ def test_source_changed_during_run_is_not_shredded_and_new_files_survive(tmp_pat
         return r
     monkeypatch.setattr(agecli, "decrypt_consume", tamper)
     with pytest.raises(agecli.AgeError):
-        folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+        folder.encrypt_folder_verify(src, "pw")
     assert (src / "late.txt").exists() and (src / "a.txt").read_bytes() == b"one"
     assert [p.name for p in tmp_path.iterdir()] == ["d"]
 
 
 @needs_age
-def test_shred_leaves_files_that_appear_after_the_final_check(tmp_path: Path, monkeypatch):
-    src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"one")
-    real = folder._shred_manifest
-
-    def late(plan, report, digests):
-        (src / "late.txt").write_bytes(b"new")
-        (src / "a.txt").write_bytes(b"edited later, longer")
-        return real(plan, report, digests)
-    monkeypatch.setattr(folder, "_shred_manifest", late)
-    out, rep, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert rep.warning and (src / "late.txt").read_bytes() == b"new"
-    assert (src / "a.txt").read_bytes() == b"edited later, longer"  # changed since archived: kept
-    assert rep.left == ["a.txt"]
-
-
-@needs_age
 @needs_nt
-def test_same_size_edit_with_the_old_time_is_caught_by_the_content_check(tmp_path: Path, monkeypatch):
-    """A write through a memory mapping can change content and leave size and time as they were; only the content
-    check against the verified archive notices it."""
-    src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"one"); (src / "b.txt").write_bytes(b"two")
-    real = folder._shred_manifest
-
-    def late(plan, report, digests):
-        st = os.stat(src / "a.txt")
-        (src / "a.txt").write_bytes(b"ONE")
-        os.utime(src / "a.txt", ns=(st.st_atime_ns, st.st_mtime_ns))
-        return real(plan, report, digests)
-    monkeypatch.setattr(folder, "_shred_manifest", late)
-    out, rep, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert rep.warning and rep.left == ["a.txt"]
-    assert (src / "a.txt").read_bytes() == b"ONE" and not (src / "b.txt").exists()
-
-
-@needs_age
-@needs_nt
-def test_a_file_open_elsewhere_is_left_and_named(tmp_path: Path, monkeypatch):
-    src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"one"); (src / "b.txt").write_bytes(b"two")
-    real = heldfile.HeldFile.open.__func__
-    monkeypatch.setattr(heldfile.HeldFile, "open", classmethod(lambda cls, p, retry_s=2.0: real(cls, p, 0.2)))
-    with open(src / "a.txt", "rb"):          # a plain reader: the hold cannot be taken (after the bounded retry)
-        out, rep, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert rep.warning and rep.left == ["a.txt"] and (src / "a.txt").read_bytes() == b"one"
-    assert not (src / "b.txt").exists()
-
-
-@needs_age
-@needs_nt
-def test_hidden_stream_blocks_shred_but_not_plain_archive(tmp_path: Path):
+def test_hidden_streams_are_named_as_not_included(tmp_path: Path):
     src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"x")
     with open(f"{src / 'a.txt'}:secret", "wb") as s:
         s.write(b"hidden")
-    with pytest.raises(FolderRefused):
-        folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert (src / "a.txt").exists()
-    _, _, notes = folder.encrypt_folder_verify_shred(src, "pw", shred_original=False)
-    assert notes and "not included" in notes[0]
+    _, notes = folder.encrypt_folder_verify(src, "pw")
+    assert notes == [folder.STREAMS_NOTE]
 
 
 @needs_age
 def test_cancel_during_restore_removes_staging(tmp_path: Path):
     src = tmp_path / "d"; src.mkdir(); make_tree(src)
-    out, _, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+    out, _ = folder.encrypt_folder_verify(src, "pw")
+    shutil.rmtree(src)
 
     class Late(threading.Event):
         n = 0
         def is_set(self):
             Late.n += 1
             return Late.n > 8
-    res = jobs.run_jobs([out], "pw", False, cancel=Late())
+    res = jobs.run_jobs([out], "pw", cancel=Late())
     assert res[0].cancelled and [p.name for p in tmp_path.iterdir()] == ["d.tar.age"]
 
 
@@ -299,9 +237,9 @@ def test_stale_staging_swept_only_with_marker_and_not_when_in_use(tmp_path: Path
 def test_plan_refuses_a_top_level_file_named_like_the_restore_marker(tmp_path: Path, name):
     src = tmp_path / "Proj"; src.mkdir(); (src / "a.txt").write_bytes(b"a"); (src / name).write_bytes(b"x")
     with pytest.raises(FolderRefused, match="rename it"):
-        folder.plan_folder(src, shred_original=True)
+        folder.plan_folder(src)
     with pytest.raises(FolderRefused):
-        folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+        folder.encrypt_folder_verify(src, "pw")
     assert (src / name).exists() and (src / "a.txt").exists() and not list(tmp_path.glob("*.age"))
 
 
@@ -312,7 +250,8 @@ def test_running_restore_cannot_be_claimed_by_a_second_sweep(tmp_path: Path, mon
     files = {f"f{i}.txt": os.urandom(100) for i in range(3)}
     for n, d in files.items():
         (src / n).write_bytes(d)
-    out, _, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+    out, _ = folder.encrypt_folder_verify(src, "pw")
+    shutil.rmtree(src)
     real, swept = folder._extract, []
 
     def spy(reader, staging, free):
@@ -337,9 +276,10 @@ def test_extract_fails_instead_of_recreating_a_vanished_staging_folder(tmp_path:
 @needs_age
 def test_jobs_routes_folders_and_tar_age(tmp_path: Path):
     src = tmp_path / "d"; src.mkdir(); files = make_tree(src)
-    res = jobs.run_jobs([src], "pw", shred_original=True)
-    assert res[0].ok and res[0].original_removed and not src.exists()
-    res = jobs.run_jobs([tmp_path / "d.tar.age"], "pw", shred_original=False)
+    res = jobs.run_jobs([src], "pw")
+    assert res[0].ok and (src / "a.txt").exists()
+    shutil.rmtree(src)
+    res = jobs.run_jobs([tmp_path / "d.tar.age"], "pw")
     assert res[0].ok and (tmp_path / "d" / "a.txt").read_bytes() == files["a.txt"]
 
 
@@ -350,14 +290,14 @@ def _rel_with_length(n: int) -> str:
 
 
 @needs_age
-def test_path_at_the_exact_limit_survives_encrypt_shred_and_restore(tmp_path: Path):
+def test_path_at_the_exact_limit_survives_encrypt_and_restore(tmp_path: Path):
     src = tmp_path / "Src"; src.mkdir()
     room = names.MAX_PATH - names.STAGING_OVERHEAD - len(os.path.abspath(src)) - 1   # longest rel the plan accepts
     rel = _rel_with_length(room)
     (src / rel).parent.mkdir(parents=True)
     (src / rel).write_bytes(b"deep")
-    arch, rep, _ = folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
-    assert not src.exists() and rep is not None and rep.warning is None
+    arch, _ = folder.encrypt_folder_verify(src, "pw")
+    shutil.rmtree(src)
     out = folder.decrypt_folder(arch, "pw")          # same place: this is where it was refused before
     assert (out / rel).read_bytes() == b"deep"
 
@@ -370,7 +310,7 @@ def test_path_one_character_over_the_limit_is_refused_before_anything_changes(tm
     (src / rel).parent.mkdir(parents=True)
     (src / rel).write_bytes(b"deep")
     with pytest.raises(FolderRefused) as ei:
-        folder.encrypt_folder_verify_shred(src, "pw", shred_original=True)
+        folder.encrypt_folder_verify(src, "pw")
     assert ei.value.code == "folder_path_too_long"
     assert (src / rel).read_bytes() == b"deep" and not (tmp_path / "Src.tar.age").exists()
 

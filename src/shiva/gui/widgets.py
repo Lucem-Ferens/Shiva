@@ -146,14 +146,6 @@ class _NavIcon(QWidget):
         elif self.tab == "encrypt":
             p.drawArc(5, 1, 6, 8, 0, 180 * 16)
             p.setBrush(fill); p.drawRoundedRect(3, 7, 10, 7, 1, 1)
-        elif self.tab == "shred":
-            p.drawLine(pt(3, 4), pt(13, 4)); p.drawLine(pt(6, 4), pt(6, 2)); p.drawLine(pt(6, 2), pt(10, 2))
-            p.drawLine(pt(10, 2), pt(10, 4))
-            if self.filled:
-                p.setBrush(fill)
-                p.drawPolygon([pt(4.5, 4), pt(5.2, 14), pt(10.8, 14), pt(11.5, 4)])
-            else:
-                p.drawPolyline([pt(4.5, 4), pt(5.2, 14), pt(10.8, 14), pt(11.5, 4)])
         elif self.tab == "settings":
             p.setBrush(fill)
             for y, x in ((4, 5), (12, 11)):
@@ -1034,27 +1026,6 @@ def status_icon(kind: str, size: int = 16, theme: str = "light", high_contrast: 
     selected = pal.color(QPalette.HighlightedText) if hc else QColor(c["text"])
     icon = QIcon()
     for mode, color in ((QIcon.Normal, normal), (QIcon.Selected, selected)):
-        scale = 2
-        pix = QPixmap(size * scale, size * scale); pix.fill(Qt.transparent); pix.setDevicePixelRatio(scale)
-        p = QPainter(pix); p.setRenderHint(QPainter.Antialiasing)
-        _draw_status(p, kind, size, color)
-        p.end()
-        icon.addPixmap(pix, mode)
-    return icon
-
-
-def button_icon(kind: str, size: int = 16, theme: str = "light", role: str = "on-error", high_contrast: bool | None = None,
-                palette: QPalette | None = None) -> QIcon:
-    """A status shape for the inside of a filled button, drawn in the text colour the style sheet gives that button
-    (`role`, on-error for the red one; at least 3:1 on its fill, see tests/test_tokens.py) and in the disabled text
-    colour while the button is disabled. In Windows High Contrast the system button text colour is used."""
-    hc = high_contrast_active() if high_contrast is None else high_contrast
-    pal = palette or QApplication.palette()
-    c = tokens.COLORS[theme]
-    on = pal.color(QPalette.ButtonText) if hc else QColor(c[role])
-    off = pal.color(QPalette.Disabled, QPalette.ButtonText) if hc else QColor(c["disabled-text"])
-    icon = QIcon()
-    for mode, color in ((QIcon.Normal, on), (QIcon.Disabled, off)):
         scale = 2
         pix = QPixmap(size * scale, size * scale); pix.fill(Qt.transparent); pix.setDevicePixelRatio(scale)
         p = QPainter(pix); p.setRenderHint(QPainter.Antialiasing)

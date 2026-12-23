@@ -64,7 +64,7 @@ C_GLOSSARY = "glossary (building blocks)"
 
 # Selectable categories, in display order: key -> (label, detail, changes content).
 # Content-changing ones are unticked by default and their label is exactly the string reported in
-# CleanOutcome.content_changed (the GUI confirmation and steps.confirmed_changes compare these strings).
+# CleanOutcome.content_changed (shown on the result row).
 CATEGORIES = {
     "props": ("Document properties", "author, last modified by, dates, title, subject, keywords", False),
     "app": ("Application properties", "company, template name, application, statistics", False),

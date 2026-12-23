@@ -139,14 +139,11 @@ class AboutPage(QWidget):
         brand = QHBoxLayout(); brand.setSpacing(tokens.SPACE[4])
         brand.addWidget(self.logo, 0, Qt.AlignVCenter); brand.addWidget(self.versionLabel, 1, Qt.AlignVCenter)
         outer.addSpacing(tokens.SPACE[2]); outer.addLayout(brand); outer.addSpacing(tokens.SPACE[3])
-        for text in (tr("Clean file metadata, encrypt and decrypt with age, and shred files (best effort)."),
+        for text in (tr("Check PDFs for hidden text, clean file metadata, and encrypt and decrypt with age."),
                      tr("Free software, licence GPL-3.0-or-later.")):
             lab = QLabel(text); lab.setWordWrap(True)
             outer.addWidget(lab)
-        self.aboutShreddingBtn = _link(tr(m.ABOUT_LINK))
-        self.aboutShreddingBtn.clicked.connect(win.show_about_shredding)
         outer.addSpacing(tokens.SPACE[2])
-        outer.addWidget(self.aboutShreddingBtn, 0, Qt.AlignLeft)
         self.noticesBtn = _link(tr("Show third-party notices"))
         self.noticesBtn.clicked.connect(self.open_notices)
         outer.addWidget(self.noticesBtn, 0, Qt.AlignLeft)

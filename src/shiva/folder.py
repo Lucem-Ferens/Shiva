@@ -1,12 +1,10 @@
-"""Folder encryption: tar streamed into age (no plaintext archive on disk), verified, then optionally shredded.
+"""Folder encryption: tar streamed into age (no plaintext archive on disk), then verified.
 
-Key rules: the plan (manifest) is made up front and refuses anything Shiva could not restore; only
-manifest entries are ever shredded and only if unchanged; restore never uses tarfile extraction, it
-validates and writes every entry itself with exclusive-create.
+Key rules: the plan (manifest) is made up front and refuses anything Shiva could not restore; the folder is only
+read; restore never uses tarfile extraction, it validates and writes every entry itself with exclusive-create.
 """
 from __future__ import annotations
 
-import hashlib
 import os
 import shutil
 import stat
@@ -15,9 +13,9 @@ import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agecli, creds, errors, names, output, wipe, storage
-from .wipe import ShredReport, ShredRefused, _named_streams, _wipe_streams, is_link, shred_held, shred_tree
-from .stages import ENCRYPT, NULL, SHRED, VERIFY
+from . import agecli, creds, names, output
+from .wipe import ShredRefused, _named_streams, is_link, shred_tree
+from .stages import ENCRYPT, NULL, VERIFY
 
 MARKER = ".shiva-staging-marker"
 MAX_MEMBERS = 1_000_000
@@ -57,6 +55,9 @@ class Plan:
         return self.root.joinpath(*e.rel.split("/"))
 
 
+STREAMS_NOTE = "Hidden data attached to this item in Windows (NTFS streams) is not included in the encrypted file."
+
+
 def _real_streams(path: Path) -> int:
     try:
         found = _named_streams(path)
@@ -65,7 +66,7 @@ def _real_streams(path: Path) -> int:
     return sum(1 for n in found if n.lower() != "zone.identifier")
 
 
-def plan_folder(root: Path, shred_original: bool) -> Plan:
+def plan_folder(root: Path) -> Plan:
     root = Path(root)
     st = os.lstat(root)
     if is_link(st) or not stat.S_ISDIR(st.st_mode):
@@ -100,8 +101,6 @@ def plan_folder(root: Path, shred_original: bool) -> Plan:
                 plan.entries.append(Entry(rel, "dir", 0, est.st_mtime_ns, est.st_ino))
                 walk(Path(e.path), rel + "/")
             elif stat.S_ISREG(est.st_mode):
-                if shred_original and est.st_nlink > 1:
-                    raise FolderRefused(f"'{rel}' has hard links; overwriting it would destroy the other names")
                 plan.hidden_streams += _real_streams(Path(e.path))
                 plan.entries.append(Entry(rel, "file", est.st_size, est.st_mtime_ns, est.st_ino))
             else:
@@ -109,9 +108,6 @@ def plan_folder(root: Path, shred_original: bool) -> Plan:
 
     walk(root, "")
     plan.hidden_streams += _real_streams(root)
-    if shred_original and plan.hidden_streams:
-        raise FolderRefused(f"{plan.hidden_streams} hidden NTFS data stream(s) are not archived and would be "
-                            "destroyed by overwriting; turn off shredding or remove them", errors.HIDDEN_STREAMS)
     return plan
 
 
@@ -134,9 +130,8 @@ def _write_tar(plan: Plan, writer, cancel) -> None:
     tar.close()
 
 
-def _verify_tar(plan: Plan, reader, digests: dict[str, str] | None = None) -> None:
-    """Check the decrypted archive against the plan. `digests` receives the SHA-256 of every file as it comes out of
-    the archive: that is what was proven restorable, and what a file must still hold when it is shredded."""
+def _verify_tar(plan: Plan, reader) -> None:
+    """Check the decrypted archive against the plan. The bytes of the files are covered by the hash of the whole archive."""
     tar = tarfile.open(fileobj=reader, mode="r|")
     it = iter(plan.entries)
     for m in tar:
@@ -147,126 +142,50 @@ def _verify_tar(plan: Plan, reader, digests: dict[str, str] | None = None) -> No
             raise agecli.AgeError(f"verification failed: archive entry {m.name!r} does not match the folder", "verify_failed")
         if m.isreg():
             f = tar.extractfile(m)
-            h = hashlib.sha256()
-            while chunk := f.read(1 << 20):
-                h.update(chunk)
-            if digests is not None:
-                digests[m.name] = h.hexdigest()
+            while f.read(1 << 20):
+                pass
     if next(it, None) is not None:
         raise agecli.AgeError("verification failed: the archive is missing entries", "verify_failed")
 
 
-def _held_digest(held, size: int) -> str | None:
-    """SHA-256 of a held file read to its end; None unless it is exactly `size` bytes long."""
-    f = held.file
-    f.seek(0)
-    h = hashlib.sha256()
-    total = 0
-    while chunk := f.read(1 << 20):
-        h.update(chunk)
-        total += len(chunk)
-    return h.hexdigest() if total == size else None
-
-
-def _shred_manifest(plan: Plan, report: ShredReport, digests: dict[str, str]) -> int:
-    """Shred only what was archived and is unchanged: each file is held, read again through the hold, and overwritten
-    only if it still has the content that was verified (`digests`, by relative path) and the identity that was planned.
-    Returns how many items were left in place; the relative paths of the files go to report.left."""
-    left = 0
-    for e in plan.entries:
-        if e.kind != "file":
-            continue
-        p = plan.path(e)
-        if not os.path.lexists(p):
-            continue
-        held = None
-        try:
-            held = wipe.open_held(p)
-            streams = held.streams()
-            if (held.info().size != e.size or held.stat_identity()[1] != e.ino
-                    or any(n.lower() != "zone.identifier" for n in streams)
-                    or digests.get(e.rel) is None or _held_digest(held, e.size) != digests[e.rel]):
-                raise wipe.ShredChanged("the file is not the one that was archived")
-            shred_held(held, report, allowed=set(streams))
-        except (ShredRefused, OSError):
-            left += 1
-            report.left.append(e.rel)
-            if held is not None and not held.closed:
-                held.restore_readonly()
-                held.close()
-    dirs = [plan.path(e) for e in plan.entries if e.kind == "dir"]
-    for d in reversed([plan.root] + dirs):  # children before parents, root last; rmdir fails on a non-empty folder
-        try:
-            if is_link(os.lstat(d)):
-                left += 1
-                continue
-            _wipe_streams(d, report)
-            os.rmdir(d)
-            report.dirs += 1
-        except (OSError, ShredRefused):
-            left += 1
-    return left
-
-
-def encrypt_folder_verify_shred(src: Path, passphrase: str, shred_original: bool = False,
-                                cancel: threading.Event | None = None, out_dir: Path | None = None, rec=NULL):
-    """Returns (output path, ShredReport | None, notes). out_dir must not be inside the folder."""
+def encrypt_folder_verify(src: Path, passphrase: str, cancel: threading.Event | None = None,
+                          out_dir: Path | None = None, rec=NULL) -> tuple[Path, list[str]]:
+    """Returns (output path, notes). out_dir must not be inside the folder."""
     src = Path(src)
     cred = creds.as_cred(passphrase)
     cred.preflight()        # unusable recipients, or a key file that is not one of them: refused before any work
-    if shred_original and not cred.can_verify:     # no private key, no trial decrypt: nothing may be shredded
-        raise agecli.AgeError("shredding needs a key file for the trial decrypt; nothing was changed", "key_needed_to_verify")
-    if shred_original:
-        wipe.check_target(src)     # a drive, user, system or program folder is never shredded as a whole
     base = output.dest_dir(src, out_dir, inside=src)
     stem, tail = src.name, ".tar.age"
-    plan = plan_folder(src, shred_original)
+    plan = plan_folder(src)
     notes = []
     if plan.hidden_streams:
-        notes.append(f"{plan.hidden_streams} hidden NTFS data stream(s) are not included in the archive")
+        notes.append(STREAMS_NOTE)
     part = output.part_for(base / (stem + tail))
-    digests: dict[str, str] = {}
     try:
         rec.begin(ENCRYPT)
         want = cred.encrypt_stream(lambda w: _write_tar(plan, w, cancel), part, cancel)
         rec.done(ENCRYPT)
         if cred.can_verify:
             rec.begin(VERIFY)
-            got = cred.verify_stream(part, lambda r: _verify_tar(plan, r, digests), cancel)
+            got = cred.verify_stream(part, lambda r: _verify_tar(plan, r), cancel)
             if got != want:
                 raise agecli.AgeError("verification failed: decrypted archive differs from what was encrypted", "verify_failed")
         else:
             rec.skip(VERIFY)
-        again = plan_folder(src, shred_original)
+        again = plan_folder(src)
         if again.entries != plan.entries:
-            raise agecli.AgeError("the folder changed while it was being encrypted; nothing was removed", "changed_during_run")
+            raise agecli.AgeError("the folder changed while it was being encrypted; no encrypted file was saved", "changed_during_run")
         ident = output.identity(part)
         dst, _ = output.publish_numbered(part, base, stem, tail)     # dst: the file this run wrote, whatever its number
     except BaseException as e:
         if not isinstance(e, agecli.OutputExists):
             output.discard_part(part)       # only age ciphertext: a leftover is harmless, so it is not reported as readable data
         raise
-    if shred_original:
-        storage.prefetch_encryption(src)    # ask Windows now, before anything is published or shredded
     if not output.intact(dst, ident):
-        raise agecli.AgeError(f"{dst.name} changed after verification; the original was NOT removed", "changed_after_verify")
+        raise agecli.AgeError(f"{dst.name} changed after it was written", "changed_after_verify")
     if cred.can_verify:
         rec.done(VERIFY)
-    report = None
-    if shred_original:
-        report = ShredReport()
-        report.caveats = storage.with_encryption(storage.assess(src)).warnings() + report.caveats
-        rec.begin(SHRED)
-        try:
-            left = _shred_manifest(plan, report, digests)
-        except Exception as e:    # files may already be shredded: never report this as a failure with the original unchanged
-            left = 0
-            report.warning = f"the original could not be fully shredded: {e}. It may be partly overwritten or empty; check it."
-        if left:
-            shown = ", ".join(report.left[:5]) + (f" and {len(report.left) - 5} more" if len(report.left) > 5 else "")
-            report.warning = (f"Left in the folder ({left} item(s)){': ' + shown if shown else ''}. Each one changed after "
-                              "archiving, is open in another program or could not be deleted.")
-    return dst, report, notes
+    return dst, notes
 
 
 # ---- restore -------------------------------------------------------------------------------------
@@ -370,6 +289,7 @@ def decrypt_folder(src: Path, passphrase: str, cancel: threading.Event | None = 
         names.check_component(stem)
     except names.UnsafeName as ex:
         raise FolderRefused(str(ex)) from ex
+    output.check_result_name(stem)
     free = shutil.disk_usage(base).free
     if free < src.stat().st_size:
         raise FolderRefused("not enough free disk space to restore this archive", "disk_full")
@@ -415,6 +335,8 @@ def decrypt_folder(src: Path, passphrase: str, cancel: threading.Event | None = 
         except FileExistsError:
             n += 1
         except OSError as e:  # e.g. antivirus holding a file
+            if not os.path.lexists(staging):    # another window swept it in the moment after the marker was closed
+                raise FolderRefused("the restored folder was removed by another Shiva window; decrypt it again") from e
             last = e
             tries += 1
             if tries >= 5:

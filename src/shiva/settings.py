@@ -1,6 +1,6 @@
 """Remembered choices, kept in a small INI file next to the program (portable: no registry, nothing in the user profile).
 
-Only harmless choices are ever stored (ALLOWED). Destructive options (shred, delete the originals, encrypt without
+Only harmless choices are ever stored (ALLOWED). Options with a consequence (work without isolation, encrypt without
 cleaning, anything that removes content) are never stored and have no key here. From source (not frozen) no file is
 written unless SHIVA_SETTINGS_DIR names a folder, so tests and development runs never touch the repository.
 """

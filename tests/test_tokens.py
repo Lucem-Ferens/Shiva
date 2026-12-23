@@ -88,8 +88,7 @@ def test_focus_ring_differs_from_the_fill_of_filled_buttons():
     for theme, c in t.COLORS.items():
         qss = t.stylesheet(theme)
         assert 'QPushButton[primary="true"][kbFocus="true"]:focus { border: 2px solid ' + c["on-primary"] in qss
-        assert 'QPushButton[danger="true"][kbFocus="true"]:focus { border: 2px solid ' + c["on-error"] in qss
-        assert t.contrast(c["on-primary"], c["primary"]) >= 3.0 and t.contrast(c["on-error"], c["error"]) >= 3.0, theme
+        assert t.contrast(c["on-primary"], c["primary"]) >= 3.0, theme
 
 
 def _blend(fg: str, bg: str, alpha: float) -> str:
@@ -154,7 +153,6 @@ def test_stylesheet_has_hover_and_pressed_steps():
         qss = t.stylesheet(theme)
         assert 'QPushButton[primary="true"]:hover { background: ' + c["primary-hover"] in qss
         assert 'QPushButton[primary="true"]:pressed { background: ' + c["primary-press"] in qss
-        assert 'QPushButton[danger="true"]:hover' in qss and c["error-hover"] in qss
         assert "QPushButton:hover { background: " + c["surface-hover"] in qss
 
 

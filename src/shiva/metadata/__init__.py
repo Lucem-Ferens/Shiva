@@ -3,7 +3,7 @@
     clean_xxx(data: bytes, **options) -> CleanOutcome   # raises CleanError / Unsupported
     check_equivalent_xxx(original: bytes, cleaned: bytes) -> None   # raises CleanError if content differs
 
-The caller (job runner) is responsible for the worker subprocess, timeouts, snapshots, output files and shredding.
+The caller (job runner) is responsible for the worker subprocess, timeouts, snapshots and output files.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ class CleanOutcome:
     data: bytes
     removed: list[str] = field(default_factory=list)    # metadata categories that were found and removed
     kept: list[str] = field(default_factory=list)       # found but kept (user choice or needed for display)
-    content_changed: list[str] = field(default_factory=list)  # removals that alter content (blocks auto-shred unless confirmed)
+    content_changed: list[str] = field(default_factory=list)  # removals that alter content (shown on the result row)
     warnings: list[str] = field(default_factory=list)
     kept_unclean: list[str] = field(default_factory=list)   # archive members copied unchanged because they cannot be cleaned (policy "keep")
 

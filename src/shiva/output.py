@@ -19,6 +19,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from .agecli import AgeError
 from .wipe import shred_file
 
 PART_SUFFIX = ".shiva-part"
@@ -79,7 +80,7 @@ def folder_exists(p: Path | str) -> bool:
 
 def check_out_dir(out_dir: Path, inside: Path | None = None) -> Path:
     """Validate a user-chosen output folder: it exists, we can create files in it, and it is not the folder
-    `inside` (a folder being encrypted or shredded) or anything within it. Returns the folder."""
+    `inside` (a folder being encrypted) or anything within it. Returns the folder."""
     d = Path(out_dir)
     try:
         exists = d.is_dir()
@@ -137,17 +138,21 @@ class Cleanup:
         return self.outcome in (PLAIN_DELETE, LEFT)
 
 
-def discard_part(part: Path) -> Cleanup:
+def discard_part(part: Path, expect: tuple[int, int] | None = None) -> Cleanup:
     """Remove our own leftover part file; shred it since a decrypt part holds plaintext. Never raises: the result says
-    whether it was overwritten, only deleted, or is still there (plain deletion is the fallback, never "shredded")."""
+    whether it was overwritten, only deleted, or is still there (plain deletion is the fallback, never "shredded").
+    `expect` is the (st_dev, st_ino) of our file: when the name belongs to another file by now, that file is left alone."""
     if not part.exists():
         return Cleanup(ABSENT, part)
     try:
-        shred_file(part)
+        shred_file(part, expect=expect)
         return Cleanup(OVERWRITTEN, part)
     except Exception:
         pass
     try:
+        now = os.lstat(part)
+        if expect is not None and (now.st_dev, now.st_ino) != expect:
+            return Cleanup(LEFT, part)
         part.unlink()
         return Cleanup(PLAIN_DELETE, part)
     except FileNotFoundError:
@@ -200,8 +205,15 @@ def _touch(p: Path) -> None:
 
 
 def is_selected(p: Path, skip) -> bool:
-    """True when `p` is one of the paths the user chose for this run: a run never sweeps its own input."""
-    return bool(skip) and os.path.normcase(os.path.abspath(p)) in skip
+    """True when `p` is one of the paths the user chose for this run, holds one of them, or lies inside one: a run never
+    sweeps its own input. Compared as real paths, since the output folder may be spelled differently."""
+    return any(_is_inside(Path(s), p) or _is_inside(p, Path(s)) for s in skip or ())
+
+
+def check_result_name(name: str) -> None:
+    """Refuse a decrypted result whose name (chosen by the sender) a later sweep would take for a leftover of ours."""
+    if is_ours_file(name) or is_claimed(name):
+        raise AgeError(f"{name!r} is a name Shiva uses for its own temporary items; nothing was written", "reserved_name")
 
 
 def sweep_stale_parts(folder: Path, problems: list[Cleanup] | None = None, skip=None) -> int:

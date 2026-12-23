@@ -1,7 +1,7 @@
 """What unlocks an encrypted file: a password, or recipient keys (encrypt) and a private key (decrypt). Qt-free.
 
 The pipelines call one interface, so password mode keeps its exact behaviour and key mode differs only here.
-`can_verify` is False when no private key was given: the trial decrypt cannot run, so nothing may be shredded.
+`can_verify` is False when no private key was given: the trial decrypt cannot run, and the result says so.
 """
 from __future__ import annotations
 

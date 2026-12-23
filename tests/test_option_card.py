@@ -52,8 +52,8 @@ def test_card_shows_only_rows_that_are_shown(w, tmp_path):
     assert len(clean.moreCard._shown_rows()) == 1          # the "Format settings" row
     clean.moreOptionsRow.setChecked(True)
     assert len(clean.moreCard._shown_rows()) == 2
-    shred = _go(w, "shred")
-    assert shred.moreCard._shown_rows() == [] and not shred.moreCard.isVisibleTo(shred)
+    enc = _go(w, "encrypt")
+    assert enc.moreCard._shown_rows() == [] and not enc.moreCard.isVisibleTo(enc)
 
 
 def test_dividers_are_drawn_between_shown_rows(w, tmp_path):

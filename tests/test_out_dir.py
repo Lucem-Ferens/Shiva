@@ -72,10 +72,10 @@ def test_steps_clean_only_uses_out_dir(dirs):
 def test_encrypt_and_decrypt_file_with_out_dir(dirs):
     src, out = dirs
     f = src / "t.txt"; f.write_bytes(b"hello")
-    r = jobs.run_jobs([f], "pw-long-enough", False, out_dir=out)[0]
+    r = jobs.run_jobs([f], "pw-long-enough", out_dir=out)[0]
     assert r.ok and r.created == out / "t.txt.age" and not (src / "t.txt.age").exists()
     dec = tmp = out.parent / "dec"; dec.mkdir()
-    r2 = jobs.run_jobs([out / "t.txt.age"], "pw-long-enough", False, out_dir=dec)[0]
+    r2 = jobs.run_jobs([out / "t.txt.age"], "pw-long-enough", out_dir=dec)[0]
     assert r2.ok and r2.created == dec / "t.txt" and (dec / "t.txt").read_bytes() == b"hello"
     assert not (out / "t.txt").exists()
     _no_parts(src, out, dec)
@@ -86,18 +86,18 @@ def test_encrypt_never_overwrites_in_out_dir(dirs):
     src, out = dirs
     f = src / "t.txt"; f.write_bytes(b"hello")
     (out / "t.txt.age").write_bytes(b"mine")
-    r = jobs.run_jobs([f], "pw-long-enough", False, out_dir=out)[0]
+    r = jobs.run_jobs([f], "pw-long-enough", out_dir=out)[0]
     assert r.ok and r.created == out / "t (1).txt.age" and r.renamed
     assert (out / "t.txt.age").read_bytes() == b"mine" and f.read_bytes() == b"hello"
     _no_parts(src, out)
 
 
 @needs_age
-def test_encrypt_shred_with_out_dir_shreds_only_original(dirs):
+def test_encrypt_with_out_dir_keeps_the_original(dirs):
     src, out = dirs
     f = src / "t.txt"; f.write_bytes(b"hello" * 100)
-    r = jobs.run_jobs([f], "pw-long-enough", True, out_dir=out)[0]
-    assert r.ok and r.original_removed and not f.exists() and (out / "t.txt.age").exists()
+    r = jobs.run_jobs([f], "pw-long-enough", out_dir=out)[0]
+    assert r.ok and f.read_bytes() == b"hello" * 100 and (out / "t.txt.age").exists()
 
 
 @needs_age
@@ -105,10 +105,10 @@ def test_folder_encrypt_decrypt_with_out_dir(dirs):
     src, out = dirs
     tree = src / "tree"; (tree / "sub").mkdir(parents=True)
     (tree / "a.txt").write_bytes(b"alpha"); (tree / "sub" / "b.txt").write_bytes(b"beta")
-    r = jobs.run_jobs([tree], "pw-long-enough", False, out_dir=out)[0]
+    r = jobs.run_jobs([tree], "pw-long-enough", out_dir=out)[0]
     assert r.ok and r.created == out / "tree.tar.age" and tree.exists()
     dec = out.parent / "dec"; dec.mkdir()
-    r2 = jobs.run_jobs([out / "tree.tar.age"], "pw-long-enough", False, out_dir=dec)[0]
+    r2 = jobs.run_jobs([out / "tree.tar.age"], "pw-long-enough", out_dir=dec)[0]
     assert r2.ok and r2.created == dec / "tree"
     assert (dec / "tree" / "sub" / "b.txt").read_bytes() == b"beta"
     assert not (out / "tree").exists()
@@ -121,7 +121,7 @@ def test_folder_refuses_out_dir_inside_source_folder(dirs):
     tree = src / "tree"; (tree / "inner").mkdir(parents=True)
     (tree / "a.txt").write_bytes(b"alpha")
     for bad in (tree, tree / "inner"):
-        r = jobs.run_jobs([tree], "pw-long-enough", True, out_dir=bad)[0]
+        r = jobs.run_jobs([tree], "pw-long-enough", out_dir=bad)[0]
         assert not r.ok and "inside a folder in the list" in r.message
     assert (tree / "a.txt").read_bytes() == b"alpha" and not list(tree.rglob("*.age"))
     _no_parts(tree, tree / "inner")
@@ -131,18 +131,10 @@ def test_folder_refuses_out_dir_inside_source_folder(dirs):
 def test_combine_clean_encrypt_with_out_dir(dirs):
     src, out = dirs
     a = src / "a.jpg"; _jpeg(a)
-    r = run_steps([a], "pw-long-enough", StepOptions(clean=True, encrypt=True, shred=False, out_dir=out))[0]
+    r = run_steps([a], "pw-long-enough", StepOptions(clean=True, encrypt=True, out_dir=out))[0]
     assert r.ok and r.created == out / "a.cleaned.jpg.age" and a.exists()
     assert not list(src.glob("*.age"))
     _no_parts(src, out)
-
-
-@needs_age
-def test_combine_with_shred_and_out_dir(dirs):
-    src, out = dirs
-    a = src / "a.jpg"; _jpeg(a)
-    r = run_steps([a], "pw-long-enough", StepOptions(clean=True, encrypt=True, shred=True, out_dir=out))[0]
-    assert r.ok and r.created.parent == out and r.created.exists()
 
 
 def test_check_out_dir_inside_rules(tmp_path):
@@ -256,7 +248,6 @@ def test_gui_missing_folder_blocks_and_option_hidden_where_unused(w, dirs):
     w.add_paths([x]); w.wait_for_probes()
     p.outCheck.setChecked(True); p.outEdit.setText(str(out / "nope"))
     assert p.reasonLabel.text() == "The output folder does not exist."
-    assert not w.pages["shred"].outCheck.isVisibleTo(w.pages["shred"])
     assert p.outCheck.isVisibleTo(p)                               # Clean writes a copy
     assert w.pages["encrypt"].outCheck.isVisibleTo(w.pages["encrypt"])
 
@@ -315,5 +306,5 @@ def test_jobs_survive_an_unreachable_output_folder(tmp_path, monkeypatch):
     f = tmp_path / "a.bin"; f.write_bytes(b"data")
     real = Path.is_dir
     monkeypatch.setattr(Path, "is_dir", lambda self, *a, **k: _access_denied(self) if self.name == "share" else real(self))
-    r = jobs.run_jobs([f], "pw-pw-pw-pw", shred_original=False, out_dir=tmp_path / "share")[0]
-    assert not r.ok and r.original_removed is False and f.read_bytes() == b"data"
+    r = jobs.run_jobs([f], "pw-pw-pw-pw", out_dir=tmp_path / "share")[0]
+    assert not r.ok and f.read_bytes() == b"data"

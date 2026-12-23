@@ -36,7 +36,7 @@ FEEDBACK_MS = 100       # a visible reaction to a click
 BUSY_AFTER_MS = 1000    # show a working indicator after this
 LONG_RUN_S = 10         # show N of M and Cancel beyond this
 CLIPBOARD_CLEAR_S = 30  # a copied generated password is cleared from the clipboard after this many seconds
-CONFIRM_DELAY_MS = 500  # the destructive button of a confirmation stays disabled this long
+
 
 COLORS = {
     "light": {
@@ -108,11 +108,7 @@ QPushButton[primary="true"] { background: $primary; color: $on_primary; border-c
 QPushButton[primary="true"]:hover { background: $primary_hover; border-color: $primary_hover; }
 QPushButton[primary="true"]:pressed { background: $primary_press; border-color: $primary_press; }
 QPushButton[primary="true"]:disabled { background: $surface_strong; color: $disabled_text; border: 1px dashed $line; }
-QPushButton[danger="true"] { background: $error; color: $on_error; border-color: $error; font-weight: 600; }
-QPushButton[danger="true"]:hover, QPushButton[danger="true"]:pressed { background: $error_hover; border-color: $error_hover; }
-QPushButton[danger="true"]:disabled { background: $surface_strong; color: $disabled_text; border: 1px dashed $line; }
 QPushButton[primary="true"][kbFocus="true"]:focus { border: ${f_width}px solid $on_primary; }
-QPushButton[danger="true"][kbFocus="true"]:focus { border: ${f_width}px solid $on_error; }
 QPushButton:flat { border: 0; background: transparent; padding: 0; }
 QPushButton, QLineEdit, QSpinBox, QComboBox { min-height: ${ctl_h}px; }
 QLineEdit, QSpinBox, QComboBox, QPlainTextEdit { border: 1px solid $border; border-radius: ${r_control}px; padding: ${s1}px ${s2}px; background: $sunken; color: $text; }
@@ -130,13 +126,9 @@ QLabel#keepQualityHint, QLabel#keepPartsHint, QLabel#uncleanHint, QLabel#warning
 QGroupBox { border: 0; margin-top: ${s4}px; padding: 0; font-weight: 600; }
 QGroupBox#settingsCard { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; margin-top: ${s5}px; padding: ${s3}px; }
 QGroupBox#settingsCard::title { subcontrol-origin: margin; subcontrol-position: top left; left: 0; padding: 0; font-size: ${t_section}px; font-weight: 600; }
-QGroupBox#nextStepsGroup { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; margin-top: ${s5}px; padding: ${s3}px; }
 QFrame#optionCard { border: 1px solid $line; border-radius: ${r_card}px; background: $surface; }
 QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 0; padding: 0; }
 QLabel#confirmTitle { font-size: ${t_section}px; font-weight: 600; }
-QListWidget#confirmItems { border: 1px solid $line; border-radius: ${r_card}px; background: $sunken; padding: ${s1}px; }
-QListWidget#confirmItems:focus { border: ${f_width}px solid $accent; }
-QListWidget#confirmItems::item { padding: ${s1}px 0; border-bottom: 1px solid $line; }
 QPushButton#learnLink { color: $accent; text-decoration: underline; border: ${f_width}px solid transparent; background: transparent; padding: 0; min-height: 0; text-align: left; }
 QPushButton#learnLink[kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
 QPushButton#learnLink[indent="true"] { padding-left: ${s5}px; }
@@ -161,7 +153,7 @@ QRadioButton[segment="true"]:checked { background: $selected; border: 1px solid 
 QRadioButton[segment="true"][kbFocus="true"]:focus { border: ${f_width}px solid $accent; }
 QRadioButton[segment="true"]::indicator { width: 0; height: 0; }
 QLabel#pageTitle { font-size: ${t_title}px; font-weight: 600; }
-QLabel#pageScope, QLabel#shredAfterReason { color: $text_secondary; }
+QLabel#pageScope, QLabel#ownKeyReason { color: $text_secondary; }
 QLabel#statusWarning { color: $warning; }
 QScrollBar:vertical { background: transparent; width: ${sb}px; margin: 0; }
 QScrollBar:horizontal { background: transparent; height: ${sb}px; margin: 0; }

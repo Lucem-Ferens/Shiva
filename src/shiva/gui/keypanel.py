@@ -44,7 +44,7 @@ class KeyFileRow(QWidget):
         self._public: list[str] = []
         lay = QVBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(tokens.SPACE[1])
         self.captionLabel = QLabel(tr("Your key file (optional)")); self.captionLabel.setObjectName("fieldLabel")
-        self.helperLabel = _label(tr("Needed to verify the encrypted files and to shred."))
+        self.helperLabel = _label(tr("Used to verify the encrypted files."))
         row = QHBoxLayout()
         self.setAcceptDrops(True)       # a key file dropped here is the key file, not a file to process
         self.keyFileEdit = QLineEdit(); self.keyFileEdit.setReadOnly(True); self.keyFileEdit.setFocusPolicy(Qt.NoFocus)
@@ -284,7 +284,7 @@ class KeyPanel(QWidget):
         rl.addLayout(rrow); rl.addWidget(self.recipientMixLabel); rl.addWidget(self.sshWarning)
         self.keyFile = key_file_row or KeyFileRow(pick=pick_file)
         self.ownKeyCheck = WrapCheckBox(tr("Also encrypt to my own key")); self.ownKeyCheck.setAccessibleName(tr("Also encrypt to my own key"))
-        self.ownKeyReason = _label(); self.ownKeyReason.setObjectName("shredAfterReason")
+        self.ownKeyReason = _label(); self.ownKeyReason.setObjectName("ownKeyReason")
         self.createKeyRow = QWidget(); cr = QHBoxLayout(self.createKeyRow); cr.setContentsMargins(0, 0, 0, 0)
         self.createKeyLabel = QLabel(tr("No key file yet?"))
         self.createKeyLink = link_button(QPushButton(tr("Create key pair...")))

@@ -12,26 +12,26 @@ needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), rea
 def test_encrypt_then_decrypt_batch_with_one_bad_item(tmp_path: Path):
     a = tmp_path / "a.bin"; a.write_bytes(b"A" * 5000)
     d = tmp_path / "folder"; d.mkdir()
-    res = jobs.run_jobs([a, d, tmp_path / "missing"], "pw", shred_original=True)
+    res = jobs.run_jobs([a, d, tmp_path / "missing"], "pw")
     assert [r.ok for r in res] == [True, True, False]  # folders are supported
-    assert not a.exists() and (tmp_path / "a.bin.age").exists()
-    back = jobs.run_jobs([tmp_path / "a.bin.age"], "pw", shred_original=False)
-    assert back[0].ok and (tmp_path / "a.bin").read_bytes() == b"A" * 5000
+    assert a.read_bytes() == b"A" * 5000 and (tmp_path / "a.bin.age").exists()
+    back = jobs.run_jobs([tmp_path / "a.bin.age"], "pw")
+    assert back[0].ok and back[0].created == tmp_path / "a (1).bin" and back[0].created.read_bytes() == b"A" * 5000
 
 
 @needs_age
 def test_decrypt_wrong_passphrase_leaves_no_partial_file(tmp_path: Path):
     a = tmp_path / "a.bin"; a.write_bytes(b"x")
-    jobs.run_jobs([a], "right", shred_original=True)
-    res = jobs.run_jobs([tmp_path / "a.bin.age"], "wrong", shred_original=False)
-    assert not res[0].ok and not (tmp_path / "a.bin").exists()
+    jobs.run_jobs([a], "right")
+    res = jobs.run_jobs([tmp_path / "a.bin.age"], "wrong")
+    assert not res[0].ok and sorted(p.name for p in tmp_path.iterdir()) == ["a.bin", "a.bin.age"]
 
 
 @needs_age
 def test_decrypt_does_not_overwrite_existing(tmp_path: Path):
     a = tmp_path / "a.bin"; a.write_bytes(b"x")
-    jobs.run_jobs([a], "pw", shred_original=False)
-    res = jobs.run_jobs([tmp_path / "a.bin.age"], "pw", shred_original=False)
+    jobs.run_jobs([a], "pw")
+    res = jobs.run_jobs([tmp_path / "a.bin.age"], "pw")
     assert res[0].ok and res[0].created == tmp_path / "a (1).bin" and res[0].renamed
     assert a.read_bytes() == b"x" and res[0].created.read_bytes() == b"x" and res[0].usual == a
 
@@ -62,9 +62,9 @@ def test_tab_order_follows_the_screen_and_includes_every_control():
         while wd not in chain:
             chain.append(wd); wd = wd.nextInFocusChain()
         pos = {id(x): i for i, x in enumerate(chain)}
-        cred = [page.pwEdit] if page.tab == "encrypt" else []     # on the Encrypt page the credentials come before the optional steps
+        cred = [page.pwEdit] if page.tab == "encrypt" else []     # on the Encrypt page the credentials come before the optional output folder
         want = [page.addFilesBtn, page.addFolderBtn, page.removeSelectedBtn, page.clearBtn, page.modeEncBtn,
-                page.fileTable, page.resultTable, page.showFolderBtn, page.copyBtn, *cred, page.shredAfterCheck,
+                page.fileTable, page.resultTable, page.showFolderBtn, page.copyBtn, *cred,
                 *([] if cred else [page.pwEdit]), page.outCheck, page.primaryBtn, page.cancelBtn]
         idx = [pos[id(x)] for x in want]
         assert idx == sorted(idx), [x.objectName() or type(x).__name__ for x in want]
@@ -86,21 +86,11 @@ def test_gui_mismatched_passphrase_changes_nothing(tmp_path: Path):
     assert f.read_bytes() == b"data" and not (tmp_path / "keep.bin.age").exists()
 
 
-def test_gui_delete_originals_without_passphrase_changes_nothing(tmp_path: Path):
+def test_gui_without_passphrase_changes_nothing(tmp_path: Path):
     f = tmp_path / "keep.bin"; f.write_bytes(b"data")
     w = _window(); w.set_tab("encrypt"); page = w.pages["encrypt"]
-    w.add_paths([f]); page.shredAfterCheck.setChecked(True); w.wait_for_probes()
+    w.add_paths([f]); w.wait_for_probes()
     assert not page.primaryBtn.isEnabled()
     assert page.reasonLabel.text() == "Enter a password."
     w.start()
     assert f.read_bytes() == b"data" and not (tmp_path / "keep.bin.age").exists()
-
-
-def test_gui_shred_declined_changes_nothing_without_passphrase(tmp_path: Path, monkeypatch):
-    f = tmp_path / "keep.bin"; f.write_bytes(b"data")
-    w = _window(); w.set_tab("shred")
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: False)
-    w.add_paths([f]); w.wait_for_probes()
-    assert w.pages["shred"].primaryBtn.isEnabled()      # shred alone needs no passphrase
-    w.start()
-    assert f.read_bytes() == b"data" and w.statusLine.text() == "Cancelled. Nothing was changed."

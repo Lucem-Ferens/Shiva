@@ -11,7 +11,7 @@ from PIL import Image
 from shiva import agecli, folder, jobs, output, pipeline, steps
 from shiva import ui_model as m
 from shiva.metadata import runner
-from shiva.stages import CLEAN, ENCRYPT, SHRED, VERIFY, planned
+from shiva.stages import CLEAN, ENCRYPT, VERIFY, planned
 from shiva.steps import StepOptions, run_steps
 
 PW = "correct horse battery staple x"
@@ -43,21 +43,20 @@ def _row(r, tab="clean", ticked=frozenset()):
 # ---------------------------------------------------------------- numbering, per writer
 
 @needs_age
-@pytest.mark.parametrize("shred", [False, True])
-def test_encrypt_file_numbers_the_name_and_uses_the_written_file(tmp_path, monkeypatch, shred):
+def test_encrypt_file_numbers_the_name_and_uses_the_written_file(tmp_path, monkeypatch):
     src = tmp_path / "notes.txt"; src.write_bytes(b"current content" * 50)
     old = tmp_path / "notes.txt.age"; old.write_bytes(b"an older encryption")
     stat_calls = []
     real_stat = os.stat
     monkeypatch.setattr(os, "stat", lambda p, *a, **k: (stat_calls.append(Path(p).name), real_stat(p, *a, **k))[1])
-    r = jobs.run_jobs([src], PW, shred)[0]
+    r = jobs.run_jobs([src], PW)[0]
     monkeypatch.undo()
     assert r.ok and r.created == tmp_path / "notes (1).txt.age" and r.renamed and r.usual == old
     assert old.read_bytes() == b"an older encryption"
     assert "notes (1).txt.age" in stat_calls and "notes.txt.age" not in stat_calls   # the check looked at the written file
     assert agecli.decrypt_hash_passphrase(r.created, PW) == hashlib.sha256(b"current content" * 50).hexdigest()
-    assert (not src.exists()) == shred
-    text = m.result_row(r, "encrypt", frozenset({"shred"}) if shred else frozenset()).text
+    assert src.read_bytes() == b"current content" * 50
+    text = m.result_row(r, "encrypt").text
     assert "notes.txt.age already exists and was not overwritten" in text and "Saved as notes (1).txt.age" in text
 
 
@@ -74,7 +73,7 @@ def test_size_check_fails_on_the_written_file_not_on_the_existing_one(tmp_path, 
         return final, renamed
     monkeypatch.setattr(output, "publish_numbered", truncating)
     with pytest.raises(agecli.AgeError) as ei:
-        pipeline.encrypt_verify_shred(src, PW, shred_original=True)
+        pipeline.encrypt_verify(src, PW)
     assert ei.value.code == "changed_after_verify" and src.read_bytes() == b"data"
 
 
@@ -97,10 +96,10 @@ def test_clean_and_encrypt_numbers_before_the_extensions(tmp_path, use_out_dir):
 def test_encrypt_folder_numbers_and_the_result_is_still_restored_as_a_folder(tmp_path):
     src = tmp_path / "Photos"; src.mkdir(); (src / "a.txt").write_bytes(b"alpha")
     (tmp_path / "Photos.tar.age").write_bytes(b"older")
-    r = jobs.run_jobs([src], PW, False)[0]
+    r = jobs.run_jobs([src], PW)[0]
     assert r.ok and r.created == tmp_path / "Photos (1).tar.age" and r.renamed
     assert (tmp_path / "Photos.tar.age").read_bytes() == b"older"
-    back = jobs.run_jobs([r.created], PW, False)[0]
+    back = jobs.run_jobs([r.created], PW)[0]
     assert back.ok and back.created.is_dir() and (back.created / "a.txt").read_bytes() == b"alpha"
     assert back.created.name == "Photos (1)" and (src / "a.txt").read_bytes() == b"alpha"
 
@@ -108,20 +107,20 @@ def test_encrypt_folder_numbers_and_the_result_is_still_restored_as_a_folder(tmp
 @needs_age
 def test_decrypt_file_numbers_the_plaintext_and_leaves_both_other_files(tmp_path):
     src = tmp_path / "notes.txt"; src.write_bytes(b"hello")
-    enc = pipeline.encrypt_verify_shred(src, PW, shred_original=False)[0]
+    enc = pipeline.encrypt_verify(src, PW)
     enc_bytes = enc.read_bytes()
-    r = jobs.run_jobs([enc], PW, False)[0]
+    r = jobs.run_jobs([enc], PW)[0]
     assert r.ok and r.created == tmp_path / "notes (1).txt" and r.renamed and r.usual == src
     assert r.created.read_bytes() == b"hello" and src.read_bytes() == b"hello" and enc.read_bytes() == enc_bytes
     assert "notes.txt already exists and was not overwritten" in m.result_row(r, "encrypt").text
-    bad = jobs.run_jobs([enc], "wrong passphrase", False)[0]
+    bad = jobs.run_jobs([enc], "wrong passphrase")[0]
     assert not bad.ok and _names(tmp_path) == ["notes (1).txt", "notes.txt", "notes.txt.age"]
 
 
 @needs_age
 def test_decrypt_folder_numbering(tmp_path, monkeypatch):
     src = tmp_path / "Photos"; src.mkdir(); (src / "a.txt").write_bytes(b"alpha")
-    arch = folder.encrypt_folder_verify_shred(src, PW, shred_original=False)[0]
+    arch = folder.encrypt_folder_verify(src, PW)[0]
     # the folder exists: the restore takes (1) and leaves the existing one alone
     first = folder.decrypt_folder(arch, PW)
     assert first.name == "Photos (1)" and (first / "a.txt").read_bytes() == b"alpha"
@@ -148,7 +147,7 @@ def test_two_sources_with_one_name_in_one_out_dir(tmp_path):
     out = tmp_path / "out"; out.mkdir()
     a = tmp_path / "A"; b = tmp_path / "B"; a.mkdir(); b.mkdir()
     (a / "notes.txt").write_bytes(b"from A"); (b / "notes.txt").write_bytes(b"from B")
-    ra, rb = jobs.run_jobs([a / "notes.txt", b / "notes.txt"], PW, False, out_dir=out)
+    ra, rb = jobs.run_jobs([a / "notes.txt", b / "notes.txt"], PW, out_dir=out)
     assert ra.created == out / "notes.txt.age" and rb.created == out / "notes (1).txt.age"
     assert not ra.renamed and rb.renamed and rb.usual == ra.created
     assert f"File: {b / 'notes.txt'}" in m.result_row(rb, "encrypt").details
@@ -160,14 +159,14 @@ def test_the_part_file_collision_still_fails_and_keeps_the_users_file(tmp_path, 
     user = tmp_path / ".doc.bin.age.shiva-part"; user.write_bytes(b"users own file")
     monkeypatch.setattr(output, "part_for", lambda final: user)
     with pytest.raises(FileExistsError):
-        pipeline.encrypt_verify_shred(src, PW, shred_original=False)
+        pipeline.encrypt_verify(src, PW)
     assert user.read_bytes() == b"users own file" and _names(tmp_path) == [".doc.bin.age.shiva-part", "doc.bin"]
 
 
 def test_row_text_names_the_existing_item_on_every_page(tmp_path):
     p = tmp_path / "a.txt"
     r = jobs.JobResult(p, True, "m", created=tmp_path / "a (1).txt.age", renamed=True, usual=tmp_path / "a.txt.age")
-    for tab, ticked in (("encrypt", frozenset()), ("encrypt", frozenset({"shred"})), ("clean", frozenset({"encrypt"}))):
+    for tab, ticked in (("encrypt", frozenset()), ("clean", frozenset({"encrypt"}))):
         t = _row(r, tab, ticked).text
         assert "a.txt.age already exists and was not overwritten. A number was added to the new name." in t, (tab, t)
     d = jobs.JobResult(tmp_path / "a.txt.age", True, "m", created=tmp_path / "a (1).txt", renamed=True, usual=tmp_path / "a.txt")
@@ -312,7 +311,7 @@ def test_ui_model_no_longer_sniffs_the_message_text():
     assert _row(plain).text.startswith("Saved as a.cleaned.png.") and "See details" in _row(plain).text
 
 
-# ---------------------------------------------------------------- clean + encrypt (+ shred) with nothing to remove
+# ---------------------------------------------------------------- clean + encrypt with nothing to remove
 
 @needs_age
 def test_clean_encrypt_with_nothing_to_remove_encrypts_the_original_bytes(tmp_path):
@@ -325,23 +324,6 @@ def test_clean_encrypt_with_nothing_to_remove_encrypts_the_original_bytes(tmp_pa
     assert text.startswith("Nothing to remove. Encrypted and verified. Saved as a.cleaned.png.age.") and "Cleaned" not in text
     assert [n for n, _ in r.stages] == list(planned(png, StepOptions(clean=True, encrypt=True)))
     assert dict(r.stages) == {CLEAN: "done", ENCRYPT: "done", VERIFY: "done"}
-
-
-@needs_age
-def test_clean_encrypt_shred_with_nothing_to_remove_shreds_only_after_the_verify(tmp_path, monkeypatch):
-    png = _img(tmp_path / "a.png", "PNG")
-    opts = StepOptions(clean=True, encrypt=True, shred=True)
-    r = run_steps([png], PW, opts)[0]
-    assert r.ok and r.unchanged and not png.exists() and r.original_removed
-    assert dict(r.stages) == {CLEAN: "done", ENCRYPT: "done", VERIFY: "done", SHRED: "attempted"}
-    assert [n for n, _ in r.stages] == list(planned(png, opts))
-    assert _row(r, "clean", frozenset({"encrypt", "shred"})).text.startswith("Nothing to remove. Encrypted and verified.")
-    # a failing trial decrypt keeps the original
-    png2 = _img(tmp_path / "b.png", "PNG")
-    monkeypatch.setattr(agecli, "decrypt_hash_passphrase", lambda *a, **k: "0" * 64)
-    bad = run_steps([png2], PW, opts)[0]
-    assert not bad.ok and png2.exists() and bad.error_code == "verify_failed"
-    assert dict(bad.stages) == {CLEAN: "done", ENCRYPT: "done", VERIFY: "failed", SHRED: "not_started"}
 
 
 @needs_age

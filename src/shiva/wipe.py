@@ -1,9 +1,8 @@
-"""Best-effort file shredding (single overwrite pass).
+"""Best-effort overwriting of Shiva's own temporary files (one pass), before they are deleted.
 
+Used for part files and staging folders that hold readable data. The user's own files never come here.
 This does NOT guarantee erasure on SSDs, journaling/copy-on-write filesystems,
 cloud-synced folders or volumes with shadow copies.
-See BleachBit's own documentation. Callers must never present the result as
-"securely deleted"; use ShredReport.caveats for user-facing wording.
 
 Safety guard shared by every entry point:
 - reparse points (symlinks, NTFS junctions, mount points) are never followed;
@@ -19,7 +18,7 @@ import secrets
 import stat
 import string
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import heldfile
@@ -34,15 +33,6 @@ class ShredRefused(ValueError):
 
 
 # ---------------------------------------------------------------- protected locations
-# Reason -> user-facing text (cause first, then what to do). Matched by exact text in the zh_TW catalog.
-REFUSAL_TEXT = {
-    "drive": "This is a whole drive. Shred files or folders inside it instead.",
-    "user_folder": "This is your user folder. Shred files or folders inside it instead.",
-    "system_folder": "This is a system folder. Shred your own files instead.",
-    "program_folder": "Shiva runs from this folder. Shred files somewhere else.",
-}
-
-
 @dataclass(frozen=True)
 class Protected:
     """Locations that must never be shredded as a whole. Paths are compared case-insensitively and normalised."""
@@ -113,44 +103,7 @@ def refusal_reason(path: str | os.PathLike, prot: Protected | None = None) -> st
 def check_target(path: str | os.PathLike, prot: Protected | None = None) -> None:
     reason = refusal_reason(path, prot)
     if reason:
-        raise ShredRefused(REFUSAL_TEXT[reason])
-
-
-# NTFS files whose logical bytes are not stored where a plain overwrite writes (compressed and sparse files are
-# rewritten into other clusters; EFS data is encrypted on disk). Shiva does not handle them (BleachBit does, only
-# in administrator mode, with raw volume access); it tells the user instead. Matched by exact text in zh_TW.
-_SPARSE, _COMPRESSED, _ENCRYPTED = 0x200, 0x800, 0x4000
-SPECIAL_TEXT = {
-    "compressed": "This file is compressed by Windows: overwriting may leave the old data in other places on the drive.",
-    "sparse": "This file is a sparse file: overwriting may leave the old data in other places on the drive.",
-    "encrypted": "This file is encrypted by Windows (EFS): overwriting may leave the old data in other places on the drive.",
-}
-
-
-# FAT and exFAT have no hidden streams and no delete lock: the file is checked by content and identity only.
-FAT_TEXT = "FAT or exFAT drive: Shiva checks the file less strictly before deleting it than on NTFS."
-
-
-def special_kind(attributes: int) -> str | None:
-    """"encrypted" | "compressed" | "sparse" from NTFS file attributes, most serious first, else None."""
-    if attributes & _ENCRYPTED:
-        return "encrypted"
-    if attributes & _COMPRESSED:
-        return "compressed"
-    if attributes & _SPARSE:
-        return "sparse"
-    return None
-
-
-def special_kind_of(path: str | os.PathLike) -> str | None:
-    """special_kind() of a file on disk; None for folders, missing files and on error."""
-    try:
-        st = os.lstat(path)
-    except OSError:
-        return None
-    if not stat.S_ISREG(st.st_mode):
-        return None
-    return special_kind(getattr(st, "st_file_attributes", 0))
+        raise ShredRefused(f"protected location ({reason}): {path}")
 
 
 @dataclass
@@ -159,15 +112,6 @@ class ShredReport:
     dirs: int = 0
     links_removed: int = 0
     streams: int = 0
-    special: list[str] = field(default_factory=list)   # kinds met ("compressed", "sparse", "encrypted"), once each
-    warning: str | None = None  # verified output kept, but the original was not fully removed
-    untouched: bool = False     # with `warning`: the original was NOT removed and not modified (vs. possibly partly overwritten)
-    differs: bool = False       # kept because it no longer holds the content the caller meant to shred
-    left: list[str] = field(default_factory=list)   # folder flow: relative paths of the files that were left in place
-    caveats: list[str] = field(default_factory=lambda: [
-        "Overwrite is best-effort: wear levelling on flash storage (SSDs, USB sticks), file system journals, "
-        "shadow copies and cloud sync may keep copies. Full-disk encryption is the stronger protection."
-    ])
 
 
 def is_link(st: os.stat_result) -> bool:
@@ -340,14 +284,13 @@ def _unfreeze(held: HeldFile, original: str, frozen: bool) -> None:
         raise OSError(f"the file could not be put back under its name; it is now {held.path}") from e
 
 
-def shred_held(held: HeldFile, report: ShredReport | None = None, allowed: set[str] | None = None,
+def shred_held(held: HeldFile, report: ShredReport | None = None,
                expect: tuple[int, int] | None = None) -> None:
     """Overwrite and remove a file that is already held, then close it (also on failure).
 
     NTFS order (every refusal comes before the first write): open the streams, rename to a random name, mark the
     delete pending (no new open, stream or hard link is possible after that), re-read link count, streams and
     identity, overwrite, close. A refusal unmarks the delete and restores the name: the file is untouched.
-    `allowed`: names of streams the caller archived; a stream outside it, appearing later, refuses the step.
     `expect`: (st_dev, st_ino) from the plan; a different file refuses the step."""
     original = held.path
     streams: list[tuple[str, HeldFile]] = []
@@ -362,12 +305,6 @@ def shred_held(held: HeldFile, report: ShredReport | None = None, allowed: set[s
             names = held.streams()
         except HeldError as e:
             raise StreamListError(f"Windows would not list the hidden data streams of {Path(original).name}.") from e
-        kind = special_kind(info.attributes)
-        if kind and report is not None and kind not in report.special:
-            report.special.append(kind)
-            report.caveats.insert(0, SPECIAL_TEXT[kind])
-        if held.kind == "fat" and report is not None and FAT_TEXT not in report.caveats:
-            report.caveats.insert(0, FAT_TEXT)
         if held.kind == "ntfs":
             try:
                 streams =[(n, held.open_stream(n)) for n in names]       # before the freeze: later opens are refused
@@ -386,8 +323,7 @@ def shred_held(held: HeldFile, report: ShredReport | None = None, allowed: set[s
             now = held.info()
             seen = set(held.streams())
             # a pending POSIX delete has already taken our own name out of the count: 0 left means no other name
-            if (now.nlink > 0 or now.identity != info.identity or not seen <= set(names)
-                    or (allowed is not None and not seen <= allowed)):
+            if (now.nlink > 0 or now.identity != info.identity or not seen <= set(names)):
                 raise ShredChanged("the file changed while it was held; it was not deleted")
         try:
             for n, s in streams:
@@ -427,14 +363,10 @@ def shred_held(held: HeldFile, report: ShredReport | None = None, allowed: set[s
         held.close()
 
 
-def shred_file(path: Path, report: ShredReport | None = None, guard: bool = False,
+def shred_file(path: Path, report: ShredReport | None = None,
                expect: tuple[int, int] | None = None) -> None:
-    """guard=True also applies the protected-location list (used for the user's own originals). `expect` is the
-    (st_dev, st_ino) a directory scan saw (shred_tree passes it so a swapped file or folder is refused)."""
-    path = Path(path)
-    if guard:
-        check_target(path)
-    shred_held(open_held(path), report, expect=expect)
+    """`expect` is the (st_dev, st_ino) a directory scan saw (shred_tree passes it so a swapped file or folder is refused)."""
+    shred_held(open_held(Path(path)), report, expect=expect)
 
 
 def _plan(path: Path, files: list[Path], dirs: list[Path], links: list[Path],

@@ -40,8 +40,8 @@ def _files(tmp_path, n=2):
 def test_tab_leaves_the_tables(w, tmp_path):
     for pg in w.pages.values():
         assert not pg.fileTable.tabKeyNavigation() and not pg.resultTable.tabKeyNavigation()
-    pg = w.pages["shred"]; w.set_tab("shred")
-    w.add_paths(_files(tmp_path), "shred"); w.wait_for_probes()
+    pg = w.pages["encrypt"]; w.set_tab("encrypt")
+    w.add_paths(_files(tmp_path), "encrypt"); w.wait_for_probes()
     pg.fileTable.setFocus(); pg.fileTable.selectRow(0); QApplication.processEvents()
     assert QApplication.focusWidget() is pg.fileTable
     QTest.keyClick(pg.fileTable, Qt.Key_Tab); QApplication.processEvents()
@@ -49,14 +49,14 @@ def test_tab_leaves_the_tables(w, tmp_path):
 
 
 def test_sidebar_is_one_tab_stop_on_the_selected_item(w):
-    w.set_tab("encrypt"); QApplication.processEvents()
+    w.set_tab("clean"); QApplication.processEvents()
     for t, b in w.nav.items():
-        assert (b.focusPolicy() == Qt.TabFocus) == (t == "encrypt"), t
-        assert (b.accessibleDescription() != "") == (t == "encrypt"), t
-    w.nav["encrypt"].setFocus()
-    QTest.keyClick(w.nav["encrypt"], Qt.Key_Down); QApplication.processEvents()
-    assert w.view() == "shred" and QApplication.focusWidget() is w.nav["shred"]
-    assert w.nav["shred"].focusPolicy() == Qt.TabFocus and w.nav["encrypt"].focusPolicy() == Qt.NoFocus
+        assert (b.focusPolicy() == Qt.TabFocus) == (t == "clean"), t
+        assert (b.accessibleDescription() != "") == (t == "clean"), t
+    w.nav["clean"].setFocus()
+    QTest.keyClick(w.nav["clean"], Qt.Key_Down); QApplication.processEvents()
+    assert w.view() == "encrypt" and QApplication.focusWidget() is w.nav["encrypt"]
+    assert w.nav["encrypt"].focusPolicy() == Qt.TabFocus and w.nav["clean"].focusPolicy() == Qt.NoFocus
 
 
 def test_focus_ring_is_drawn_for_keyboard_focus_only():
@@ -100,19 +100,19 @@ def test_focus_after_run_back_and_clear(w, tmp_path):
     assert QApplication.focusWidget() is pg.emptyAddBtn   # the list is empty: the toolbar is hidden, the card button takes the focus
 
 
-def test_focus_returns_after_a_cancelled_confirmation(w, tmp_path, monkeypatch):
-    pg = w.pages["shred"]; w.set_tab("shred")
-    files = _files(tmp_path, 1)
-    w.add_paths(files, "shred"); w.wait_for_probes()
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: False)
-    pg.primaryBtn.setFocus(); pg.primaryBtn.click()
+def test_focus_returns_after_a_cancelled_one_pass_window(w, tmp_path, monkeypatch):
+    from PIL import Image
+    pg = w.pages["clean"]; w.set_tab("clean")
+    f = tmp_path / "a.png"; Image.new("RGB", (4, 4)).save(f)
+    w.add_paths([f], "clean"); w.wait_for_probes()
+    monkeypatch.setattr(w, "ask_clean_encrypt", lambda *a, **k: None)
+    pg.primaryBtn.setFocus(); pg.start_one_pass()
     assert not w.busy and QApplication.focusWidget() is pg.primaryBtn
-    assert files[0].exists()
 
 
 def test_banner_and_status_expose_their_text(w):
     pg = w.pages["clean"]
-    pg._set_banner("success", "1 file cleaned", False)
+    pg._set_banner("success", "1 file cleaned")
     assert "1 file cleaned" in pg.resultBanner.accessibleDescription()
     w.set_status("Ready")
     assert w.statusLine.accessibleDescription() == "Ready"

@@ -15,14 +15,13 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QMainWindow,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from .. import container, errors, output, settings, wipe, stages, steps, storage, tokens
+from .. import container, errors, output, settings, steps, storage, tokens
 from ..metadata import CleanCancelled, CleanError, runner
-from ..clean_pipeline import JPEG_CHANGES
 from .. import ui_model as m
 from . import onepass
-from ..i18n import dyn, tr, trf
+from ..i18n import dyn, tr
 from .check import CheckPage
-from .dialogs import AboutShreddingDialog, ConfirmDialog, PdfDialog
+from .dialogs import PdfDialog
 from .info_pages import AboutPage, SettingsPage
 from .page import _Row, TabPage
 from .widgets import QLabel, DimLayer, LogoMark, NavButton, _announce, _urls, apply_theme, logo_icon
@@ -75,9 +74,7 @@ class MainWindow(QMainWindow):
         self._scan_cancel = threading.Event()      # set when the window is closed during a category scan
         self.busy = False
         self._log: list[str] = []
-        self._seen_changes: dict[str, list[str]] = {}
         self._pool = concurrent.futures.ThreadPoolExecutor(max_workers=2)
-        self._assess_cache: dict = {}
         self._bridge = _ProbeBridge()
         self._bridge.done.connect(self._probe_done)
 
@@ -121,8 +118,7 @@ class MainWindow(QMainWindow):
         self._move_status("check")
         QWidget.setTabOrder(self.nav["check"], self.nav["clean"])
         QWidget.setTabOrder(self.nav["clean"], self.nav["encrypt"])
-        QWidget.setTabOrder(self.nav["encrypt"], self.nav["shred"])
-        QWidget.setTabOrder(self.nav["shred"], self.nav["settings"])
+        QWidget.setTabOrder(self.nav["encrypt"], self.nav["settings"])
         QWidget.setTabOrder(self.nav["settings"], self.nav["about"])
         QWidget.setTabOrder(self.nav["about"], self.checkPage.emptyState.addBtn)
 
@@ -174,8 +170,7 @@ class MainWindow(QMainWindow):
             page.forget_keys()
             if page.rows:
                 new.pages[tab].add_paths([r.path for r in page.rows])
-            # a listed cleaned copy stays one: without its mark it could be shredded unchecked, as an original
-            new.pages[tab].copies, new.pages[tab].uncleaned = dict(page.copies), set(page.uncleaned)
+            new.pages[tab].copies, new.pages[tab].uncleaned = set(page.copies), set(page.uncleaned)
             new.pages[tab].refresh_rows()
         new.nav[self._last_tab].setChecked(True)
         view = self.view()
@@ -229,7 +224,7 @@ class MainWindow(QMainWindow):
 
     def _on_info_page(self) -> bool:
         if self.view() in m.INFO_KEYS:
-            self.set_status(tr("Files can't be added here.") + " " + tr("Choose Check, Clean metadata, Encrypt or Shred."))
+            self.set_status(tr("Files can't be added here.") + " " + tr("Choose Check, Clean metadata or Encrypt."))
             return True
         return False
 
@@ -303,22 +298,22 @@ class MainWindow(QMainWindow):
             self.set_status(". ".join(parts))
         return added
 
-    def hand_off_to_encrypt(self, copies: list[tuple[Path, str]], unclean: list[Path]) -> None:
+    def hand_off_to_encrypt(self, copies: list[Path], unclean: list[Path]) -> None:
         """List the cleaned copies of a Clean run (and, if asked, the files it could not clean) on the Encrypt page.
-        Nothing is encrypted. Each copy keeps the SHA-256 it was saved with."""
+        Nothing is encrypted."""
         if self.busy:
             return self._say_busy()
-        found = [(p, digest) for p, digest in copies if p.is_file()]
+        found = [p for p in copies if p.is_file()]
         others = [p for p in unclean if p.is_file()]
         gone = len(copies) - len(found) + len(unclean) - len(others)
         page = self.pages["encrypt"]
         self.set_tab("encrypt")
         if page.mode == "results":
             page.back_to_list()         # first: adding to a results view would clear its list
-        page.copies.update({m.path_key(p): digest for p, digest in found})
+        page.copies |= {m.path_key(p) for p in found}
         page.uncleaned |= {m.path_key(p) for p in others}
         self.set_status("Ready")
-        self.add_paths([p for p, _d in found] + others, "encrypt", via_nav=True)
+        self.add_paths(found + others, "encrypt", via_nav=True)
         # after the files are listed: a list of only .age files switches itself to Decrypt. This also refreshes the
         # notes of files that were already listed.
         page.set_crypt_mode("encrypt"); page._ensure_probes()
@@ -383,14 +378,14 @@ class MainWindow(QMainWindow):
         e.acceptProposedAction()
 
     # ---- background probes
-    def submit_probe(self, page: TabPage, row: _Row, nc: bool, ns: bool, ncount: bool) -> None:
+    def submit_probe(self, page: TabPage, row: _Row, nc: bool, ncount: bool) -> None:
         base, key = row.facts, row.key
 
         def job():
             try:
-                res = m.probe(base, nc, ns, ncount, self._assess_cache)
+                res = m.probe(base, nc, ncount)
             except Exception:
-                res = replace(base, probed=True, classified=True, storage_done=True, counted=True,
+                res = replace(base, probed=True, classified=True, counted=True,
                               class_error="Error")
             try:
                 self._bridge.done.emit(page, key, res)
@@ -436,29 +431,6 @@ class MainWindow(QMainWindow):
             return None
         return dlg.chosen(), dlg.useOthersCheck.isChecked()
 
-    def show_about_shredding(self) -> None:
-        AboutShreddingDialog(self).exec()
-
-    def confirm_shred(self, items: list[str], notes: list[str], changes: dict[str, list[str]], opts,
-                      item_tips: list[str] | None = None) -> bool:
-        """items: one line per item; a line starting with a tab is a per-item Warning under the item above it.
-        notes: extra lines under the list. The one-line 'what helps' is added only if some item has a Warning."""
-        n = sum(1 for i in items if not i.startswith("\t"))
-        risky = any(i.startswith("\t") for i in items)
-        copies = opts.shred_copies and bool(opts.copies)
-        what = "both" if copies and opts.shred else "copies" if copies else "originals"
-        title, body, do = m.shred_dialog_text(opts.clean, opts.encrypt, n, opts.unknown_members == "omit", what)
-        notes = list(notes) + m.confirm_notes(opts.clean, opts.unknown_members == "omit")
-        notes += [f"{Path(p).name}: will also remove {', '.join(cs)} (changes content)." for p, cs in changes.items()]
-        dlg = ConfirmDialog(self, title, body, items, notes, do, trailer=m.TRAILER if risky else "",
-                            learn_link=m.WHY_LINK, item_tips=item_tips)
-        dlg.learnRequested.connect(self.show_about_shredding)
-        layer = DimLayer(self)        # the page behind the question recedes; removed again whatever happens
-        try:
-            return dlg.exec() == QDialog.Accepted
-        finally:
-            layer.remove()
-
     # ---- run preparation
     def _responsively(self, status: str, work, *args, **kw):
         """Run work in a thread and keep the window alive meanwhile (a hostile PDF can take up to the worker timeout)."""
@@ -486,7 +458,6 @@ class MainWindow(QMainWindow):
         """One dialog per PDF and per Office/ODF document. 'Use for the other PDFs/documents' is applied only to
         files of the same kind whose found categories were all shown in that dialog; any other file gets its own
         dialog. False = the user cancelled the whole run."""
-        self._seen_changes = {}
         for kind, fmts in (("pdf", ("pdf",)), ("office", _OFFICE_FMTS)):
             if not self._choose_kind(run_rows, opts, fmts,
                                      self.choose_pdf_categories if kind == "pdf" else self.choose_office_categories):
@@ -523,22 +494,7 @@ class MainWindow(QMainWindow):
                 if others:
                     reuse, shown, picked = True, keys, set(chosen)
             opts.pdf_categories[str(p)] = chosen
-            seen = [c["label"] for c in cats if c["key"] in chosen and c["content_changing"]]
-            if seen:
-                self._seen_changes[str(p)] = seen
         return True
-
-    def _risk_lines(self, row: _Row) -> list[str]:
-        """Per-item Warning sentences (drive type, cloud folder). Assessed now if the background probe has not run."""
-        f = row.facts
-        special = f.special if f.probed else wipe.special_kind_of(row.path)
-        if not f.storage_done:
-            try:
-                info = storage.assess(row.path)
-            except Exception:
-                info = storage.StorageInfo(row.path)
-            return m.risk_lines(info.drive_kind, info.cloud_provider, special, f.is_dir)
-        return m.risk_lines(f.drive_kind, f.cloud_provider, special, f.is_dir)
 
     def begin_run(self, page: TabPage, opts, run_rows: list[_Row]) -> None:
         if self.busy or not run_rows:
@@ -572,44 +528,6 @@ class MainWindow(QMainWindow):
                 decrypting = opts.decrypt_age and any(r.path.suffix.lower() == ".age" for r in run_rows)
                 plaintext = decrypting or (opts.clean and not opts.encrypt)
                 out_notes = m.out_dir_notes(info, plaintext)
-            unclean = [r for r in run_rows if r.info.can_unclean]
-            # a cleaned copy that the options do not list would be taken for an ordinary original: never start that way
-            if any(r.key in page.copies and str(r.path) not in opts.copies for r in run_rows):
-                return self.set_status("A cleaned copy in the list could not be matched. Nothing was changed.")
-            # ask the same per-item question the engine asks; a decrypted file is never shredded
-            shred_rows = [r for r in run_rows if not r.info.can_unclean and r.info.action != "decrypt"
-                          and stages.shred_plan(r.path, opts)[0]]
-            # shredding a folder takes what is inside it, with no check and whatever the copies box says
-            folders = {r.key for r in shred_rows if r.facts.is_dir}
-            if m.overlapping([r.key for r in page.rows], folders) & set(page.copies):
-                return self.set_status("A cleaned copy is inside a folder that would be shredded. "
-                                       "Remove the folder from the list. Nothing was changed.")
-            if shred_rows or (opts.clean and opts.shred):
-                items, tips = m.confirm_item_lines([
-                    (m.display_path(r.path) + (f" ({r.facts.count}{'+' if r.facts.count_capped else ''} items)"
-                                               if r.facts.is_dir and r.facts.count else ""),
-                     str(r.path), self._risk_lines(r)) for r in shred_rows])
-                changes = dict(self._seen_changes) if opts.clean else {}
-                notes = list(out_notes)
-                holders = [r for r in shred_rows if opts.clean and opts.jpeg_mode == "reencode"
-                           and r.facts.fmt_status == "supported" and r.facts.fmt in m.JPEG_HOLDERS]
-                if holders:
-                    notes.append(m.NOTE_JPEG)       # one line names the loss, so the changes need no per-file line
-                if unclean:
-                    notes.append("Files that can't be cleaned are encrypted but their originals are never shredded.")
-                if page.key_mode():
-                    notes.append("The trial decrypt uses your key file.")
-                named = [r.path.name for r in shred_rows if str(r.path) in opts.copies]
-                if named and len(named) < len(shred_rows):       # both kinds: say which ones are the copies
-                    notes.append(trf("Cleaned copies: %1", ", ".join(named)))
-                kept = [r.path.name for r in shred_rows if r.key in page.uncleaned]
-                if kept:       # handed over as they are: shredding the original leaves the metadata in the .age file
-                    notes.append(trf("Not cleaned, metadata stays: %1", ", ".join(kept)))
-                if not self.confirm_shred(items, notes, changes, opts, tips):
-                    return self.set_status("Cancelled. Nothing was changed.")
-                opts.confirmed_changes = {p: list(cs) for p, cs in changes.items()}  # exactly what was shown
-                for r in holders:
-                    opts.confirmed_changes.setdefault(str(r.path), []).extend(sorted(JPEG_CHANGES))
             paths = [r.path for r in run_rows]
             if opts.clean and opts.encrypt:       # one pass from the Clean page: its own window asks, last of all
                 skipped = sum(1 for r in page.rows
@@ -673,7 +591,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         # Closing the window is a cancel: keep the window until the worker has finished its current file
-        # (it may be mid-shred), then close from _finished. Age is also killed by the Job object if the process dies.
+        # (it may be writing a file), then close from _finished. Age is also killed by the Job object if the process dies.
         if self._thread is not None and self._thread.isRunning():
             self._closing = True
             self._worker.cancel.set()

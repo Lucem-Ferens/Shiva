@@ -83,18 +83,18 @@ def test_apply_persists_rebuilds_and_returns_to_settings(win, sdir, tmp_path, qm
     real_install = i18n.install
     monkeypatch.setattr(i18n, "install", lambda requested=None, search_dirs=None: real_install(requested, [qm_dir]))
     f = tmp_path / "a.txt"; f.write_bytes(b"x")
-    win.add_paths([f], "shred"); win.wait_for_probes()
-    win.pages["shred"].pwEdit.setText("secret")
-    win.set_tab("shred")
+    win.add_paths([f], "encrypt"); win.wait_for_probes()
+    win.pages["encrypt"].pwEdit.setText("secret")
+    win.set_tab("encrypt")
     pg = _settings(win)
     pg.languageRadios["zh_TW"].setChecked(True)
     pg.applyBtn.click()
     new = gui._KEEP[-1]
     assert new is not win and settings.load()["language"] == "zh_TW"
-    assert new.view() == "settings" and new.current_tab() == "shred"
+    assert new.view() == "settings" and new.current_tab() == "encrypt"
     assert new.settingsPage.selected() == "zh_TW" and not new.settingsPage.applyBtn.isEnabled()
-    assert [r.path for r in new.pages["shred"].rows] == [f]
-    assert new.pages["shred"].pwEdit.text() == ""
+    assert [r.path for r in new.pages["encrypt"].rows] == [f]
+    assert new.pages["encrypt"].pwEdit.text() == ""
     assert new.nav["clean"].accessibleName().startswith("清理")
     new.close()
 
@@ -131,9 +131,9 @@ def test_files_are_not_added_from_settings_or_about(win, tmp_path):
     _settings(win)
     assert win.add_paths([f]) == 0 and not win.pages["clean"].rows
     assert "Files can't be added here" in win.statusLine.text()
-    assert win.add_paths([f], "shred") == 1      # an explicit function page still works
+    assert win.add_paths([f], "encrypt") == 1      # an explicit function page still works
 
 
 def test_sidebar_is_one_tab_stop_group(win):
-    assert all(win.nav[k].autoExclusive() for k in ("clean", "encrypt", "shred", "settings", "about"))
+    assert all(win.nav[k].autoExclusive() for k in ("clean", "encrypt", "settings", "about"))
     assert not hasattr(win, "menuBtn")

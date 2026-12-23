@@ -22,30 +22,15 @@ def test_clean_only_needs_no_passphrase_and_keeps_original(tmp_path):
     assert b"TestCam" not in r.created.read_bytes()
 
 
-def test_clean_with_shred_but_without_encrypt_is_refused(tmp_path):
-    a = tmp_path / "a.jpg"; _jpeg(a)
-    r = run_steps([a], "", StepOptions(clean=True, encrypt=False, shred=True))[0]
-    assert not r.ok and "needs Encrypt" in r.message and not r.original_removed and not r.shred_attempted
-    assert [p.name for p in tmp_path.iterdir()] == ["a.jpg"]      # nothing written, nothing shredded
-
-
 def test_clean_only_unsupported_fails_without_changes(tmp_path):
     t = tmp_path / "n.txt"; t.write_text("x")
     r = run_steps([t], "", StepOptions(clean=True, encrypt=False))[0]
     assert not r.ok and t.exists() and [p.name for p in tmp_path.iterdir()] == ["n.txt"]
 
 
-def test_shred_only_file_and_folder(tmp_path):
-    f = tmp_path / "f.bin"; f.write_bytes(b"x" * 100)
-    d = tmp_path / "d"; d.mkdir(); (d / "g.bin").write_bytes(b"y")
-    res = run_steps([f, d], "", StepOptions(clean=False, encrypt=False, shred=True))
-    assert all(r.ok for r in res) and list(tmp_path.iterdir()) == []
-    assert "not guaranteed" in res[0].message
-
-
 def test_no_step_selected_changes_nothing(tmp_path):
     f = tmp_path / "f.bin"; f.write_bytes(b"x")
-    r = run_steps([f], "", StepOptions(clean=False, encrypt=False, shred=False))[0]
+    r = run_steps([f], "", StepOptions(clean=False, encrypt=False))[0]
     assert not r.ok and f.exists()
 
 
@@ -64,32 +49,16 @@ def test_clean_and_encrypt_then_decrypt(tmp_path):
     assert back.ok and (tmp_path / "a.cleaned.jpg").exists()
 
 
-def test_age_file_refused_unless_decrypting_or_shred_only(tmp_path):
+def test_age_file_refused_unless_decrypting(tmp_path):
     a = tmp_path / "x.age"; a.write_bytes(b"not really age")
-    r = run_steps([a], "", StepOptions(clean=False, encrypt=True, shred=True, decrypt_age=False))[0]
+    r = run_steps([a], "", StepOptions(clean=False, encrypt=True, decrypt_age=False))[0]
     assert not r.ok and a.exists() and r.error_kind == "unsupported"
-    r2 = run_steps([a], "", StepOptions(clean=False, encrypt=False, shred=True, decrypt_age=False))[0]
-    assert r2.ok and not a.exists() and r2.shred_attempted
-
-
-def test_midway_shred_failure_never_claims_original_intact(tmp_path, monkeypatch):
-    from shiva import steps as st
-    d = tmp_path / "d"; d.mkdir(); (d / "a.txt").write_bytes(b"a"); (d / "b.txt").write_bytes(b"b")
-
-    def boom(path):
-        (d / "a.txt").unlink()
-        raise PermissionError("b.txt is in use")
-
-    monkeypatch.setattr(st, "shred_tree", boom)
-    r = run_steps([d], "", StepOptions(clean=False, encrypt=False, shred=True))[0]
-    assert not r.ok and r.partially_shredded and r.error_kind == "partial_shred"
-    assert "check what is left" in r.message and "intact" not in r.message
 
 
 def test_structured_fields_filled_for_clean(tmp_path):
     a = tmp_path / "a.jpg"; _jpeg(a)
     r = run_steps([a], "", StepOptions(clean=True, encrypt=False))[0]
-    assert r.removed and not r.shred_attempted and r.error_kind is None
+    assert r.removed and r.error_kind is None
 
 
 def test_pdf_without_dialog_choice_uses_the_unticked_defaults(tmp_path):
@@ -126,7 +95,7 @@ def test_unknown_members_option_reaches_the_cleaner(tmp_path):
 def test_omit_keeps_the_original(tmp_path):
     p = _docx_unknown(tmp_path)
     r = run_steps([p], "", StepOptions(clean=True, encrypt=False, unknown_members="omit"))[0]
-    assert r.ok and p.exists() and not r.original_removed and r.created.exists()
+    assert r.ok and p.exists() and r.created.exists()
     assert any("oleObject1" in x for x in r.removed)
 
 

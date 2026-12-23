@@ -78,17 +78,6 @@ NOT_RECIPIENT = ("Your key file isn't one of the recipients. Tick \"Also encrypt
                  "file.")
 
 
-def shred_after_reason(c: CredState) -> str | None:
-    """Why "Shred the originals after a verified encryption" is unavailable in key mode, or None when it is offered.
-    The trial decrypt needs the private key."""
-    if c.mode != MODE_KEYS:
-        return None
-    if c.key_file == KF_UNLOCKED or c.key_file == KF_CHOSEN:
-        return None
-    first = "Unlock your key file first." if c.key_file in (KF_LOCKED, KF_WRONG_PASSWORD) else "Choose your key file first."
-    return first + " Shredding needs it to verify each encrypted copy."
-
-
 def own_key_available(c: CredState) -> bool:
     """"Also encrypt to my own key" needs an unlocked (or plain) key file."""
     return c.mode == MODE_KEYS and c.key_file in (KF_CHOSEN, KF_UNLOCKED)
@@ -143,8 +132,6 @@ def key_fail_text(code: str, decrypting: bool) -> str | None:
 
 _FAIL = {
     "key_needed": "A key file is needed to open this file. Choose one and run again.",
-    "key_needed_to_verify": "Shredding needs your key file to verify the encrypted copy first. Choose it, or turn off "
-                            "shredding.",
     "key_password_needed": "Enter the key file password and run again.",
     "key_password_wrong": "The key file password is wrong, or the key file is damaged. Check the password and run "
                           "again.",

@@ -175,7 +175,7 @@ def compile_app(build_dir: Path) -> Path:
            "--enable-plugin=pyside6", "--windows-console-mode=disable", "--include-package=shiva",
            "--include-package=pypdfium2", "--include-package=pypdfium2_raw",
            "--nofollow-import-to=typing_extensions",   # installed for mypy only; no runtime dependency needs it
-           "--product-name=Shiva", "--file-description=Shiva: clean metadata, encrypt and shred files",
+           "--product-name=Shiva", "--file-description=Shiva: check, clean and encrypt files",
            f"--file-version={numeric}", f"--product-version={numeric}", "--copyright=GPL-3.0-or-later",
            "--output-filename=Shiva.exe", f"--output-dir={build_dir}"]
     if os.environ.get("GITHUB_ACTIONS"):
@@ -209,7 +209,7 @@ def toolchain_lines(build_dir: Path, env: dict) -> list[str]:
 
 def selftest(folder: Path) -> None:
     sysroot = os.environ.get("SystemRoot", r"C:\Windows")
-    scratch = tempfile.mkdtemp(prefix="shiva-selftest-")   # the self-test shreds a file: keep it out of C:\Windows\Temp (protected)
+    scratch = tempfile.mkdtemp(prefix="shiva-selftest-")   # the self-test overwrites a part file: keep it out of C:\Windows\Temp
     env = {"SystemRoot": sysroot, "PATH": str(Path(sysroot) / "System32"),   # no Python, no age on PATH
            # without SystemDrive, Windows writes its shell cache into a folder literally named "%SystemDrive%"
            "SystemDrive": os.environ.get("SystemDrive", "C:"), "TEMP": scratch, "TMP": scratch}

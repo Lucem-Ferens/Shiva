@@ -79,15 +79,6 @@ def test_hard_link_added_just_before_the_freeze_refuses_and_keeps_everything(f, 
     assert f.read_bytes() == b"secret" * 500 and link.read_bytes() == b"secret" * 500
 
 
-def test_a_stream_outside_the_archived_set_refuses(f):
-    with open(str(f) + ":extra", "wb") as s:
-        s.write(b"not archived")
-    held = wipe.open_held(f)
-    with pytest.raises(wipe.ShredChanged):
-        wipe.shred_held(held, allowed=set())
-    assert f.read_bytes() == b"secret" * 500 and open(str(f) + ":extra", "rb").read() == b"not archived"
-
-
 def test_a_file_that_is_not_the_planned_one_is_refused(f, tmp_path):
     other = tmp_path / "b.bin"
     other.write_bytes(b"other")

@@ -245,7 +245,6 @@ class CleanFileResult:
     snapshot: tuple[int, int] = (0, 0)   # (size, mtime_ns) of the source when it was read
     notes: list[str] = field(default_factory=list)
     unchanged: bool = False              # the cleaned bytes equal the original's: no copy was written
-    output_sha256: str = ""              # hex digest of the bytes written to `output`; "" when nothing was written
 
 
 def clean_name(src: Path) -> Path:
@@ -312,7 +311,7 @@ def write_new(data: bytes, base: Path, stem: str, tail: str, zone: int | None = 
                     f.write(b"[ZoneTransfer]\r\nZoneId=%d\r\n" % zone)
             except OSError:     # the drive keeps no such streams
                 marked = False
-        part_id = part.stat().st_ino        # the file's identity, to recognise it again after publishing
+        part_stat = part.stat(); part_id = part_stat.st_ino        # the file's identity, to recognise it again after publishing
         final, numbered = output.publish_numbered(part, base, stem, tail)     # final: the file this run wrote, whatever its number
     except BaseException as e:
         if created:
@@ -334,7 +333,7 @@ def write_new(data: bytes, base: Path, stem: str, tail: str, zone: int | None = 
             raise CleanError("The cleaned file was replaced by another program after it was written; "
                              "Shiva left it alone and nothing else was touched")
         err = CleanError("The cleaned file changed after it was written; it was removed and nothing else was touched")
-        output.attach(err, output.discard_part(final))      # it holds cleaned plaintext: overwrite it, and report if that fails
+        output.attach(err, output.discard_part(final, (part_stat.st_dev, part_id)))      # it holds cleaned plaintext: overwrite it, and report if that fails
         raise err
     return final, numbered, marked
 
@@ -354,4 +353,4 @@ def clean_file(src: Path, options: dict | None = None, cancel: threading.Event |
     if mark_unchanged(outcome, data):
         return CleanFileResult(src, None, outcome, snap, unchanged=True)     # before any part file exists
     final, _numbered, _marked = write_new(outcome.data, base, f"{src.stem}.cleaned", src.suffix)
-    return CleanFileResult(src, final, outcome, snap, output_sha256=hashlib.sha256(outcome.data).hexdigest())
+    return CleanFileResult(src, final, outcome, snap)

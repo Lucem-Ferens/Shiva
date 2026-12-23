@@ -28,11 +28,11 @@ def test_row_setting_note_only_for_affected_formats():
 
 
 def test_next_step_offers_written_paths_only_after_a_plain_clean():
-    done = JobResult(Path("a.jpg"), True, "ok", created=Path("a.cleaned (2).jpg"), created_sha256="ab")
+    done = JobResult(Path("a.jpg"), True, "ok", created=Path("a.cleaned (2).jpg"))
     nothing = JobResult(Path("b.jpg"), True, "ok")
     failed = JobResult(Path("c.jpg"), False, "no")
     skipped = [Path("d.bin")]
     results = [done, nothing, failed]
-    assert m.next_step(results, frozenset({"clean"}), skipped) == ([(Path("a.cleaned (2).jpg"), "ab")], skipped)
+    assert m.next_step(results, frozenset({"clean"}), skipped) == ([Path("a.cleaned (2).jpg")], skipped)
     assert m.next_step(results, frozenset({"clean", "encrypt"}), skipped) == ([], [])
     assert m.next_step([nothing, failed], frozenset({"clean"}), skipped) == ([], [])

@@ -6,8 +6,8 @@ Shiva uses `X.Y.Z`. Releases up to 0.0.9 changed only the last digit, so those n
 ## What each digit means
 
 - **X (major)** changes when something stops working with what you already have: encrypted files that stock `age` or an older Shiva
-  cannot decrypt, saved settings that change meaning, a different output naming scheme, or a weaker safety guarantee (shredding, the
-  trial decrypt, never overwriting a file, age containment, or cleaning that removes less than before).
+  cannot decrypt, saved settings that change meaning, a different output naming scheme, or a weaker safety guarantee (the trial decrypt,
+  never deleting or overwriting your files, age containment, isolation of the helper, or cleaning that removes less than before).
 - **Y (minor)** changes when a user will notice something that breaks nothing: a new format, option, page or pipeline step, a changed
   default, cleaning that removes more, or a change in what the results report.
 - **Z (patch)** changes for fixes (data-loss and security fixes are named as such in the release notes), wording, layout and visual-only

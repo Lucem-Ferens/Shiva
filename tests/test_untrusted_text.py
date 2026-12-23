@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtGui import QColor, QImage, QTextDocumentFragment  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
-from shiva.gui import ConfirmDialog, MainWindow, PdfDialog  # noqa: E402
+from shiva.gui import MainWindow, PdfDialog, onepass  # noqa: E402
 from shiva.gui.widgets import QLabel as ShivaLabel  # noqa: E402
 from shiva.gui.widgets import safe_tip  # noqa: E402
 
@@ -36,7 +36,7 @@ def test_every_label_in_the_window_and_dialogs_is_plain_text(monkeypatch, tmp_pa
     from shiva import storage
     monkeypatch.setattr(storage, "assess", lambda p: storage.StorageInfo(p, drive_kind="hdd", filesystem="exFAT"))
     win = MainWindow()
-    dlgs = [ConfirmDialog(win, "Shred 1 item?", "body", ["a"], [], "Shred"),
+    dlgs = [onepass.CleanEncryptDialog(win, 1, 1, ["note"]),
             PdfDialog(win, "doc.pdf", [{"key": "k", "label": "L", "detail": "d", "content_changing": False}], 0, "pdf")]
     for root in (win, *dlgs):
         labels = root.findChildren(QLabel)

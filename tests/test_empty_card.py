@@ -46,7 +46,7 @@ def test_empty_page_shows_one_add_files_button_and_hides_the_toolbar(w):
 
 def test_add_folder_in_the_card_only_where_it_can_be_used(w):
     assert w.pages["clean"].emptyFolderBtn.isHidden()
-    for tab in ("encrypt", "shred"):
+    for tab in ("encrypt",):
         w.nav[tab].setChecked(True); QApplication.processEvents()
         pg = w.pages[tab]
         assert pg.emptyFolderBtn.isVisible() and pg.emptyFolderBtn.isEnabled()

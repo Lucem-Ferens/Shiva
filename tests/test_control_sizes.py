@@ -108,14 +108,6 @@ def test_style_sheet_has_thin_scroll_bars_and_the_shared_warning_note():
         assert "QScrollBar::handle:vertical" in css and "QLabel#warningNote" in css
 
 
-def test_confirm_dialog_buttons_are_equally_wide(w):
-    from shiva.gui.dialogs import ConfirmDialog
-    d = ConfirmDialog(w, "Shred 3 files?", "It cannot be undone.", ["a.jpg"], [], "Shred 3 files", delay_ms=0)
-    d.show(); QApplication.processEvents()
-    assert d.doBtn.width() == d.cancelBtn.width()
-    d.close()
-
-
 def test_the_show_more_row_has_no_focus_ring_after_a_click(w):
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QFocusEvent
@@ -128,8 +120,8 @@ def test_the_show_more_row_has_no_focus_ring_after_a_click(w):
 def test_push_button_focus_ring_only_after_keyboard_focus(w):
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QFocusEvent
-    from shiva.gui.dialogs import ConfirmDialog
-    d = ConfirmDialog(w, "Shred 3 files?", "It cannot be undone.", ["a.jpg"], [], "Shred 3 files", delay_ms=0)
+    from shiva.gui.onepass import CleanEncryptDialog
+    d = CleanEncryptDialog(w, 1, 0, [])
     app = QApplication.instance()
     FOCUS_VISIBLE.keyboard = False                                  # the last input was the mouse
     d.show(); QApplication.processEvents()
@@ -144,8 +136,8 @@ def test_push_button_focus_ring_only_after_keyboard_focus(w):
 def test_focus_ring_follows_the_last_input_device(w):
     from PySide6.QtCore import QEvent, QPointF, Qt
     from PySide6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent
-    from shiva.gui.dialogs import ConfirmDialog
-    d = ConfirmDialog(w, "Shred 3 files?", "It cannot be undone.", ["a.jpg"], [], "Shred 3 files", delay_ms=0)
+    from shiva.gui.onepass import CleanEncryptDialog
+    d = CleanEncryptDialog(w, 1, 0, [])
     d.show(); QApplication.processEvents()
     btn = d.cancelBtn
     FOCUS_VISIBLE.eventFilter(btn, QMouseEvent(QEvent.MouseButtonPress, QPointF(5, 5), Qt.LeftButton, Qt.LeftButton, Qt.NoModifier))   # called directly: no real press is left pending

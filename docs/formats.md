@@ -1,15 +1,14 @@
 # Shiva: what each function supports
 
 Shiva is **not** one mandatory workflow. Each function works on its own; the combined pipeline
-(clean -> encrypt -> verify -> shred) is only a convenience. Users can run any single function.
+(clean -> encrypt -> verify) is only a convenience. Users can run any single function.
 
 | Function | Standalone use | Needs the others? |
 |---|---|---|
 | Check for hidden text | "Check" page | No |
 | Clean metadata | "Clean metadata" button | No |
 | Encrypt / decrypt | "Encrypt" / "Decrypt" buttons | No |
-| Shred | "Shred" button | No |
-| Pipeline | tick the steps you want | Optional combination |
+| Clean and encrypt | "Also encrypt" beside the "Clean metadata" button | Optional combination |
 
 Status legend: **done** = in the current code, **later** = needs a bundled tool
 or further work first, **no** = deliberately not supported (the file is refused or reported "not cleaned").
@@ -49,21 +48,6 @@ Format-independent: age encrypts a byte stream, so any file type works.
 Not supported: files you cannot read, cloud placeholders that are not downloaded, links/junctions inside folders
 (refused with a reason).
 
-## Shredding (best effort, never "secure deletion")
-| Input | Status |
-|---|---|
-| Single file | done |
-| Folder tree (junction-safe, all-or-nothing plan) | done |
-| Warnings for SSD, network and cloud-sync locations | done |
-Refused: hard-linked files, files with hidden NTFS streams (when shredding a folder), reparse points.
-Refused locations (`wipe.refusal_reason`, checked in the engine and shown before the run as "Not supported" with the reason;
-the path as written and, when it goes through links, its resolved target are both checked): a drive root or share root;
-the user's profile folder itself (files inside it are fine); the Windows folder and everything inside it; Program Files,
-Program Files (x86), ProgramData and Users as folders (their contents are allowed); the folder Shiva runs from, everything
-in it, and its parent folders. The confirmation window lists the full path of every item (shortened in the middle, full
-path in the tooltip).
-Always reported: SSD wear levelling, NTFS journal, shadow copies, cloud sync can keep old data.
-
 ## Metadata cleaning
 Never copies an unsupported file through silently. Unsupported = refused or reported "not cleaned".
 A file is read into memory whole, so a file larger than 256 MB is reported "not cleaned". Parsing runs in a
@@ -75,7 +59,7 @@ helper process with a memory limit, isolated by Windows where that is possible (
 | PDF | done | pikepdf, user picks categories, content-stream and resource check; optional "flatten pages to images" (pypdfium2, 150 DPI JPEG pages, max 200 pages) removes covered text but makes text unsearchable and drops links, bookmarks and forms; checked by structure plus a rendering comparison |
 | GIF | done | block whitelist, all-frames pixel check; text extensions and trailing data count as content changes; the image data is copied unchanged |
 | WEBP | done | default: decoded and saved again (lossless sources rebuilt pixel for pixel, lossy at quality 90 with a similarity and transparency check; animations keep frames, durations and loop; mixed lossy/lossless animations and images over 40 Mpx, and animations whose consecutive frames are identical, are refused; colour hidden under fully transparent pixels is cleared); the "keep the image data as it is" option uses the chunk whitelist and copies the image chunk unchanged, so bytes hidden inside it are not detected |
-| TIFF | done | every page rebuilt from its decoded pixels and saved with Deflate compression. Tags of the original are not copied (Exif, GPS, XMP, IPTC, camera, date and private tags, print resolution, map georeferencing); only a colour profile you choose to keep and the colours of a palette carry over. Rotation from the orientation tag is applied to the pixels and reported as a change (the original is not shredded unless you confirmed it); a rotation given only in XMP is refused. Preview pages are removed; colour under fully transparent pixels is cleared. The output's pixels and pixel format are compared with the original's; the same decoder reads both, so a decoding error would not show up. Accepted: bilevel, 4, 8 or 16-bit grey, 8-bit grey with alpha, palette (colours are reduced to 8 bits per channel and may differ by one step in 256), 8-bit RGB, RGBA and CMYK. Refused: Photoshop layers, 16-bit colour, associated alpha and other extra channels, planar, tiled, BigTIFF, camera RAW, files with camera maker data, 16-bit white-is-zero grey, other compressions, and more than 500 pages or 100 megapixels in all pages together. Damaged fax or JPEG-compressed data may decode without an error; the damaged image is then kept. A TIFF inside a ZIP or Office file is not cleaned: it is handled like any other member that can't be cleaned |
+| TIFF | done | every page rebuilt from its decoded pixels and saved with Deflate compression. Tags of the original are not copied (Exif, GPS, XMP, IPTC, camera, date and private tags, print resolution, map georeferencing); only a colour profile you choose to keep and the colours of a palette carry over. Rotation from the orientation tag is applied to the pixels and reported as a change; a rotation given only in XMP is refused. Preview pages are removed; colour under fully transparent pixels is cleared. The output's pixels and pixel format are compared with the original's; the same decoder reads both, so a decoding error would not show up. Accepted: bilevel, 4, 8 or 16-bit grey, 8-bit grey with alpha, palette (colours are reduced to 8 bits per channel and may differ by one step in 256), 8-bit RGB, RGBA and CMYK. Refused: Photoshop layers, 16-bit colour, associated alpha and other extra channels, planar, tiled, BigTIFF, camera RAW, files with camera maker data, 16-bit white-is-zero grey, other compressions, and more than 500 pages or 100 megapixels in all pages together. Damaged fax or JPEG-compressed data may decode without an error; the damaged image is then kept. A TIFF inside a ZIP or Office file is not cleaned: it is handled like any other member that can't be cleaned |
 | MP3, FLAC, OGG, Opus | done | byte-level tag removal (ID3v1/v2, APEv2, Lyrics3, FLAC blocks, Vorbis comments), audio-payload hash check; M4A/MP4 not supported |
 | DOCX, XLSX, PPTX, ODT/ODS/ODP | done | port of mat2 office logic, in memory; per-category selection dialog (unticked = copied unchanged); comments, tracked changes and glossary count as content changes and are unticked by default; theme and numbering always kept; signed or encrypted files refused; embedded images cleaned (JPEGs follow the same mode as standalone files) |
 | ZIP | done | images, audio, nested zips and office files inside are cleaned (office files inside ignore the category choice and are cleaned with every category); other members: refuse (default), omit or keep via options |

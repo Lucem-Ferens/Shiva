@@ -52,7 +52,7 @@ def one_page(body: bytes, *, layer_off: bool = True, usage_print: bool = False, 
 
 # ---------------------------------------------------------------- F1
 
-def test_f1_removed_invisible_tj_followed_by_visible_text_blocks_the_shred():
+def test_f1_removed_invisible_tj_followed_by_visible_text_is_a_content_change():
     body = b"BT /F1 12 Tf 10 230 Td (A) Tj 3 Tr (HIDDENHIDDEN) Tj 0 Tr (B) Tj ET"
     src = _save(one_page(body)[0])
     out = clean_pdf(src, {"hidden_text"})

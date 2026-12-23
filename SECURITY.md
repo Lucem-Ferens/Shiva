@@ -13,11 +13,11 @@ Shiva is an early version (before 1.0) and is maintained by one person, so repli
 ## What counts
 
 - Plaintext, passphrase or key material that leaks, or a file that is deleted or overwritten when it should not be.
-- Cleaning or shredding that claims more than it did.
+- A check, a cleaning or an encryption that claims more than it did.
 - Path handling that lets a crafted file or archive write outside the chosen output folder.
 - A tampered bundled binary, or a build that does not match its pinned checksums.
 
-Known limits (for example, shredding being best-effort on SSDs) are described under "Honest limits" in the
+Known limits (for example, text that the check does not find) are described under "Limits" in the
 [README](README.md) and are not vulnerabilities.
 
 ## Supported versions

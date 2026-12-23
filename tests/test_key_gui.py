@@ -173,23 +173,22 @@ def test_key_file_row_states(win, tmp_path):
     assert secrets is None
 
 
-def test_own_key_and_shred_follow_the_key_file(win, tmp_path):
+def test_own_key_follows_the_key_file(win, tmp_path):
     p, _ = _page(win, tmp_path)
     _keymode(p); kp = p.keyPanel
     _, _, other = _pair(True, tmp_path, "o.txt")
     kp.recipientEdit.setPlainText(other); kp.addKeyBtn.click()
     assert not kp.ownKeyCheck.isEnabled() and "Choose your key file first." in kp.ownKeyReason.text()
-    assert not p.shredAfterCheck.isEnabled() and "key file" in p.shredAfterReason.text()
     prot, _, mine = _pair(True, tmp_path, "m.agekey", "pw1")
     kp.keyFile.set_path(prot)
     assert "Unlock your key file first." in kp.ownKeyReason.text() and p.reason() == "Enter the key file password, then press Unlock."
     kp.keyFile.keyPwEdit.setText("pw1"); kp.keyFile.unlockBtn.click()
-    assert kp.ownKeyCheck.isEnabled() and p.shredAfterCheck.isEnabled()
-    kp.ownKeyCheck.setChecked(True); p.shredAfterCheck.setChecked(True)
+    assert kp.ownKeyCheck.isEnabled()
+    kp.ownKeyCheck.setChecked(True)
     assert kp.recipientTable.rowCount() == 2 and mine in kp.recipient_texts()
     msgs = []; kp.status.connect(msgs.append)
-    kp.keyFile.keyPwEdit.setText("pw1 changed")                # editing the password turns both off with a spoken reason
-    assert not kp.ownKeyCheck.isChecked() and not p.shredAfterCheck.isChecked() and kp.recipientTable.rowCount() == 1
+    kp.keyFile.keyPwEdit.setText("pw1 changed")                # editing the password turns it off with a spoken reason
+    assert not kp.ownKeyCheck.isChecked() and kp.recipientTable.rowCount() == 1
     assert any("turned off" in m for m in msgs)
 
 
@@ -201,7 +200,7 @@ def test_mismatched_key_file_in_the_list_is_runnable_but_refused_by_the_engine(w
     mine, _, _ = _pair(False, tmp_path, "m.agekey")
     kp.keyFile.set_path(mine)
     cred = p.take_credential()
-    r = jobs.run_jobs(files, cred, False)[0]
+    r = jobs.run_jobs(files, cred)[0]
     assert not r.ok and r.error_code == "key_mismatch" and files[0].exists()
 
 
@@ -214,7 +213,7 @@ def test_take_credential_returns_keys_and_wipes_secrets(win, tmp_path):
     cred = p.take_credential()
     assert isinstance(cred, creds.Keys) and cred.recipients == [mine] and cred.identity == ident
     assert kp.keyFile.keyPwEdit.text() == "" and kp.keyFile.state == K.KF_LOCKED and kp.keyFile.identity() is None
-    r = jobs.run_jobs(files, cred, False)[0]
+    r = jobs.run_jobs(files, cred)[0]
     assert r.ok and r.verified_with_key and r.key_mode
 
 
@@ -227,7 +226,7 @@ def test_password_mode_still_returns_the_password(win, tmp_path):
 def test_decrypt_with_a_key_file(win, tmp_path):
     f, ident, pub = _pair(False, tmp_path, "m.agekey")
     src = tmp_path / "d.txt"; src.write_bytes(b"data")
-    enc = jobs.run_jobs([src], creds.Keys([pub], ident), False)[0].created
+    enc = jobs.run_jobs([src], creds.Keys([pub], ident))[0].created
     src.unlink()
     win.set_tab("encrypt")
     win.add_paths([enc], "encrypt"); win.wait_for_probes()
@@ -239,7 +238,7 @@ def test_decrypt_with_a_key_file(win, tmp_path):
     assert p.primaryBtn.isEnabled()
     cred = p.take_credential()
     assert cred.recipients == [] and cred.identity == ident
-    assert jobs.run_jobs([enc], cred, False)[0].ok and src.read_bytes() == b"data"
+    assert jobs.run_jobs([enc], cred)[0].ok and src.read_bytes() == b"data"
 
 
 def test_confirmation_note_in_key_mode(win, tmp_path):
@@ -329,13 +328,6 @@ def test_decrypt_credentials_stay_while_the_list_is_empty(win, tmp_path):
     assert not p.rows and p.credGroup.isVisibleTo(p)  # removing a wrong file must not change the options
     p.modeEncBtn.click(); QApplication.processEvents()
     assert not p.credGroup.isVisibleTo(p)             # Encrypt mode keeps showing it once there is something to encrypt
-
-
-def test_next_steps_for_encrypting_are_not_offered_when_decrypting(win, tmp_path):
-    p, _ = _page(win, tmp_path)
-    assert p.shredAfterCheck.isVisibleTo(p)
-    p.modeDecBtn.click(); QApplication.processEvents()
-    assert not p.shredAfterCheck.isVisibleTo(p) and not p.shredAfterReason.isVisibleTo(p)
 
 
 def test_a_key_file_dropped_on_the_key_file_row_becomes_the_key_file(win, tmp_path):

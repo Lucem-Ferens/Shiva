@@ -73,7 +73,7 @@ def test_shred_overwrites_alternate_data_stream(tmp_path: Path):
 @needs_age
 def test_part_file_never_leaves_plaintext_probe_and_leaves_no_part(tmp_path: Path):
     src = tmp_path / "doc.bin"; src.write_bytes(os.urandom(5000))
-    pipeline.encrypt_verify_shred(src, "pw", shred_original=False)
+    pipeline.encrypt_verify(src, "pw")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["doc.bin", "doc.bin.age"]
 
 
@@ -81,18 +81,19 @@ def test_part_file_never_leaves_plaintext_probe_and_leaves_no_part(tmp_path: Pat
 def test_cjk_path_and_error_text(tmp_path: Path):
     d = tmp_path / "資料夾"; d.mkdir()
     src = d / "檔案.txt"; src.write_bytes(b"hello")
-    out, _ = pipeline.encrypt_verify_shred(src, "pw", shred_original=True)
-    assert out.name == "檔案.txt.age" and not src.exists()
+    out = pipeline.encrypt_verify(src, "pw")
+    assert out.name == "檔案.txt.age" and src.read_bytes() == b"hello"
     with pytest.raises(agecli.AgeError):  # wrong passphrase: message decodes, no AttributeError
         pipeline.decrypt_file(out, "wrong")
-    assert pipeline.decrypt_file(out, "pw").read_bytes() == b"hello"
+    back = pipeline.decrypt_file(out, "pw")
+    assert back != src and back.read_bytes() == b"hello"
 
 
 @needs_age
 def test_existing_part_or_output_is_not_overwritten(tmp_path: Path):
     src = tmp_path / "doc.bin"; src.write_bytes(b"data")
     (tmp_path / "doc.bin.age").write_bytes(b"precious")
-    out, _ = pipeline.encrypt_verify_shred(src, "pw")       # a taken name gets a number; the existing file is untouched
+    out = pipeline.encrypt_verify(src, "pw")       # a taken name gets a number; the existing file is untouched
     assert out.name == "doc (1).bin.age" and (tmp_path / "doc.bin.age").read_bytes() == b"precious"
     # raw age wrapper itself also refuses an existing destination
     with pytest.raises(FileExistsError):
@@ -101,22 +102,10 @@ def test_existing_part_or_output_is_not_overwritten(tmp_path: Path):
 
 
 @needs_age
-def test_shred_hard_linked_original_is_refused_and_age_kept_or_nothing(tmp_path: Path):
-    src = tmp_path / "doc.bin"; src.write_bytes(b"data")
-    try:
-        os.link(src, tmp_path / "other.bin")
-    except OSError:
-        pytest.skip("no hard links")
-    with pytest.raises(ShredRefused):
-        pipeline.encrypt_verify_shred(src, "pw", shred_original=True)
-    assert src.read_bytes() == b"data" and not (tmp_path / "doc.bin.age").exists()
-
-
-@needs_age
 def test_cancel_removes_part_and_keeps_original(tmp_path: Path):
     src = tmp_path / "big.bin"; src.write_bytes(os.urandom(3_000_000))
     ev = threading.Event(); ev.set()
-    res = jobs.run_jobs([src], "pw", True, cancel=ev)
+    res = jobs.run_jobs([src], "pw", cancel=ev)
     assert res[0].cancelled and src.exists()
     assert [p.name for p in tmp_path.iterdir()] == ["big.bin"]
     class LateCancel(threading.Event):  # becomes set on the 6th check, i.e. mid-stream
@@ -127,7 +116,7 @@ def test_cancel_removes_part_and_keeps_original(tmp_path: Path):
     real = agecli._CHUNK
     agecli._CHUNK = 4096  # many chunks so cancel lands mid-stream
     try:
-        res = jobs.run_jobs([src], "pw", True, cancel=LateCancel())
+        res = jobs.run_jobs([src], "pw", cancel=LateCancel())
     finally:
         agecli._CHUNK = real
     assert res[0].cancelled and src.exists()
@@ -143,30 +132,7 @@ def test_stale_part_files_are_swept(tmp_path: Path):
 
 
 @needs_age
-@needs_nt
-def test_source_cannot_be_changed_during_a_run_with_shredding(tmp_path: Path, monkeypatch):
-    """The file is held from the first read to its removal: an edit attempt in the middle is refused, so what was
-    verified is exactly what is removed."""
-    src = tmp_path / "doc.bin"; src.write_bytes(b"data")
-    real = agecli.decrypt_hash_passphrase
-    refused = []
-
-    def tamper(*a, **k):
-        h = real(*a, **k)
-        try:
-            src.write_bytes(b"data plus edits made meanwhile")
-        except PermissionError as e:
-            refused.append(e)
-        return h
-    monkeypatch.setattr(agecli, "decrypt_hash_passphrase", tamper)
-    out, rep = pipeline.encrypt_verify_shred(src, "pw", shred_original=True)
-    assert refused and rep is not None and rep.warning is None
-    assert not src.exists() and [p.name for p in tmp_path.iterdir()] == ["doc.bin.age"]
-    assert agecli.decrypt_hash_passphrase(out, "pw") == __import__("hashlib").sha256(b"data").hexdigest()
-
-
-@needs_age
-def test_source_changed_during_run_without_shredding_still_fails_the_run(tmp_path: Path, monkeypatch):
+def test_source_changed_during_run_fails_the_run(tmp_path: Path, monkeypatch):
     src = tmp_path / "doc.bin"; src.write_bytes(b"data")
     real = agecli.decrypt_hash_passphrase
 
@@ -176,7 +142,7 @@ def test_source_changed_during_run_without_shredding_still_fails_the_run(tmp_pat
         return h
     monkeypatch.setattr(agecli, "decrypt_hash_passphrase", tamper)
     with pytest.raises(agecli.AgeError) as ei:
-        pipeline.encrypt_verify_shred(src, "pw", shred_original=False)
+        pipeline.encrypt_verify(src, "pw")
     assert ei.value.code == "changed_during_run"
     assert src.read_bytes() == b"data plus edits made meanwhile"
     assert [p.name for p in tmp_path.iterdir()] == ["doc.bin"]
@@ -189,12 +155,12 @@ def test_h1_existing_file_at_part_name_is_not_destroyed(tmp_path: Path, monkeypa
     user = tmp_path / ".doc.bin.age.shiva-part"; user.write_bytes(b"users own file")
     monkeypatch.setattr(output, "part_for", lambda final: user)       # force the collision the random name makes unlikely
     with pytest.raises(FileExistsError):
-        pipeline.encrypt_verify_shred(src, "pw", shred_original=False)
+        pipeline.encrypt_verify(src, "pw")
     assert user.read_bytes() == b"users own file"
 
 
 @needs_age
-def test_h1_published_file_size_is_rechecked_before_shredding_original(tmp_path: Path, monkeypatch):
+def test_h1_published_file_size_is_rechecked(tmp_path: Path, monkeypatch):
     src = tmp_path / "doc.bin"; src.write_bytes(b"data")
     real = output.publish_numbered
 
@@ -204,7 +170,7 @@ def test_h1_published_file_size_is_rechecked_before_shredding_original(tmp_path:
         return final, renamed
     monkeypatch.setattr(output, "publish_numbered", truncating)
     with pytest.raises(agecli.AgeError):
-        pipeline.encrypt_verify_shred(src, "pw", shred_original=True)
+        pipeline.encrypt_verify(src, "pw")
     assert src.read_bytes() == b"data"
 
 
@@ -229,15 +195,6 @@ def test_l1_directory_alternate_stream_is_overwritten(tmp_path: Path):
 
 
 @needs_age
-def test_m4_shred_failure_is_a_warning_not_a_failure(tmp_path: Path, monkeypatch):
-    src = tmp_path / "doc.bin"; src.write_bytes(b"data")
-    monkeypatch.setattr(pipeline.wipe, "shred_held", lambda *a, **k: (_ for _ in ()).throw(PermissionError("busy")))
-    res = jobs.run_jobs([src], "pw", True)
-    assert res[0].ok and res[0].created.exists() and not res[0].original_removed
-    assert "NOT" in res[0].message or "not" in res[0].message
-
-
-@needs_age
 @needs_nt
 def test_m1_unreadable_source_fails_fast_instead_of_hanging(tmp_path: Path):
     import msvcrt
@@ -245,7 +202,7 @@ def test_m1_unreadable_source_fails_fast_instead_of_hanging(tmp_path: Path):
     with open(src, "r+b") as holder:
         msvcrt.locking(holder.fileno(), msvcrt.LK_NBLCK, 50_000)  # byte-range lock: reads fail
         done = {}
-        t = threading.Thread(target=lambda: done.setdefault("r", jobs.run_jobs([src], "pw", False)))
+        t = threading.Thread(target=lambda: done.setdefault("r", jobs.run_jobs([src], "pw")))
         t.start(); t.join(20)
         assert not t.is_alive(), "job hung on a read error"
         holder.seek(0)

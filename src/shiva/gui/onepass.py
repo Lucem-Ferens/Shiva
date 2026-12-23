@@ -66,8 +66,6 @@ class CleanEncryptDialog(QDialog):
         self.reveal = Reveal([self.pwEdit, self.confirmEdit])
 
         self.keyPanel = KeyPanel()
-        # nothing is shredded from this window, so its key file line does not speak of shredding
-        self.keyPanel.keyFile.helperLabel.setText(tr("Needed to verify the encrypted files."))
         self.stack = QStackedWidget(); self.stack.addWidget(pw); self.stack.addWidget(self.keyPanel)
         scroll = QScrollArea(); scroll.setWidgetResizable(True); scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); scroll.setWidget(self.stack)

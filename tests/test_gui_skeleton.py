@@ -120,7 +120,7 @@ def test_drag_over_refused_while_busy_and_cleared_on_leave_and_drop(w):
 def test_nav_button_drop_target_state(w):
     from PySide6.QtCore import QMimeData, QPoint, Qt, QUrl
     from PySide6.QtGui import QDragEnterEvent, QDragLeaveEvent
-    b = w.nav["shred"]
+    b = w.nav["encrypt"]
     md = QMimeData(); md.setUrls([QUrl.fromLocalFile(__file__)])
     b.dragEnterEvent(QDragEnterEvent(QPoint(5, 5), Qt.CopyAction, md, Qt.LeftButton, Qt.NoModifier))
     assert b.property("dropTarget") is True

@@ -1,4 +1,4 @@
-"""Data safety: hidden streams of a single file, what the leftover sweep may touch, checked overwrite writes, age
+"""Data safety: what the leftover sweep may touch, checked overwrite writes, age
 containment and closing the window during a scan."""
 import os
 import time
@@ -9,17 +9,11 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from shiva import agecli, clean_pipeline, errors, folder, heldfile, jobs, output, pipeline, wipe, ui_model, winjob  # noqa: E402
+from shiva import agecli, errors, folder, heldfile, jobs, output, pipeline, wipe, ui_model, winjob  # noqa: E402
 
 needs_age = pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
 needs_nt = pytest.mark.skipif(os.name != "nt", reason="Windows-only")
 PW = "pw-pw-pw-pw"
-
-
-def _png(path: Path) -> Path:
-    from PIL import Image
-    Image.new("RGB", (4, 4), (1, 2, 3)).save(path, "PNG")
-    return path
 
 
 def _with_stream(path: Path, name: str = "notes") -> None:
@@ -27,52 +21,7 @@ def _with_stream(path: Path, name: str = "notes") -> None:
         s.write(b"data only in the stream")
 
 
-# ---------------------------------------------------------------- hidden streams of a single file
-
-@needs_nt
-@needs_age
-def test_encrypt_and_shred_refuses_a_file_with_a_stream_that_would_be_destroyed(tmp_path: Path):
-    f = tmp_path / "a.txt"; f.write_bytes(b"main"); _with_stream(f)
-    with pytest.raises(agecli.AgeError) as ei:
-        pipeline.encrypt_verify_shred(f, PW, shred_original=True)
-    assert ei.value.code == errors.HIDDEN_STREAMS
-    assert f.read_bytes() == b"main" and wipe._named_streams(f) == ["notes"]
-    assert [p.name for p in tmp_path.iterdir()] == ["a.txt"]
-    out, rep = pipeline.encrypt_verify_shred(f, PW, shred_original=False)       # no shredding: nothing is destroyed
-    assert out.exists() and rep is None and wipe._named_streams(f) == ["notes"]
-
-
-@needs_nt
-@needs_age
-def test_clean_encrypt_and_shred_refuses_a_file_with_a_stream(tmp_path: Path):
-    f = _png(tmp_path / "a.png"); _with_stream(f)
-    with pytest.raises(agecli.AgeError) as ei:
-        clean_pipeline.clean_encrypt_verify_shred(f, PW, shred_original=True)
-    assert ei.value.code == errors.HIDDEN_STREAMS and f.exists() and wipe._named_streams(f) == ["notes"]
-    assert [p.name for p in tmp_path.iterdir()] == ["a.png"]
-
-
-@needs_nt
-@needs_age
-def test_the_download_mark_alone_does_not_stop_shredding(tmp_path: Path):
-    f = tmp_path / "a.txt"; f.write_bytes(b"main"); _with_stream(f, "Zone.Identifier")
-    out, rep = pipeline.encrypt_verify_shred(f, PW, shred_original=True)
-    assert out.exists() and not f.exists() and rep is not None and rep.warning is None
-
-
-@needs_nt
-@needs_age
-def test_the_folder_refusal_has_the_same_code_and_row_as_the_file_refusal(tmp_path: Path):
-    src = tmp_path / "d"; src.mkdir(); (src / "a.txt").write_bytes(b"x"); _with_stream(src / "a.txt")
-    with pytest.raises(folder.FolderRefused) as ei:
-        folder.encrypt_folder_verify_shred(src, PW, shred_original=True)
-    assert ei.value.code == errors.HIDDEN_STREAMS
-    row = ui_model.result_row(jobs.failure(src, ei.value), "encrypt")
-    assert row.status == "Failed" and "hidden data" in row.text and "Turn off shredding" in row.text
-
-
-@pytest.mark.parametrize("exc, code", [(agecli.AgeError("x", errors.HIDDEN_STREAMS), "hidden_streams"),
-                                       (agecli.AgeError("x", errors.NOT_CONTAINED), "not_contained")])
+@pytest.mark.parametrize("exc, code", [(agecli.AgeError("x", errors.NOT_CONTAINED), "not_contained")])
 def test_new_failure_codes_reach_the_row(exc, code):
     assert errors.classify(exc)[0] == code and code in ui_model.FAIL_TEXT
 
@@ -160,7 +109,7 @@ def test_a_running_job_survives_a_second_sweep_and_leaves_no_part_behind(tmp_pat
         seen.append(output.sweep_stale_parts(tmp_path))          # the part is fresh: a sweep must not take it
         return real(part, *a, **k)
     monkeypatch.setattr(agecli, "decrypt_hash_passphrase", sweep_between_steps)
-    out, _ = pipeline.encrypt_verify_shred(f, PW, shred_original=False)
+    out = pipeline.encrypt_verify(f, PW)
     assert seen == [0] and out.exists() and [p.name for p in tmp_path.iterdir()] == ["a.bin", "a.bin.age"]
 
 
@@ -226,12 +175,12 @@ def test_a_write_that_takes_nothing_stops_before_truncating_and_the_file_is_kept
 
 
 @needs_nt
-def test_a_failed_overwrite_of_a_stream_stops_before_the_main_stream_and_a_job_row_is_not_done(tmp_path: Path, monkeypatch):
+def test_a_failed_overwrite_of_a_stream_stops_before_the_main_stream(tmp_path: Path, monkeypatch):
     f = tmp_path / "s.bin"; f.write_bytes(b"main data"); _with_stream(f)
     made = _patch_open(monkeypatch, lambda n, call: 0)
-    from shiva import steps
-    r = steps._shred_only(f)
-    assert not r.ok and f.exists() and f.read_bytes() == b"main data" and len(made) >= 1
+    with pytest.raises(OSError, match="incomplete"):
+        wipe.shred_file(f)
+    assert f.exists() and f.read_bytes() == b"main data" and len(made) >= 1
     assert not any(m.truncated for m in made)
 
 
@@ -271,7 +220,7 @@ def test_age_that_cannot_be_contained_is_stopped_before_it_works_and_nothing_is_
     f = tmp_path / "a.bin"; f.write_bytes(b"data" * 1000)
     monkeypatch.setattr(winjob, "adopt", lambda proc: False)
     with pytest.raises(agecli.AgeError) as ei:
-        pipeline.encrypt_verify_shred(f, PW, shred_original=True)
+        pipeline.encrypt_verify(f, PW)
     assert ei.value.code == errors.NOT_CONTAINED and f.read_bytes() == b"data" * 1000
     assert [p.name for p in tmp_path.iterdir()] == ["a.bin"]
     row = ui_model.result_row(jobs.failure(f, ei.value), "encrypt")

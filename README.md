@@ -4,7 +4,7 @@
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![Status: early, 0.5.0](https://img.shields.io/badge/status-early%200.5.0-orange)
 
-Check PDFs for text that people do not see, clean metadata, encrypt and shred files, from one small portable Windows window.
+Check PDFs for text that people do not see, clean metadata and encrypt files, from one small portable Windows window.
 
 > **Early version (0.5.0). Do not use it on important files.** Expect defects and keep a separate copy of anything you
 > process. See [Limits](#limits).
@@ -15,8 +15,7 @@ Check PDFs for text that people do not see, clean metadata, encrypt and shred fi
 - **Encrypt** files and folders with [age](https://github.com/FiloSottile/age): a password, or recipients' public keys
   (standard, post-quantum, SSH). The unmodified official age programs do the encryption; the results are ordinary age
   files.
-- **Shred** files and folders: one overwrite pass, then delete (best effort).
-- Combine them when you want: clean and encrypt in one step, or encrypt the cleaned copies afterwards. Shredding after encryption happens only after a trial decrypt matches, and is off by default.
+- Combine them when you want: clean and encrypt in one step, or encrypt the cleaned copies afterwards. The files you list always stay where they are.
 
 Supported formats: [`docs/formats.md`](docs/formats.md).
 
@@ -42,15 +41,15 @@ Shiva relies on established open-source projects where they fit:
 | [EFF Large Wordlist](https://www.eff.org/dice) | Random-word passwords |
 | [Qt for Python](https://doc.qt.io/qtforpython-6/) | The window |
 
-Third-party downloads are pinned by hash. Other parts, shredding among them, are Shiva's own code. Shiva has not been
+Third-party downloads are pinned by hash. Other parts are Shiva's own code. Shiva has not been
 independently audited, and these projects do not endorse it.
 
 ## Limits
 
 Full list: [`docs/threat-model.md`](docs/threat-model.md).
 
-- **Shredding is best effort.** On SSDs, NTFS (journal), shadow copies and cloud-synced folders, overwritten data can
-  survive. Full-disk encryption is the stronger protection.
+- **Shiva does not delete your files.** After encrypting, the originals and cleaned copies are still there, not encrypted. Shiva overwrites
+  and deletes only its own temporary files; on most drives, traces can survive. Full-disk encryption protects deleted data while the drive is locked.
 - **The check finds only what it looks for.** For example, it misses a font that shows one letter and reads as another, or a changed reading
   order. "No hidden text found" is about these checks only. Details: [`docs/formats.md`](docs/formats.md#check-for-hidden-text).
 - **Cleaning removes only what it knows about.** Visible content, watermarks, pixel-noise fingerprints, file names, sizes

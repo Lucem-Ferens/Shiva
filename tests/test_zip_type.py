@@ -97,7 +97,7 @@ def test_a_document_is_never_encrypted_uncleaned_because_its_type_was_wrong(tmp_
     p = tmp_path / "a.docx"
     p.write_bytes(pack({"[Content_Types].xml": "<broken", "word/document.xml": "x"}))
     with pytest.raises(CleanError):
-        clean_pipeline.clean_encrypt_verify_shred(p, "pw", allow_unclean=True)
+        clean_pipeline.clean_encrypt_verify(p, "pw", allow_unclean=True)
     assert [x.name for x in tmp_path.iterdir()] == ["a.docx"]
 
 

@@ -1,4 +1,4 @@
-"""The Clean results hand their copies to the Encrypt page; shredding a copy is its own choice and its own wording."""
+"""The Clean results hand their copies to the Encrypt page, which never calls a copy an original."""
 import os
 import time
 
@@ -56,7 +56,7 @@ def _clean_results(w, tmp_path, unclean=True):
     p = w.pages["clean"]
     w.add_paths(files, "clean"); w.wait_for_probes()
     p.set_running(p.run_rows()); p._stop_ticker()
-    p.show_results([JobResult(src, True, "", created=copy, created_sha256="ab" * 32)], [])
+    p.show_results([JobResult(src, True, "", created=copy)], [])
     return p, src, copy
 
 
@@ -86,53 +86,9 @@ def test_hand_off_lists_the_copies_and_marks_them(w, tmp_path, include):
     e = _enc(w)
     names = [r.path.name for r in e.rows]
     assert w.current_tab() == "encrypt" and names == [copy.name] + (["notes.bin"] if include else [])
-    assert e.copies == {m.path_key(copy): "ab" * 32}
+    assert e.copies == {m.path_key(copy)}
     assert e.fileTable.item(0, 4).text() == "Cleaned copy."
     assert QApplication.focusWidget() is e.pwEdit and p.mode == "results"
-
-
-def test_existing_rows_are_kept_and_the_two_choices_cover_their_own_rows(w, tmp_path):
-    keep = tmp_path / "keep.bin"; keep.write_bytes(b"k")
-    w.add_paths([keep], "encrypt"); w.wait_for_probes()
-    p, _src, copy = _clean_results(w, tmp_path, unclean=False)
-    p.encryptCopiesBtn.click()
-    e = _enc(w)
-    assert [r.path.name for r in e.rows] == ["keep.bin", copy.name]
-    assert e.shredCopiesCheck.isVisibleTo(e) and not e.shredCopiesCheck.isChecked() and not e.shredAfterCheck.isChecked()
-    assert "originals of the other files" in e.shredAfterCheck.text()
-    e.shredAfterCheck.setChecked(True)
-    o = e.build_options()
-    assert o.shred and not o.shred_copies and o.copies == {str(copy): "ab" * 32}
-    e.shredAfterCheck.setChecked(False); e.shredCopiesCheck.setChecked(True); w.wait_for_probes()
-    o = e.build_options()
-    assert o.shred_copies and not o.shred and o.copies
-    e.pwEdit.setText(PW); e.pwConfirmEdit.setText(PW)
-    assert e.primaryBtn.text() == "Encrypt 2 items and shred 1..."
-
-
-def test_the_copies_choice_alone_asks_before_shredding(w, tmp_path, monkeypatch):
-    p, _src, copy = _clean_results(w, tmp_path, unclean=False)
-    p.encryptCopiesBtn.click()
-    e = _enc(w)
-    assert not e.shredAfterCheck.isVisibleTo(e)        # only copies are listed
-    e.shredCopiesCheck.setChecked(True); w.wait_for_probes()
-    e.pwEdit.setText(PW); e.pwConfirmEdit.setText(PW)
-    asked = []
-    monkeypatch.setattr(w, "confirm_shred", lambda items, notes, changes, opts, tips=None: asked.append(items) or False)
-    w.start()
-    assert len(asked) == 1 and any(copy.name in i for i in asked[0]) and copy.exists() and not w.busy
-    assert m.shred_dialog_text(False, True, 1, shreds="copies")[0] == "Shred 1 cleaned copy after encrypting?"
-
-
-def test_a_copy_the_options_do_not_list_stops_the_run(w, tmp_path, monkeypatch):
-    p, _src, copy = _clean_results(w, tmp_path, unclean=False)
-    p.encryptCopiesBtn.click()
-    e = _enc(w)
-    e.pwEdit.setText(PW); e.pwConfirmEdit.setText(PW)
-    opts = e.build_options(); opts.copies = {}; opts.shred = True
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: pytest.fail("must refuse first"))
-    w.begin_run(e, opts, e.run_rows())
-    assert not w.busy and copy.exists() and "could not be matched" in w.statusLine.text()
 
 
 def test_the_mark_stays_while_listed_and_goes_with_the_row(w, tmp_path):
@@ -261,20 +217,6 @@ def test_a_copy_deleted_after_the_run_is_counted_not_listed(w, tmp_path):
     assert not _enc(w).rows and "1 file not found." in w.statusLine.text()
 
 
-def test_rows_of_a_copy_never_call_it_an_original():
-    from pathlib import Path
-    r = JobResult(Path("a.cleaned.jpg"), True, "", created=Path("a.cleaned.jpg.age"), original_removed=True,
-                  shred_attempted=True)
-    row = m.result_row(r, "encrypt", frozenset({"shred"}), copy=True)
-    assert "Cleaned copy shredded (best effort)." in row.text and "Original" not in row.text
-    assert any(x.startswith("Cleaned copy shredded (best effort): yes") for x in row.details)
-    kept = JobResult(Path("a.cleaned.jpg"), True, "", created=Path("a.cleaned.jpg.age"), shred_attempted=True,
-                     original_untouched=True)
-    row = m.result_row(kept, "encrypt", frozenset({"shred"}), copy=True)
-    assert row.status == "Warning" and "Cleaned copy kept (not shredded" in row.text
-    assert any("not shredded" in x for x in row.details) and not any("not completely" in x for x in row.details)
-
-
 def test_the_mark_survives_a_language_switch(w, tmp_path, monkeypatch):
     from shiva import i18n, settings
     monkeypatch.setattr(settings, "save", lambda *a: True)
@@ -286,25 +228,10 @@ def test_the_mark_survives_a_language_switch(w, tmp_path, monkeypatch):
         from shiva.gui import window
         new = window._KEEP[-1]
         e = _enc(new)
-        assert e.copies == {m.path_key(copy): "ab" * 32} and e.shredCopiesCheck.isVisibleTo(e)
-        e.shredCopiesCheck.setChecked(True); new.wait_for_probes()
-        assert e.build_options().copies == {str(copy): "ab" * 32}
+        assert e.copies == {m.path_key(copy)} and e.fileTable.item(0, 4).text() == "Cleaned copy."
         new._pool.shutdown(wait=False, cancel_futures=True); new.close()
     finally:
         i18n.uninstall()
-
-
-def test_a_folder_holding_a_listed_copy_is_not_shredded(w, tmp_path, monkeypatch):
-    d = tmp_path / "d"; d.mkdir()
-    p, _src, copy = _clean_results(w, d, unclean=False)
-    w.add_paths([d], "encrypt"); w.wait_for_probes()
-    p.encryptCopiesBtn.click()
-    e = _enc(w)
-    e.shredAfterCheck.setChecked(True); w.wait_for_probes()
-    e.pwEdit.setText(PW); e.pwConfirmEdit.setText(PW)
-    monkeypatch.setattr(w, "confirm_shred", lambda *a, **k: pytest.fail("must refuse first"))
-    w.start()
-    assert not w.busy and copy.exists() and "inside a folder" in w.statusLine.text()
 
 
 def test_hand_off_into_a_list_of_encrypted_files_switches_to_encrypt(w, tmp_path):
@@ -318,14 +245,32 @@ def test_hand_off_into_a_list_of_encrypted_files_switches_to_encrypt(w, tmp_path
     assert e.cryptMode == "encrypt" and row.info.status == "Ready" and e.copies
 
 
-def test_the_confirmation_names_uncleaned_files_whose_metadata_stays(w, tmp_path, monkeypatch):
-    p, _src, _copy = _clean_results(w, tmp_path)
-    p.includeUncleanCheck.setChecked(True)
+def test_rows_already_listed_are_kept(w, tmp_path):
+    keep = tmp_path / "keep.bin"; keep.write_bytes(b"k")
+    w.add_paths([keep], "encrypt"); w.wait_for_probes()
+    p, _src, copy = _clean_results(w, tmp_path, unclean=False)
     p.encryptCopiesBtn.click()
     e = _enc(w)
-    e.shredAfterCheck.setChecked(True); w.wait_for_probes()
+    assert [r.path.name for r in e.rows] == ["keep.bin", copy.name]
     e.pwEdit.setText(PW); e.pwConfirmEdit.setText(PW)
-    asked = []
-    monkeypatch.setattr(w, "confirm_shred", lambda items, notes, changes, opts, tips=None: asked.append(notes) or False)
-    w.start()
-    assert len(asked) == 1 and "Not cleaned, metadata stays: notes.bin" in asked[0]
+    assert e.primaryBtn.text() == "Encrypt 2 items"
+
+
+def test_rows_of_a_copy_never_call_it_an_original():
+    from pathlib import Path
+    r = JobResult(Path("a.cleaned.jpg"), True, "", created=Path("a.cleaned.jpg.age"))
+    assert "Cleaned copy kept." in m.result_row(r, "encrypt", copy=True).text
+    bad = m.result_row(JobResult(Path("a.cleaned.jpg"), False, "x", error_kind="error"), "encrypt", copy=True)
+    assert "Cleaned copy unchanged." in bad.text and "Original" not in bad.text
+
+
+@needs_age
+def test_an_encrypted_copy_and_its_original_stay_and_the_banner_says_so_once(w, tmp_path):
+    p, src, copy = _clean_results(w, tmp_path, unclean=False)
+    before = src.read_bytes(), copy.read_bytes()
+    p.encryptCopiesBtn.click()
+    e = _enc(w)
+    e.pwEdit.setText(PW); e.pwConfirmEdit.setText(PW)
+    w.start(); _finish(w)
+    assert (tmp_path / "a.cleaned.jpg.age").exists() and (src.read_bytes(), copy.read_bytes()) == before
+    assert e.resultBanner.text().count(m.KEPT_NOTE) == 1

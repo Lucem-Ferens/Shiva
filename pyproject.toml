@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "shiva"
 version = "0.6.0.dev1"
-description = "Windows portable tool: metadata cleaning, age encryption, file shredding"
+description = "Windows portable tool: find hidden text, clean metadata, encrypt with age"
 requires-python = ">=3.12"
 license = { text = "GPL-3.0-or-later" }
 dependencies = ["PySide6-Essentials>=6.12", "Pillow>=13.0", "pikepdf>=10.18", "pypdfium2>=5.15.2"]

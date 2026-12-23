@@ -7,33 +7,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
-CLEAN, ENCRYPT, VERIFY, SHRED = "clean", "encrypt", "verify", "shred"
-DONE, FAILED, CANCELLED, SKIPPED, NOT_STARTED, ATTEMPTED = (
-    "done", "failed", "cancelled", "skipped", "not_started", "attempted")
-
-
-def shred_plan(path, opts) -> tuple[bool, str | None]:
-    """(shred this item after encrypting, SHA-256 it must still have). A cleaned copy listed in opts.copies follows
-    opts.shred_copies alone and is always checked against its hash; every other item follows opts.shred."""
-    expected = getattr(opts, "copies", {}).get(str(path)) if opts.encrypt and not opts.clean else None
-    if expected is None:
-        return opts.shred, None
-    return (True, expected) if opts.shred_copies else (False, None)
+CLEAN, ENCRYPT, VERIFY = "clean", "encrypt", "verify"
+DONE, FAILED, CANCELLED, SKIPPED, NOT_STARTED = "done", "failed", "cancelled", "skipped", "not_started"
 
 
 def planned(path, opts) -> tuple[str, ...]:
     """The stages a run would pass for this item, from the options only (no file access)."""
     if Path(path).suffix.lower() == ".age":
-        if opts.decrypt_age:
-            return ()
-        return (SHRED,) if opts.shred and not opts.clean and not opts.encrypt else ()
+        return ()
     out: list[str] = []
     if opts.clean:
         out.append(CLEAN)
     if opts.encrypt:
         out += [ENCRYPT, VERIFY]
-    if shred_plan(path, opts)[0]:
-        out.append(SHRED)
     return tuple(out)
 
 
@@ -80,8 +66,6 @@ class Recorder:
                     state = DONE
                 elif name in skipped:
                     state = SKIPPED
-                elif name == SHRED and name in began:
-                    state = ATTEMPTED
                 elif name in began:
                     state = (CANCELLED if res.cancelled else FAILED) if not res.ok else DONE
                 else:

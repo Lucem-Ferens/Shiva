@@ -19,15 +19,13 @@ def _states():
 
 def _expected(tab, mode, ticks, fmts):
     """The rule written a second time: a setting exists only while a listed file has that format."""
-    shred = ticks["shred_after"] and tab == "encrypt" and mode == "encrypt"
-    st = {tab} | ({"shred"} if shred else set())
+    st = {tab}
     on = fmts if "clean" in st else frozenset()
     images = on & {"jpeg", "png", "gif", "webp", "tiff"}
     holders = on & {"jpeg", "webp", "docx", "zip"}
     parts = on & {"docx", "zip"}
     lossless = bool(holders) and ticks["keep_quality"]
     return {
-        "shred": shred,
         "out": bool(st & {"clean", "encrypt"}) and ticks["out"],
         "unknown": "keep" if parts and ticks["keep_parts"] else "omit" if parts and ticks["omit_parts"] else "abort",
         "jpeg_mode": "lossless" if lossless else "reencode",
@@ -54,23 +52,10 @@ def test_not_shown_or_not_enabled_is_never_live_and_decisions_match():
         # the re-encode warning: shown iff cleaning runs, a listed file may hold such an image, and the data is not kept as is
         assert v.shown["reencode_hint"] == old["warn"] == v.enabled["reencode_hint"]
         live = v.live
-        assert live["shred_after"] == old["shred"]
         assert live["out"] == old["out"]
         assert ("keep" if live["keep_parts"] else "omit" if live["omit_parts"] else "abort") == old["unknown"]
         assert ("lossless" if live["keep_quality"] else "reencode") == old["jpeg_mode"]
         assert live["keep_orient"] == old["orient"] and live["chroma420"] == old["chroma"]
         assert live["keep_icc"] == old["icc"]
         n += 1
-    assert n == 3 * 2 * len(FMTS) * 2 ** len(NAMES)
-
-
-def test_shred_page_has_no_options():
-    v = m.option_view("shred", "encrypt", {n: True for n in NAMES}, m.OptionFacts(frozenset({"jpeg", "docx"})))
-    assert not any(v.live.values()) and not any(v.shown[n] for n in NAMES)
-
-
-def test_shred_after_exists_only_on_the_encrypt_page():
-    v = m.option_view("clean", "encrypt", {"shred_after": True}, m.OptionFacts())
-    assert not v.shown["shred_after"] and not v.live["shred_after"]
-    v = m.option_view("encrypt", "decrypt", {"shred_after": True}, m.OptionFacts())
-    assert not v.shown["shred_after"] and not v.shown["shred_after_reason"]   # nothing to shred after a decrypt
+    assert n == len(m.TABS) * 2 * len(FMTS) * 2 ** len(NAMES)

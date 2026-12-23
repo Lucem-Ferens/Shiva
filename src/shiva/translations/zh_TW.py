@@ -4,8 +4,8 @@ Conventions
 - One key = one line or one sentence (the engine in shiva/i18n.py splits text into lines and sentences).
 - %1, %2 ... are placeholders filled after translation; %T1 also translates the captured text (lists allowed).
 - %U stands for a count such as "3 files" (the unit:* entries below give the noun); keys may contain it.
-- Terms: 清理=Clean, 加密=Encrypt, 解密=Decrypt, 銷毀=Shred (覆寫並刪除), 密碼=password, 中繼資料=metadata.
-- Never "安全刪除": shredding is best-effort (盡力而為).
+- Terms: 清理=Clean, 加密=Encrypt, 解密=Decrypt, 密碼=password, 中繼資料=metadata.
+- Never "安全刪除": overwriting is best effort (盡力而為).
 Engine strings are imported from their modules wherever possible so the keys cannot drift."""
 from __future__ import annotations
 
@@ -40,30 +40,29 @@ def _many(pairs: dict[str, str]) -> None:
 
 # ------------------------------------------------------------------ counts
 _many({
-    "unit:file": "%1 個檔案", "unit:item": "%1 個項目", "unit:character": "%1 個字元", "unit:original": "%1 個原始檔",
+    "unit:file": "%1 個檔案", "unit:item": "%1 個項目", "unit:character": "%1 個字元",
 })
 
 # ------------------------------------------------------------------ window, pages, controls (gui.py)
 _many({
     "Clean metadata": "清理中繼資料", "Images, PDF, Office, audio, ZIP": "圖片、PDF、Office、音訊、ZIP",
     "Encrypt": "加密", "Files and folders": "檔案與資料夾",
-    "Shred": "銷毀", "Overwrite and delete": "覆寫並刪除",
     "Settings": "設定", "Language and saved choices": "語言與已儲存的選擇", "About": "關於", "Version and licence": "版本與授權",
     "Apply": "套用", "Choose another language.": "選擇其他語言。", "Saved choices": "已儲存的選擇",
     "File lists are kept.": "檔案清單會保留。", "Results, options, passwords and keys are reset.": "結果、選項、密碼與金鑰都會重設。",
     "Version %1": "版本 %1", "(early version)": "（早期版本）", "Show third-party notices": "顯示第三方聲明",
     "Third-party notices couldn't be opened.": "無法開啟第三方聲明。", "See %1 in the program folder.": "請見程式資料夾中的 %1。",
-    "Files can't be added here.": "這裡無法加入檔案。", "Choose Clean metadata, Encrypt or Shred.": "選擇「清理中繼資料」、「加密」或「銷毀」。",
+    "Files can't be added here.": "這裡無法加入檔案。", "Choose Check, Clean metadata or Encrypt.": "選擇「檢查」、「清理中繼資料」或「加密」。",
+    "Check PDFs for hidden text, clean file metadata, and encrypt and decrypt with age.": "檢查 PDF 中的隱藏文字、清理檔案的中繼資料，並以 age 加密與解密。",
+    "Used to verify the encrypted files.": "用來驗證加密後的檔案。",
     "This window keeps its language until you restart.": "重新啟動前，這個視窗會維持目前的語言。",
     "The settings file can't be deleted.": "無法刪除設定檔。",
     "The language is used for this run only.": "語言只在這次執行有效。", "The settings file can't be written.": "無法寫入設定檔。",
-    "Clean": "清理", "Decrypt": "解密", "Shred originals": "銷毀原始檔",
-    "Encrypt the cleaned copies": "加密清理後的副本",
-    "Shred the originals after a verified encryption": "加密並驗證無誤後，銷毀原始檔",
+    "Clean": "清理", "Decrypt": "解密",
     "Ready": "就緒",
     "Encrypt files": "加密檔案", "Decrypt .age files": "解密 .age 檔案",
     "&Add files...": "加入檔案(&A)...", "Add files": "加入檔案", "Add &folder...": "加入資料夾(&F)...",
-    "Add folder": "加入資料夾", "Clear list": "清除清單", "Remove selected": "移除所選", "Show technical details": "顯示技術細節", "Old data of the original may stay on the drive.": "原始檔的舊資料可能留在磁碟上。", "More": "更多", "Language": "語言", "System default": "系統預設", "Not available yet.": "尚未提供。", "Reset saved choices": "重設已儲存的選擇", "Saved choices were reset.": "已儲存的選擇已重設。", "Saved choices could not be reset.": "無法重設已儲存的選擇。", "Clean file metadata, encrypt and decrypt with age, and shred files (best effort).": "清理檔案中繼資料、用 age 加密與解密，以及銷毀檔案（盡力而為）。", "Free software, licence GPL-3.0-or-later.": "自由軟體，授權為 GPL-3.0-or-later。", "Warning:": "警告：", "Failed:": "失敗：", "Result of the run": "執行結果", "Drop files to add them": "拖放檔案即可加入",
+    "Add folder": "加入資料夾", "Clear list": "清除清單", "Remove selected": "移除所選", "Show technical details": "顯示技術細節", "More": "更多", "Language": "語言", "System default": "系統預設", "Not available yet.": "尚未提供。", "Reset saved choices": "重設已儲存的選擇", "Saved choices were reset.": "已儲存的選擇已重設。", "Saved choices could not be reset.": "無法重設已儲存的選擇。", "Free software, licence GPL-3.0-or-later.": "自由軟體，授權為 GPL-3.0-or-later。", "Warning:": "警告：", "Failed:": "失敗：", "Result of the run": "執行結果", "Drop files to add them": "拖放檔案即可加入",
     "Folders can't be cleaned yet.": "目前還不能清理資料夾。",
     "Add files to clean": "加入要清理的檔案",
     "Drop files here.": "把檔案拖放到這裡。",
@@ -71,8 +70,6 @@ _many({
     "Cleaned copies are saved next to the originals.": "清理後的副本會存放在原始檔旁邊。",
     "Add files or folders to encrypt": "加入要加密的檔案或資料夾",
     "Drop anything here. To open .age files, choose Decrypt above.": "可以把任何東西拖放到這裡。要開啟 .age 檔案，選上方的「解密」。",
-    "Add files or folders to shred": "加入要銷毀的檔案或資料夾",
-    "Items are overwritten and deleted. This can't be undone.": "項目會先覆寫再刪除，無法復原。",
     "Add .age files to decrypt": "加入要解密的 .age 檔案",
     "Drop files ending in .age here.": "把副檔名為 .age 的檔案拖放到這裡。",
     "You need the password or key file they were encrypted with.": "需要加密時使用的密碼或私鑰檔。",
@@ -93,8 +90,6 @@ _many({
     "Documents and archives (%U)": "文件與壓縮檔（%U）",
     "Also applies to pictures inside documents and archives.": "也適用於文件與壓縮檔內的圖片。",
     "After encrypting": "加密之後",
-    "Tick \"Encrypt the cleaned copies\" first.": "先勾選「加密清理後的副本」。",
-    "Available when you encrypt.": "加密時才能使用。",
     "JPEG: keep the rotation tag": "JPEG：保留旋轉標記",
     "Other Exif data is still removed.": "其他 Exif 資料仍會移除。",
     "Keep the colour profile": "保留色彩描述檔",
@@ -140,10 +135,9 @@ _many({
     "Repeat password": "再次輸入密碼", "Password match": "兩次密碼是否相符",
     "Why the button is disabled": "按鈕無法使用的原因", "&Cancel": "取消(&C)", "Cancel": "取消",
     "Cancel the run": "取消這次執行", "Back to list": "回到清單",
-    "Items affected": "受影響的項目", "Why overwriting may not work here:": "覆寫在這裡可能無效的原因：",
     "(folder)": "(資料夾)", "Folder": "資料夾", "File": "檔案", "Counting...": "計算中...", "%N1 items": "%1 個項目",
     "✓ Done": "✓ 完成", "⚠ Warning": "⚠ 警告", "✗ Failed": "✗ 失敗", "– Skipped": "– 已略過",
-    "⊘ Cancelled": "⊘ 已取消", "✗ Not fully shredded": "✗ 未完全銷毀",
+    "⊘ Cancelled": "⊘ 已取消",
     "Processed": "已處理", "Working...": "處理中...", "Waiting": "等待中", "Finishing...": "即將完成...",
     "Working on %N1 of %N2: %3": "正在處理第 %1 個，共 %2 個：%3", "%N1 s": "%1 秒", "Stops after the current item.": "目前這一項完成後停止。",
     "Wait for the current run to finish.": "等目前的執行完成。", "Nothing to do.": "沒有可以執行的事。",
@@ -156,10 +150,7 @@ _many({
     "%T1 Nothing was changed.": "%1沒有任何變更。",
     'Drop anything here.': '把任何東西拖放到這裡。',
     "If you lose this password, the files can't be opened.": '密碼遺失就無法開啟檔案。',
-    'Shredding starts only after a trial decrypt passes.': '通過試解密驗證後才會銷毀。',
     'Warning: %1': '警告：%1',
-    'Needed to verify the encrypted files and to shred.': '驗證加密檔案與銷毀時需要。',
-    'Needed to verify the encrypted files.': '驗證加密檔案時需要。',
     'English words: type them with an English keyboard.': '單字為英文，用英文輸入法輸入。',
     'Warning: other programs can read a copied password.': '警告：其他程式能讀取複製的密碼。',
     'Copying lets other programs read the password. Windows may also keep it in clipboard history (Win+V) or sync it to other devices. Shiva asks Windows not to, and removes the password from the clipboard after %1 seconds if it is still there.': '複製後，其他程式能讀取這個密碼。Windows 也可能把它保留在剪貼簿歷程記錄 (Win+V)，或同步到其他裝置。Shiva 會要求 Windows 不要這樣做；若密碼仍在剪貼簿中，會在 %1 秒後清除。',
@@ -173,7 +164,6 @@ _many({
     "Retry failed files...": "重試失敗的檔案...",
     "Cancelling after the current item...": "將在目前的項目處理完後取消...",
     "Closing after the current item...": "將在目前的項目處理完後關閉...",
-    "Files that can't be cleaned are encrypted but their originals are never shredded.": "無法清理的檔案會被加密，但它們的原始檔絕不會被銷毀。",
     "%1 - not supported yet": "%1 - 目前尚不支援", "%1 (%N2 items)": "%1（%2 個項目）",
     "%1 (%N2+ items)": "%1（%2+ 個項目）",
     "No result. The state of this item is unknown. See details.": "沒有結果。無法確定此項目的狀態。請見詳細資料。",
@@ -207,10 +197,6 @@ _many({
         "連結、書籤、表單欄位、附件與註解都會消失（看得見的註解會留在圖片裡）",
     "The file is usually larger, and small text may look less sharp": "檔案通常會變大，小字可能比較不清晰",
     "All other items in this list are removed too": "這份清單中的其他項目也會一併移除",
-    "Save readable copies here?": "要把可讀的副本存放在這裡嗎？",
-    "Results will be saved in %1.": "結果會存放在 %1。",
-    "Unlike the originals, these copies are not encrypted.": "和原始檔不同，這些副本沒有加密。",
-    "Save here": "存放在這裡",
     "Keep parts that cannot be cleaned?": "要保留無法清理的部分嗎？",
     "Parts of an archive or document that Shiva cannot clean will be copied unchanged.": "壓縮檔或文件中 Shiva 無法清理的部分會原封不動地複製。",
     "They may still contain personal metadata.": "它們仍可能含有個人的中繼資料。",
@@ -218,9 +204,7 @@ _many({
     "Keep parts and clean": "保留這些部分並清理",
     "Encrypt %U without cleaning?": "要在不清理的情況下加密 %U嗎？",
     "Shiva can't clean these, so their metadata stays inside the encrypted files.": "Shiva 無法清理這些檔案，所以它們的中繼資料會留在加密檔案裡面。",
-    "Their originals will not be shredded.": "它們的原始檔不會被銷毀。",
     "Encrypt anyway": "仍要加密",
-    "%1: will also remove %T2 (changes content).": "%1：也會移除 %2（會改變內容）。",
 })
 
 # ------------------------------------------------------------------ ui_model.py: row notes, statuses, buttons
@@ -233,12 +217,6 @@ _many({
     "Switch to Encrypt": "切換到加密", "Switch to Decrypt": "切換到解密",
     "Will be decrypted.": "會解密。", "Will be encrypted.": "會加密。",
     "Also inside a listed folder.": "同時也在清單中的資料夾內。",
-    "Will be shredded.": "會銷毀。",
-    "This is a whole drive.": "這是整個磁碟。", "Shred files or folders inside it instead.": "改為銷毀其中的檔案或資料夾。",
-    "This is your user folder.": "這是您的使用者資料夾。",
-    "This is a system folder.": "這是系統資料夾。", "Shred your own files instead.": "改為銷毀您自己的檔案。",
-    "Shiva runs from this folder.": "Shiva 正從這個資料夾執行。", "Shred files somewhere else.": "改為銷毀其他位置的檔案。",
-    "Not shredded: %M1 Nothing was changed.": "未銷毀：%1沒有任何變更。",
     "Windows would not list the hidden data streams of %R1 (error %N2).": "Windows 無法列出 %1 的隱藏資料流（錯誤 %2）。",
     "Already encrypted. Use Decrypt on the Encrypt page.": "已加密。到「加密」頁面使用「解密」。",
     "Online-only cloud file. Make it available offline first.": "僅存在雲端的檔案。先設為可離線使用。",
@@ -246,12 +224,7 @@ _many({
     "Metadata stays if encrypted.": "加密後中繼資料仍會保留。",
     "Not supported yet.": "目前尚不支援。", "Not supported.": "不支援。",
     "Will be cleaned.": "會清理。", "Will be cleaned and encrypted.": "會清理並加密。",
-    "Will be cleaned, then its original shredded.": "會清理，然後銷毀其原始檔。",
-    "Will be encrypted, then its original shredded.": "會加密，然後銷毀其原始檔。",
-    "Will be cleaned and encrypted, then its original shredded.": "會清理並加密，然後銷毀其原始檔。",
     "Cloud-synced folder: copies may stay online": "雲端同步資料夾：副本可能留在線上",
-    "SSD: overwriting can't be guaranteed": "SSD：無法保證覆寫有效",
-    "Removable drive: overwriting can't be guaranteed": "卸除式磁碟：無法保證覆寫有效",
     "Network drive: copies may stay on the server": "網路磁碟：副本可能留在伺服器上",
     "Drive type unknown": "磁碟類型不明",
     "File larger than %1 MB cannot be cleaned yet": "大於 %1 MB 的檔案目前還不能清理",
@@ -260,8 +233,6 @@ _many({
     "Length: %U": "長度：%U",
     "⚠ Warning: short password. Use 8 or more characters.": "⚠ 警告：密碼太短。使用 8 個字元以上。",
     "✓ Passwords match": "✓ 兩次密碼相符", "✗ Passwords do not match": "✗ 兩次密碼不相符",
-    "Shred the cleaned copies after a verified encryption": "加密並驗證無誤後，銷毀清理後的副本",
-    "Shred the originals of the other files after a verified encryption": "加密並驗證無誤後，銷毀其他檔案的原始檔",
     "Encrypt copies...": "加密副本...",
     "Encrypt files...": "加密檔案...",
     "Include files that can't be cleaned": "一併加入無法清理的檔案",
@@ -273,38 +244,11 @@ _many({
     "Cleaned copy.": "清理後的副本。",
     "Not cleaned.": "未清理。",
     "Metadata stays.": "中繼資料會保留。",
-    "A cleaned copy in the list could not be matched.": "清單中有一個清理後的副本對不上紀錄。",
-    "Cleaned copies: %1": "清理後的副本：%1",
-    "Shred 1 cleaned copy after encrypting?": "加密後要銷毀 1 個清理後的副本嗎？",
-    "Shred %N1 cleaned copies after encrypting?": "加密後要銷毀 %1 個清理後的副本嗎？",
-    "Shred cleaned copies": "銷毀清理後的副本",
-    "Each cleaned copy is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.": "每個清理後的副本，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。",
-    "Each item listed here is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt.": "這裡列出的每個項目，會在其加密檔案通過試解密之後，在磁碟允許的範圍內被覆寫並刪除。",
-    "A failed check keeps it.": "檢查失敗就會保留。",
-    "Encrypt %U and shred %N1...": "加密 %U，並銷毀 %1 個...",
-    "Shredding happens only after a result passes.": "銷毀只會在結果通過驗證之後進行。",
-    "Shred cleaned copy": "銷毀清理後的副本",
-    "Cleaned copy shredded (best effort).": "已銷毀清理後的副本（盡力而為）。",
     "Cleaned copy kept.": "已保留清理後的副本。",
-    "Cleaned copy kept (not shredded; see details).": "已保留清理後的副本（未銷毀；請見詳細資料）。",
-    "The cleaned copy may be partly overwritten.": "清理後的副本可能已被部分覆寫。",
     "Cleaned copy unchanged.": "清理後的副本未更動。",
-    "Cleaned copy shredded (best effort): yes": "清理後的副本已銷毀（盡力而為）：是",
-    "Cleaned copy shredded (best effort): not completely": "清理後的副本已銷毀（盡力而為）：未完全",
-    "Cleaned copy: not shredded": "清理後的副本：未銷毀",
-    "Original: not shredded": "原始檔：未銷毀",
-    "Old data of the cleaned copy may stay on the drive.": "清理後副本的舊資料可能留在磁碟上。",
-    "You can't undo this.": "這無法復原。",
-    "A cleaned copy is inside a folder that would be shredded.": "有一個清理後的副本位於即將銷毀的資料夾內。",
-    "Remove the folder from the list.": "從清單中移除該資料夾。",
-    "Original kept: it changed after cleaning.": "已保留原始檔：它在清理之後被更動過。",
-    "Cleaned copy kept: it changed after cleaning.": "已保留清理後的副本：它在清理之後被更動過。",
-    "Shred it on the Shred page if you want it gone.": "若不想保留，到「銷毀」頁面銷毀它。",
-    "Not shredded, cleaned copy kept": "未銷毀，已保留清理後的副本",
     "Cleaned.": "已清理。",
     "No unencrypted copy is saved. The originals are kept.": "不會儲存未加密的副本。原始檔會保留。",
     "No unencrypted copy is saved.": "不會儲存未加密的副本。", "The originals are kept.": "原始檔會保留。",
-    "Used to verify the encrypted files and to encrypt to your own key.": "用來驗證加密檔案，以及加密給您自己的金鑰。",
     "Without your key file, the results are not verified.": "沒有您的私鑰檔，結果不會經過驗證。",
     "▾ Also encrypt": "▾ 並加密", "Clean and encrypt (menu)": "清理並加密（選單）", "Clean and encrypt...": "清理並加密...",
     "Next time, use \"Clean and encrypt...\" to save no unencrypted copy.":
@@ -316,9 +260,7 @@ _many({
     "PDF and Office files may ask what to remove first.": "PDF 與 Office 檔案可能會先詢問要移除哪些內容。",
     "Clean %U": "清理 %U", "Encrypt %U": "加密 %U", "Decrypt %U": "解密 %U",
     "Encrypt %U and decrypt %N1": "加密 %U，並解密 %1 個", "Encrypt and decrypt %U": "加密並解密 %U",
-    "Shred %U...": "銷毀 %U...",
     "Clean and encrypt %U": "清理並加密 %U",
-    "Encrypt and shred %U...": "加密並銷毀 %U...", "Clean, encrypt and shred %U...": "清理、加密並銷毀 %U...",
     # reasons
     "Add files to clean.": "加入要清理的檔案。", "Add files or folders.": "加入檔案或資料夾。",
     "Checking the added items...": "正在檢查加入的項目...",
@@ -326,15 +268,9 @@ _many({
     # standing notes
     "Cleaning removes known metadata only.": "清理只會移除已知的中繼資料。",
     "Watermarks, visible content, the file name and its dates are not changed.": "浮水印、可見內容、檔名與檔案日期都不會被更改。",
-    "Shredding overwrites items and deletes them.": "銷毀會覆寫項目並將其刪除。",
-    "Results are best-effort: SSDs, cloud sync, Windows shadow copies and the file system journal can keep traces.":
-        "結果只能盡力而為：SSD、雲端同步、Windows 陰影複本與檔案系統日誌都可能留下痕跡。",
-    "Full-disk encryption is the stronger protection.": "全磁碟加密的保護更強。",
     "If you lose this password, your files cannot be opened.": "如果遺失這個密碼，您的檔案就無法開啟。",
     "It cannot be recovered.": "這個密碼無法找回。",
     "Store it somewhere safe.": "把它存放在安全的地方。",
-    "Each result is encrypted and verified by trial decrypt.": "每個結果都會加密並以試解密驗證。",
-    "The cleaned copy is not encrypted.": "清理後的副本沒有加密。",
     # output folder notes
     "The output folder is cloud-synced (%1): readable copies will be uploaded and old versions may stay online.":
         "輸出資料夾會雲端同步（%1）：可讀的副本會被上傳，舊版本可能留在線上。",
@@ -342,53 +278,22 @@ _many({
         "輸出資料夾會雲端同步（%1）：加密檔案會被上傳。",
     "The output folder is on a network drive: the server and its backups may keep copies.":
         "輸出資料夾位於網路磁碟：伺服器及其備份可能保留副本。",
-    "The output folder is on an SSD: readable copies you delete later cannot be reliably overwritten.":
-        "輸出資料夾位於 SSD：您之後刪除的可讀副本無法被可靠地覆寫。",
+    "The output folder is on an SSD: readable copies may be recoverable after you delete them.":
+        "輸出資料夾位於 SSD：可讀副本在您刪除後，仍可能被復原。",
     "The output folder is on a removable drive: it may be lost or read by others.":
         "輸出資料夾位於卸除式磁碟：它可能遺失，或被其他人讀取。",
     "Shiva could not tell what kind of drive the output folder is on.": "Shiva 無法判斷輸出資料夾位於哪一種磁碟。",
 })
 
-# ------------------------------------------------------------------ confirmation dialogs built by ui_model.shred_dialog_text
-_many({
-    "Shred %U?": "要銷毀 %U嗎？",
-    "Shred %U after encrypting?": "加密後要銷毀 %U嗎？",
-    "Shred %U after cleaning?": "清理後要銷毀 %U嗎？",
-    "Shred": "銷毀",
-    "These items will be overwritten and deleted.": "這些項目會先覆寫再刪除。",
-    "Overwriting is best effort and can't be guaranteed.": "覆寫只能盡力而為，無法保證。",
-    "This can't be undone.": "這無法復原。",
-    "No copy is made and nothing is checked first.": "不會先建立副本，也不會先做任何檢查。",
-    "After each file is cleaned, encrypted and verified by trial decrypt, its original is overwritten and deleted.":
-        "每個檔案清理、加密並以試解密驗證之後，會先覆寫再刪除其原始檔。",
-    "After each file is encrypted and verified by trial decrypt, its original is overwritten and deleted.":
-        "每個檔案加密並以試解密驗證之後，會先覆寫再刪除其原始檔。",
-    "If any check fails, the original is kept.": "只要有任何檢查失敗，就會保留原始檔。",
-    "After each cleaned copy is saved and checked against the original, the original is overwritten and deleted.":
-        "每個清理後的副本存檔並與原始檔核對之後，會先覆寫再刪除原始檔。",
-    "If cleaning changes content in another way, that original is kept and the result says so.":
-        "如果清理以其他方式改變了內容，該原始檔會被保留，結果中也會說明。",
-    "JPEG and lossy WebP images, including those inside documents and archives, are re-encoded with a small loss of quality. Shiva keeps no copy of the original images.":
-        "JPEG 與有損 WebP 圖片（包含文件與壓縮檔內的）會重新編碼，畫質會略有損失。Shiva 不會保留原始圖片的副本。",
-    "Archives with parts left out lose those parts.": "有排除部分內容的壓縮檔會失去那些部分。",
-    "Not cleaned, metadata stays: %1": "未清理，中繼資料會保留：%1",
-    "Their originals are kept.": "會保留它們的原始檔。",
-})
-
 # ------------------------------------------------------------------ results
 _many({
+    "The encrypted files are new. The unencrypted files are still there.": "加密檔案是另存的新檔。未加密的檔案仍在原處。",
+    "Check it, and delete it yourself if you do not need it.": "檢查它；若不需要，自行刪除。", "Delete the items named in the details.": "刪除詳細資料列出的項目。",
     "Done": "完成", "Warning": "警告", "Failed": "失敗", "Skipped": "已略過", "Cancelled": "已取消",
-    "Not fully shredded": "未完全銷毀",
-    "Not fully shredded.": "未完全銷毀。",
-    "Verify by trial decrypt": "以試解密驗證", "Shred original": "銷毀原始檔", "Not started": "未開始",
-    "Not shredded": "未銷毀", "Shredded (best effort)": "已銷毀（盡力而為）", "Not shredded, original kept": "未銷毀，已保留原始檔",
+    "Verify by trial decrypt": "以試解密驗證", "Not started": "未開始",
     "Done, some metadata not removed": "完成，部分中繼資料未移除", ":": "：", "Steps for %1": "「%1」的步驟",
-    "Some items were already overwritten or deleted.": "有些項目已經被覆寫或刪除。",
-    "Check what is left in %1.": "檢查 %1 中剩下的內容。",
-    "Cancelled while shredding.": "銷毀途中已取消。",
     "Cancelled.": "已取消。", "Original unchanged.": "原始檔未更動。",
     "See details.": "請見詳細資料。",
-    "The original may be partly overwritten.": "原始檔可能已被部分覆寫。",
     "Select the row for the reason.": "選取此列可查看原因。",
     "The default name already exists, so a number was added.": "預設檔名已存在，所以加上了編號。",
     "Not enough free space for the output.": "可用空間不足，無法寫入輸出。",
@@ -404,7 +309,6 @@ _many({
     "Check the permissions or choose another output folder.": "檢查權限，或改選其他輸出資料夾。",
     "The output path is too long.": "輸出路徑太長。",
     "Readable temporary data may still be in %1.": "可讀的暫存資料可能仍在 %1。",
-    "Shred or delete it yourself.": "自行銷毀或刪除。",
     "A temporary file with readable data was deleted without being overwritten.": "含可讀資料的暫存檔已刪除，但未覆寫。",
     "Still there: %R1": "仍存在：%1", "Deleted, not overwritten: %R1": "已刪除，未覆寫：%1",
     "A path inside this folder is too long to restore later.": "資料夾內有路徑太長，之後無法還原。",
@@ -412,36 +316,30 @@ _many({
     "A path inside this archive is too long for this output folder.": "封存檔內有路徑對這個輸出資料夾來說太長。",
     "Choose an output folder with a shorter path.": "改選路徑較短的輸出資料夾。",
     "Shorten the file name or choose an output folder with a shorter path.": "縮短檔名，或改選路徑較短的輸出資料夾。",
-    "FAT or exFAT drive: Shiva checks the file less strictly before deleting it than on NTFS.":
-        "FAT 或 exFAT 磁碟：Shiva 在刪除前對檔案的檢查比在 NTFS 上寬鬆。",
-    "Shredding is not supported on this drive.": "此磁碟不支援銷毀。",
-    "Turn off shredding, or use a file on a local NTFS, FAT or exFAT drive.": "關閉銷毀，或改用本機 NTFS、FAT 或 exFAT 磁碟上的檔案。",
-    "Shiva shreds only files on local NTFS, FAT or exFAT drives.": "Shiva 只能銷毀位於本機 NTFS、FAT 或 exFAT 磁碟上的檔案。",
     "The item changed while Shiva was working.": "項目在 Shiva 處理期間已變更。",
     "Close any program that uses it and run again.": "關閉使用它的程式後再執行一次。",
     "Windows would not list this item's hidden data.":"Windows 無法列出這個項目的隱藏資料。",
-    "This item has hidden data (NTFS data streams) that would not be encrypted, and shredding would destroy it.":
-        "這個項目有隱藏資料（NTFS 資料流）不會被加密，銷毀時會一併被覆寫。",
-    "Turn off shredding or remove the hidden data.": "關閉銷毀，或先移除隱藏資料。",
     "Windows would not apply the safety limits to the encryption helper, so it was stopped before it processed the file.":
         "Windows 未能對加密輔助程式套用安全限制，因此在它處理檔案前就已停止。",
     "Shiva left alone an item in %1 that is named like a leftover but is not one it can recognise.":
         "Shiva 沒有處理 %1 中一個名稱像殘留檔、但無法辨認是否為自己建立的項目。",
-    "Check it, and shred or delete it yourself if you do not need it.": "檢查它；若不需要，自行銷毀或刪除。",
     "Left alone: %R1": "未處理：%1",
     "Check the item's permissions and run again.": "檢查這個項目的權限後再執行一次。",
     "The file changed during the run.": "檔案在執行期間被更動。",
     "Close any program that edits it and run again.": "關閉正在編輯它的程式後再執行一次。",
     "The trial decrypt did not match, so the encrypted copy was removed.": "試解密的結果不符，加密副本已移除。",
     "Run again.": "再執行一次。",
-    "The output changed after it was verified.": "輸出在驗證後被更動。",
+    "The decrypted name is one Shiva uses for its own temporary items.": "解密後的名稱是 Shiva 暫存項目專用的名稱。",
+    "Rename the .age file and run again.": "重新命名 .age 檔案後再執行一次。",
+    "Hidden data attached to this item in Windows (NTFS streams) is not included in the encrypted file.":
+        "加密檔案不包含 Windows 附加在這個項目上的隱藏資料（NTFS 資料流）。",
+    "Windows would not list hidden data attached to this item, so some may be missing from the encrypted file.":
+        "Windows 無法列出附加在這個項目上的隱藏資料，加密檔案可能缺少其中一部分。",
+    "The output changed after Shiva wrote it.": "Shiva 寫入後，輸出被更動過。",
     "Delete it and run again.": "刪除它後再執行一次。",
     "The folder was decrypted but could not be renamed.": "資料夾已解密，但無法重新命名。",
     "The data is in the hidden folder named in the details.": "資料在詳細資料列出的隱藏資料夾內。",
     "Rename or move it.": "自行重新命名或移動它。",
-    "Original may be partly overwritten.": "原始檔可能已被部分覆寫。",
-    "The original may be partly overwritten. Check it before use. See details.": "原始檔可能已被部分覆寫。使用前先檢查。請見詳細資料。",
-    "Check it before use.": "使用前先檢查。",
     "The output folder %1 already exists.": "輸出資料夾 %1 已存在。",
     "The output file %1 already exists.": "輸出檔案 %1 已存在。",
     "The output folder %1 already exists in %2.": "%2 中已有輸出資料夾 %1。",
@@ -453,9 +351,6 @@ _many({
      "Under \"Format settings\", choose \"When a part can't be cleaned\" to leave such parts out of the copy "
      "or copy them as they are. Copied parts may still hold metadata."):
         "檔案內有格式無法清理的部分（名稱見「原因」），因此沒有寫出任何檔案。在「格式設定」的「有無法清理的部分時」，可以選擇從副本排除這些部分，或原樣複製它們。複製的部分可能仍含有中繼資料。",
-    "Shredded (best effort).": "已銷毀（盡力而為）。",
-    "See details for limits at this location.": "此位置的限制請見詳細資料。",
-    "Part of the original may remain.": "原始檔可能還有一部分殘留。",
     "Decrypted to %T1.": "已解密並存為 %1。",
     "The .age file is kept.": "已保留 .age 檔。",
     "Encrypted and verified.": "已加密並驗證。",
@@ -472,84 +367,30 @@ _many({
     "That name already exists, so a number was added.": "該名稱已存在，所以加上了編號。",
     "Encrypted without cleaning (its metadata stays).": "未經清理就加密（其中繼資料會保留）。",
     "Cleaned, encrypted and verified.": "已清理、加密並驗證。",
-    "Original shredded (best effort).": "已銷毀原始檔（盡力而為）。",
-    "The original could not be fully shredded.": "原始檔無法完全銷毀。",
-    "Original kept (not shredded; see details).": "已保留原始檔（未銷毀；請見詳細資料）。",
     "Not removed: %T1.": "未移除：%1。",
     "Warning in details.": "警告請見詳細資料。",
     "Limits apply: see details.": "有已知限制：請見詳細資料。",
     "Nothing was processed.": "沒有處理任何項目。",
-    "%N1 done": "完成 %1 個", "%N1 warnings": "警告 %1 個", "%N1 warning": "警告 %1 個", "%N1 not fully shredded": "未完全銷毀 %1 個",
+    "%N1 done": "完成 %1 個", "%N1 warnings": "警告 %1 個", "%N1 warning": "警告 %1 個",
     "%N1 failed": "失敗 %1 個", "%N1 skipped": "已略過 %1 個", "%N1 cancelled": "取消 %1 個",
     "%N1 not found": "找不到 %1 個", "%U not found": "找不到 %U", "Previous results cleared": "先前的結果已清除",
     "%U not found and left out of the run.": "找不到 %U，已排除在本次執行之外。",
-    "%N1 shredded (best effort)": "已銷毀 %1 個（盡力而為）",
     "All %U: %M1": "全部 %U：%1",
     "In %R1: %M2": "於 %1：%2",
-    "In %R1 and %N2 more: %M3": "於 %1 及另外 %2 個：%3",
-    "Traces of shredded items may remain: %1.": "已銷毀的項目可能留有痕跡：%1。",
     "on an SSD": "位於 SSD", "on a removable drive": "位於卸除式磁碟", "on a network drive": "位於網路磁碟",
-    "in a cloud folder": "位於雲端資料夾", "on a drive of unknown type": "位於類型不明的磁碟",
-    "stored compressed by Windows": "由 Windows 壓縮儲存", "stored as a sparse file": "以稀疏檔案儲存",
-    "contains a file compressed by Windows": "內含 Windows 壓縮的檔案",
-    "contains a sparse file": "內含稀疏檔案",
-    "contains a file encrypted by Windows (EFS)": "內含 Windows 加密 (EFS) 的檔案",
-    "stored encrypted by Windows (EFS)": "由 Windows 加密儲存 (EFS)",
-    "Copies may stay online.": "副本可能留在線上。", "The server may keep copies.": "伺服器可能保留副本。",
+    "The server may keep copies.": "伺服器可能保留副本。",
     "Nothing was changed.": "沒有任何變更。",
     "Originals of cancelled items are unchanged.": "已取消項目的原始檔未更動。",
-    "Check the items marked Not fully shredded.": "檢查標示為「未完全銷毀」的項目。",
     "Done.": "完成。",
     # detail lines
     "File: %R1": "檔案：%1", "Output: %R1": "輸出：%1", "Removed: %T1": "已移除：%1", "Not removed: %T1": "未移除：%1",
     "Note: %M1": "備註：%1", "Status: %T1": "狀態：%1", "Reason: %R1": "原因：%1",
-    "Original shredded (best effort): yes": "原始檔已銷毀（盡力而為）：是",
-    "Original shredded (best effort): not completely": "原始檔已銷毀（盡力而為）：未完全",
 })
 
-# ------------------------------------------------------------------ storage warnings and shred caveats (engine)
-_s("This file is on an SSD: wear levelling means overwriting cannot be guaranteed. Shiva could not tell whether "
-   "this drive is encrypted. Full-disk encryption is the stronger protection. Turn it on before saving sensitive files.",
-   "這個檔案位於 SSD：因損耗平均(wear levelling)，無法保證覆寫有效。",
-   "Shiva 無法判斷這個磁碟是否已加密。",
-   "全磁碟加密的保護更強。",
-   "儲存敏感檔案之前先開啟。")
-_s("This file is on an SSD: wear levelling means overwriting cannot be guaranteed. Windows reports BitLocker on "
-   "for this drive. It protects leftover data only while the drive is locked, such as when the computer is off "
-   "(a locked screen does not count). Data written before BitLocker was turned on may not be covered.",
-   "這個檔案位於 SSD：因損耗平均(wear levelling)，無法保證覆寫有效。",
-   "Windows 回報這個磁碟已開啟 BitLocker 加密。",
-   "它只在磁碟鎖定時（例如電腦關機）保護殘留資料；鎖定螢幕不算。",
-   "開啟 BitLocker 之前寫入的資料可能不在保護範圍內。")
-_s("This file is on an SSD: wear levelling means overwriting cannot be guaranteed. Windows reports no BitLocker "
-   "encryption for this drive. Shiva does not check other encryption such as VeraCrypt. Full-disk encryption is the "
-   "stronger protection. Turn it on before saving sensitive files.",
-   "這個檔案位於 SSD：因損耗平均(wear levelling)，無法保證覆寫有效。",
-   "Windows 回報這個磁碟沒有 BitLocker 加密。",
-   "Shiva 不會檢查 VeraCrypt 等其他加密。",
-   "全磁碟加密的保護更強。",
-   "儲存敏感檔案之前先開啟。")
-_add("This file is on a removable drive, which is often flash memory: overwriting cannot be guaranteed.",
-     "這個檔案位於卸除式磁碟（通常是快閃記憶體）：無法保證覆寫有效。")
-_add("This file is on a network drive: the server and its backups may keep copies that Shiva cannot reach.",
-     "這個檔案位於網路磁碟：伺服器及其備份可能保留 Shiva 無法觸及的副本。")
-_add("Shiva could not tell what kind of drive this is; do not rely on overwriting.",
-     "Shiva 無法判斷這是哪一種磁碟；不要仰賴覆寫。")
-_add("This file is in a cloud-synced folder (%1): copies and old versions may remain online and in the provider's recycle bin.",
-     "這個檔案位於雲端同步資料夾（%1）：副本與舊版本可能留在線上及服務商的資源回收筒。")
-_add("The file system keeps a journal, and Windows shadow copies may hold earlier versions.",
-     "檔案系統會保留日誌，Windows 陰影複本也可能保存較早的版本。")
-_add("The file system keeps a journal and may write copy-on-write, and Windows shadow copies may hold earlier versions.",
-     "檔案系統會保留日誌並可能採用寫入時複製，Windows 陰影複本也可能保存較早的版本。")
-_s("Overwrite is best-effort: wear levelling on flash storage (SSDs, USB sticks), file system journals, "
-   "shadow copies and cloud sync may keep copies. Full-disk encryption is the stronger protection.",
-   "覆寫只能盡力而為：快閃儲存（SSD、USB 隨身碟）的損耗平均、檔案系統日誌、陰影複本與雲端同步都可能保留副本。",
-   "全磁碟加密的保護更強。")
+# ------------------------------------------------------------------ isolation, output folder, not cleaned
 _many({
     "NOT cleaned: %T1.": "未清理：%1。",
     "Metadata, file name, size and times of this file are unchanged.": "這個檔案的中繼資料、檔名、大小與時間都沒有改變。",
-    "The original was kept: files that were not cleaned are never shredded here.": "已保留原始檔：沒有清理過的檔案在這裡絕不會被銷毀。",
-    "The original was kept. Cleaning changed its content: %T1.": "已保留原始檔。清理改變了其內容：%1。",
     "Read this file without isolation": "不隔離，直接讀取這個檔案",
     "Clean without isolation": "不隔離，直接清理",
     "Tick \"Read this file without isolation\" first.": "先勾選「不隔離，直接讀取這個檔案」。",
@@ -744,81 +585,14 @@ _many({
         "文字將無法選取或搜尋，連結、書籤、表單欄位與附件都會消失。",
     "Warning: the cleaned copy will not contain %1.": "警告：清理後的副本不會包含 %1。",
     "Default: JPEG and WebP images are re-encoded (slight quality loss)": "預設：JPEG 與 WebP 圖片會重新編碼（畫質略降）",
-    "Starts only after a trial decrypt passes.": "通過試解密驗證後才會銷毀。",
-    "Best effort: traces can remain.": "盡力而為：痕跡可能殘留。",
     "Warning: parts that can't be cleaned are copied as they are and may still hold personal metadata.":
         "警告：無法清理的部分會原封不動地複製，可能仍含有個人的中繼資料。",
-    "Warning: these files keep their metadata inside the encrypted copy, and their originals are not deleted.":
-        "警告：這些檔案的中繼資料會留在加密後的副本裡，它們的原始檔也不會被刪除。",
 })
 
-# ------------------------------------------------------------------ shred caveat redesign (2026-11-03)
+# ------------------------------------------------------------------ shared buttons
 _many({
-    # page line, links, dialog
-    "Learn about shredding": "了解銷毀", "Learn why shredding can fail": "了解為什麼銷毀可能失敗",
-    "Shredding is best effort: traces can remain.": "銷毀只能盡力而為：痕跡可能殘留。",
-    "Shred %U after encrypting?": "加密後要銷毀 %U嗎？",
-    "Shred %U after cleaning?": "清理後要銷毀 %U嗎？",
-    "Shred originals": "銷毀原始檔",
-    "They will be overwritten and deleted as far as the drive allows.": "它們會在磁碟允許的範圍內被覆寫並刪除。",
-    "Shiva keeps no copy and you can't undo this.": "Shiva 不會保留副本，也無法復原。",
-    "After each encrypted copy passes a trial decrypt, its original is overwritten and deleted as far as the drive allows.":
-        "每個加密副本通過試解密後，其原始檔會在磁碟允許的範圍內被覆寫並刪除。",
-    "If a check fails, the original is kept.": "如果檢查失敗，就會保留原始檔。",
-    "Each original is overwritten and deleted as far as the drive allows, once its encrypted file passes a trial decrypt. A failed check keeps it. You can't undo this.":
-        "每個原始檔會在磁碟允許的範圍內被覆寫並刪除，但只在其加密檔案通過試解密之後。檢查失敗就會保留。這無法復原。",
     "Add files...": "加入檔案...",
-    "Available in a moment.": "稍後即可使用。", "Close": "關閉",
-    # per-item warnings
-    "Warning: on an SSD, so old data may stay on the drive.": "警告：位於 SSD，舊資料可能留在磁碟上。",
-    "Warning: on a removable drive, so old data may stay on it.": "警告：位於卸除式磁碟，舊資料可能留在上面。",
-    "Warning: on a network drive, so the server may keep copies.": "警告：位於網路磁碟，伺服器可能保留副本。",
-    "Warning: in a cloud folder, so copies may stay online.": "警告：位於雲端資料夾，副本可能留在線上。",
-    "Warning: on a drive of unknown type, so old data may stay on it.": "警告：位於類型不明的磁碟，舊資料可能留在上面。",
-    "Warning: compressed by Windows, so old data may stay on the drive.": "警告：已被 Windows 壓縮，舊資料可能留在磁碟上。",
-    "Warning: a sparse file, so old data may stay on the drive.": "警告：這是稀疏檔案，舊資料可能留在磁碟上。",
-    "Warning: encrypted by Windows (EFS), so old data may stay on the drive.":
-        "警告：已被 Windows 加密 (EFS)，舊資料可能留在磁碟上。",
-    "Warning: contains a file compressed by Windows, so old data may stay on the drive.":
-        "警告：內含已被 Windows 壓縮的檔案，舊資料可能留在磁碟上。",
-    "Warning: contains a sparse file, so old data may stay on the drive.": "警告：內含稀疏檔案，舊資料可能留在磁碟上。",
-    "Warning: contains a file encrypted by Windows (EFS), so old data may stay on the drive.":
-        "警告：內含已被 Windows 加密 (EFS) 的檔案，舊資料可能留在磁碟上。",
-    "This file is compressed by Windows: overwriting may leave the old data in other places on the drive.":
-        "這個檔案已被 Windows 壓縮：覆寫後，舊資料可能留在磁碟的其他位置。",
-    "This file is a sparse file: overwriting may leave the old data in other places on the drive.":
-        "這個檔案是稀疏檔案：覆寫後，舊資料可能留在磁碟的其他位置。",
-    "This file is encrypted by Windows (EFS): overwriting may leave the old data in other places on the drive.":
-        "這個檔案已被 Windows 加密 (EFS)：覆寫後，舊資料可能留在磁碟的其他位置。",
-    # About shredding
-    "About shredding": "關於銷毀",
-    "What Shred does": "銷毀做了什麼",
-    "Shred overwrites the contents of an item, then deletes it.": "銷毀會覆寫項目的內容，然後刪除它。",
-    "Shiva keeps no copy.": "Shiva 不會保留副本。",
-    "Why it can fail": "為什麼可能失敗",
-    "Overwriting writes to the file's own place on the drive.": "覆寫只會寫入檔案在磁碟上原本的位置。",
-    "Some storage keeps older data elsewhere.": "有些儲存裝置會把較舊的資料保留在別的地方。",
-    "SSDs and USB sticks: wear levelling (spreading writes over the chip) can leave old data in place.":
-        "SSD 與隨身碟：損耗平均（把寫入分散到整個晶片）可能讓舊資料留在原處。",
-    "File system journal: Windows can keep a log of recent changes, and very small files can live in the file index.":
-        "檔案系統日誌：Windows 可能保留最近變更的紀錄，很小的檔案也可能存放在檔案索引裡。",
-    "Shadow copies and backups: restore points or backups can hold earlier versions of a file.":
-        "陰影複本與備份：還原點或備份可能保存檔案較早的版本。",
-    "Cloud folders and network drives: the provider or server can keep copies and old versions.":
-        "雲端資料夾與網路磁碟：服務商或伺服器可能保留副本與舊版本。",
-    "What helps": "有什麼幫助",
-    "Turn on full-disk encryption before you store sensitive files.": "存放敏感檔案之前，先開啟全磁碟加密。",
-    "Recovered data is then unreadable without the disk's key.": "這樣即使資料被還原，沒有磁碟的金鑰也無法讀取。",
-    "Keep sensitive files in encrypted form (use the Encrypt page) instead of leaving readable copies.":
-        "敏感檔案以加密形式保存（使用「加密」頁面），不要留下可讀的副本。",
-    "Before you give away or sell a drive, erase the whole drive with the maker's tool, or destroy it physically.": "送人或賣掉磁碟之前，用製造商的工具清除整顆磁碟，或將它實體破壞。",
-    "What Shiva checks": "Shiva 會檢查什麼",
-    "Shiva checks the drive type and cloud folders and shows a Warning on items that are worse than usual.":
-        "Shiva 會檢查磁碟類型與雲端資料夾，並對風險比平常高的項目顯示警告。",
-    "It can't see shadow copies or backups.": "它看不到陰影複本或備份。",
-    "What Shiva can't promise": "Shiva 無法保證什麼",
-    "Shiva can't promise that deleted data stays unrecoverable.": "Shiva 無法保證已刪除的資料不可復原。",
-    'Results are labelled "best effort".': "結果會標示為「盡力而為」。",
+    "Close": "關閉",
 })
 
 # ------------------------------------------------------------------ recipient keys and key files
@@ -850,8 +624,6 @@ _many({
     "Key": "金鑰", "Source": "來源", "No keys added yet.": "尚未加入任何金鑰。",
     "Post-quantum": "後量子", "Standard": "標準", "Pasted": "貼上", "Your key file": "您的私鑰檔",
     "Your key file (optional)": "您的私鑰檔（選填）",
-    "Used to verify the encrypted copy (required for shredding) and to encrypt to your own key.":
-        "用來驗證加密後的複本（銷毀時必須有），以及加密給您自己的金鑰。",
     "Key file path": "私鑰檔路徑", "Choose key file...": "選擇私鑰檔...", "Choose key file": "選擇私鑰檔",
     "Key file password": "私鑰檔密碼", "Show password": "顯示密碼", "Hide password": "隱藏密碼",
     "Unlock": "解鎖", "Unlock the key file": "解鎖私鑰檔", "Key file status": "私鑰檔狀態",
@@ -902,9 +674,7 @@ _many({
     "Shiva can't decrypt with SSH keys. Choose an age key file.": "Shiva 無法用 SSH 金鑰解密。選擇 age 私鑰檔。",
     "Enter the key file password, then press Unlock.": "輸入私鑰檔密碼，再按「解鎖」。",
     "Enter the key file password again.": "再輸入一次私鑰檔密碼。",
-    "Shredding needs it to verify each encrypted copy.": "銷毀需要用它驗證每個加密後的副本。",
     "Choose your key file first.": "先選擇您的私鑰檔。", "Unlock your key file first.": "先解鎖您的私鑰檔。",
-    "The trial decrypt uses your key file.": "試解密會使用您的私鑰檔。",
     "Post-quantum: yes (confirmed by age-inspect).": "後量子：是（age-inspect 已確認）。",
     "Post-quantum: no (age-inspect says the file does not use a post-quantum key).":
         "後量子：否（age-inspect 表示這個檔案未使用後量子金鑰）。",
@@ -918,8 +688,6 @@ _many({
     "1 post-quantum key.": "1 把後量子金鑰。", "%N1 post-quantum keys.": "%1 把後量子金鑰。",
     "1 standard key.": "1 把標準金鑰。", "%N1 standard keys.": "%1 把標準金鑰。",
     "A key file is needed to open this file. Choose one and run again.": "開啟這個檔案需要私鑰檔。選擇一個，再執行。",
-    "Shredding needs your key file to verify the encrypted copy first. Choose it, or turn off shredding.":
-        "銷毀需要您的私鑰檔，才能先驗證加密後的副本。選擇私鑰檔，或關閉銷毀。",
     "Enter the key file password and run again.": "輸入私鑰檔密碼，再執行。",
     "The key file password is wrong, or the key file is damaged. Check the password and run again.":
         "私鑰檔密碼不正確，或私鑰檔已損毀。檢查密碼後再執行。",
@@ -1098,7 +866,6 @@ _many({
     "Check one PDF at a time.": "一次檢查一個 PDF。", "Save the copy or go back to the findings first.": "先儲存副本，或回到檢查結果。",
     "Language not changed: the copy on the Check page is not saved yet.": "語言未變更：「檢查」頁的副本還沒儲存。", "Choose a PDF first.": "先選擇 PDF。",
     "No copy to make: these checks found no hidden text.": "這些檢查沒有找到隱藏文字，所以沒有副本可製作。", "Previous results cleared.": "已清除先前的結果。",
-    "Choose Check, Clean metadata, Encrypt or Shred.": "選擇「檢查」、「清理中繼資料」、「加密」或「銷毀」。",
     "The copy named in the details was written but could not be read back, so it was not checked. Delete it and run again.":
         "詳細資料列出的副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。",
     "%1 was written but could not be read back, so it was not checked. Delete it and save again.":

@@ -62,7 +62,7 @@ def test_strips_ancillary_chunks():
     for cat in ("PNG text chunks", "Exif (eXIf)", "timestamp (tIME)", "physical size (pHYs)",
                 "colour profile (iCCP)", "other PNG chunks", "data after IEND"):
         assert cat in out.removed, cat
-    assert out.content_changed == ["extra data after the PNG end"]  # trailing data may be content, so shred needs a confirmation
+    assert out.content_changed == ["extra data after the PNG end"]  # trailing data may be content, so it is named
     assert set(_types(out.data)) <= {b"IHDR", b"IDAT", b"IEND"}
     assert b"TRAILING" not in out.data and b"someone" not in out.data
     check_equivalent_png(src, out.data)

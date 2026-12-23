@@ -16,9 +16,9 @@ def _selftest() -> int:
     with tempfile.TemporaryDirectory() as td:
         f = Path(td) / "t.bin"
         f.write_bytes(b"shiva selftest" * 1000)
-        r1 = jobs.run_jobs([f], "pw", shred_original=True)
-        r2 = jobs.run_jobs([Path(td) / "t.bin.age"], "pw", shred_original=False)
-        ok = r1[0].ok and r2[0].ok and f.read_bytes() == b"shiva selftest" * 1000
+        r1 = jobs.run_jobs([f], "pw")
+        r2 = jobs.run_jobs([Path(td) / "t.bin.age"], "pw")
+        ok = r1[0].ok and r2[0].ok and r2[0].created != f and r2[0].created.read_bytes() == b"shiva selftest" * 1000
         # cleaning: needs the worker subprocess, Pillow and pikepdf inside the frozen build
         from PIL import Image
         import pikepdf

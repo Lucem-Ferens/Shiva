@@ -1,4 +1,4 @@
-"""One page (Clean metadata, Encrypt, Shred) with its own file list.
+"""One page (Clean metadata or Encrypt) with its own file list.
 """
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QPalette
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QFileDialog, QGroupBox, QHBoxLayout, QHeaderView, QMenu,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QButtonGroup, QCheckBox, QFileDialog, QHBoxLayout, QHeaderView, QMenu,
                                QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QMessageBox, QPushButton,
                                QGridLayout, QRadioButton, QScrollArea, QSizePolicy, QStackedWidget, QStyledItemDelegate, QStyleOptionViewItem,
                                QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
 
-from .. import creds, i18n, key_model as K, output, settings, stages, steps, storage, tokens
+from .. import creds, key_model as K, output, settings, steps, storage, tokens
 from .. import ui_model as m
 from ..i18n import dyn, tr, trf
 from .keypanel import KeyPanel
@@ -28,7 +28,6 @@ _EMPTY = {
                                     "Images, PDF, Office/ODF documents, audio and ZIP are supported.\n"
                                     "Cleaned copies are saved next to the originals."),
     "encrypt": ("Add files or folders to encrypt", "Drop anything here."),
-    "shred": ("Add files or folders to shred", "Items are overwritten and deleted. This can't be undone."),
 }
 
 
@@ -140,11 +139,10 @@ class TabPage(QWidget):
         self._run_ticked: frozenset = frozenset()      # the ticks of the last started run: its views read only these
         self._run_opts: steps.StepOptions | None = None
         self._run_verify = True
-        # Encrypt page: files handed over from the Clean results. copies: path key -> SHA-256 of the copy as saved. An
-        # entry lives while its row is listed (not until a run): a kept copy must never turn into an ordinary original.
-        self.copies: dict[str, str] = {}
+        # Encrypt page: files handed over from the Clean results (path keys). An entry lives while its row is listed.
+        self.copies: set[str] = set()
         self.uncleaned: set[str] = set()
-        self._offer: tuple[list[tuple[Path, str]], list[Path]] = ([], [])     # Clean page: what the results card hands over
+        self._offer: tuple[list[Path], list[Path]] = ([], [])     # Clean page: what the results card hands over
         self.setObjectName(f"page_{tab}")
         outer = QVBoxLayout(self)
 
@@ -282,30 +280,10 @@ class TabPage(QWidget):
         bl.addWidget(self.view, 100)       # takes the spare height; the options keep their own height first
         opts_pane = QWidget(); bl = QVBoxLayout(opts_pane); bl.setContentsMargins(0, 0, 0, 0)   # options and passphrase scroll
 
-        self.noteLabel = QLabel(dyn(m.CLEAN_LIMITS if tab == "clean" else m.SHRED_LINE + " " + m.TRAILER if tab == "shred" else ""))
+        self.noteLabel = QLabel(dyn(m.CLEAN_LIMITS if tab == "clean" else ""))
         self.noteLabel.setWordWrap(True); bl.addWidget(self.noteLabel)
         self.reencodeHint = QLabel(dyn(m.DEFAULT_REENCODE)); self.reencodeHint.setObjectName("reencodeHint")
         self.reencodeHint.setWordWrap(True); self.reencodeHint.setVisible(False)       # a state of the format card, not a warning
-        self.aboutShredLink = QPushButton(dyn(m.ABOUT_LINK)); self.aboutShredLink.setFlat(True)
-        link_button(self.aboutShredLink)
-        self.aboutShredLink.setAccessibleName(dyn(m.ABOUT_LINK))
-        self.aboutShredLink.clicked.connect(lambda: self.win.show_about_shredding())
-        bl.addWidget(self.aboutShredLink, 0, Qt.AlignLeft)
-        self.aboutShredLink.setVisible(tab == "shred")
-
-        # --- pipeline options (off by default): the steps always run in this order: clean, encrypt, trial decrypt, shred.
-        # Clean page: "Encrypt the cleaned copies" with its children under it; Encrypt page: "Shred the originals..." in
-        # the same group. Whether an option counts is decided by ui_model.option_view, never by widget visibility:
-        # an option that is not shown or not enabled is un-ticked and ignored.
-        self.nextStepsGroup = self._group(tr("After encrypting"), "nextStepsGroup")
-        self.shredAfterCheck = WrapCheckBox(tr("Shred the originals after a verified encryption"))
-        self.shredCopiesCheck = WrapCheckBox(tr("Shred the cleaned copies after a verified encryption"))
-        self.shredAfterReason = QLabel(""); self.shredAfterReason.setObjectName("shredAfterReason")
-        self.shredAfterReason.setWordWrap(True)
-        for w in (self.shredAfterCheck, self.shredCopiesCheck):
-            w.setAccessibleName(w.text())
-        ng = self.nextStepsGroup.layout()      # filled on the Encrypt page only
-
         # --- options (not shown or not enabled means un-ticked, so they never stay active invisibly)
         self.moreOptionsRow = DisclosureRow(tr("Format settings"))
         self.keepOrientCheck = WrapCheckBox(tr("JPEG: keep the rotation tag"))
@@ -344,8 +322,6 @@ class TabPage(QWidget):
         self.chroma420Check.setToolTip(tr("By default, full colour detail is kept if the original had it. This option "
                                           "saves less colour detail instead; files get smaller and thin coloured lines "
                                           "may blur."))
-        for w in (self.shredCopiesCheck, self.shredAfterCheck, self.shredAfterReason):
-            ng.addWidget(w)
         # "Format settings": one row that opens the settings of the listed formats. Closing it changes nothing: what is
         # set stays set, the header says so, and a risky setting keeps its Warning on view.
         self.moreCard = OptionCard(); self.moreCard.setVisible(False)
@@ -371,21 +347,17 @@ class TabPage(QWidget):
                   self.keepIccCheck, self.abortPartsRadio, self.omitPartsCheck, self.keepPartsCheck):
             w.setAccessibleName(w.text().replace("&", ""))
         # option name (ui_model.option_view) -> widget; update_controls sets shown/enabled from the view
-        self._opt = {"shred_after": self.shredAfterCheck,
-                     "shred_copies": self.shredCopiesCheck,
-                     "keep_quality": self.keepQualityCheck,
+        self._opt = {"keep_quality": self.keepQualityCheck,
                      "keep_orient": self.keepOrientCheck, "chroma420": self.chroma420Check,
                      "keep_icc": self.keepIccCheck, "omit_parts": self.omitPartsCheck,
                      "keep_parts": self.keepPartsCheck}
         self._opt_notes = {"keep_quality_hint": self.keepQualityHint, "keep_quality_more": self.keepQualityMore,
                            "keep_parts_hint": self.keepPartsHint,
-                           "shred_after_reason": self.shredAfterReason, "reencode_hint": self.reencodeHint}
+                           "reencode_hint": self.reencodeHint}
         for w in (*self._opt.values(), *self._opt_notes.values(), self.moreChildren, self.partsLabel, self.abortPartsRadio,
                   self.omitPartsHint):
             w.setVisible(False)
         self.formatHead.setVisible(False)
-        bl.insertWidget(bl.indexOf(self.moreCard), self.nextStepsGroup)
-        self.nextStepsGroup.setVisible(tab != "shred")
 
         # --- optional output folder (off by default; results otherwise go next to the originals)
         self.outCheck = WrapCheckBox(tr("Save results in another folder")); self.outCheck.setAccessibleName(tr("Save results in another folder"))
@@ -508,16 +480,15 @@ class TabPage(QWidget):
 
         order = [self.addFilesBtn, self.addFolderBtn, self.removeSelectedBtn, self.clearBtn, self.emptyAddBtn, self.emptyFolderBtn, self.modeEncBtn, self.modeDecBtn, self.toEncryptBtn, self.toDecryptBtn, self.toCheckBtn,
                  self.fileTable, self.encryptCopiesBtn, self.includeUncleanCheck, self.resultTable, self.showTechCheck, self.retryBtn, self.showFolderBtn, self.copyBtn, self.detailPane,
-                 self.aboutShredLink,
-                 self.shredCopiesCheck, self.shredAfterCheck, self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit, self.moreOptionsRow,
+                 self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit, self.moreOptionsRow,
                  self.keepQualityCheck, self.keepQualityMore, self.keepOrientCheck,
                  self.chroma420Check, self.keepIccCheck, self.abortPartsRadio, self.omitPartsCheck, self.keepPartsCheck, self.outCheck, self.outEdit, self.outBtn,
                  self.isolationQuestion.more, self.isolationQuestion.box, self.primaryBtn, self.moreCleanBtn, self.cancelBtn]
-        if tab == "encrypt":        # the credentials come before the optional steps
-            moved = (self.pwGenerateBtn, self.pwEdit, self.pwConfirmEdit)
-            order = [w for w in order if w not in moved]
-            i = order.index(self.shredCopiesCheck)
-            order[i:i] = [self.credPasswordRadio, self.credKeysRadio, *moved, *self.keyPanel.tab_widgets()]
+        if tab == "encrypt":        # the choice of credential comes before its fields
+            i = order.index(self.pwGenerateBtn)
+            order[i:i] = [self.credPasswordRadio, self.credKeysRadio]
+            i = order.index(self.pwConfirmEdit) + 1
+            order[i:i] = self.keyPanel.tab_widgets()
         for a, b in zip(order, order[1:]):
             QWidget.setTabOrder(a, b)
 
@@ -542,8 +513,6 @@ class TabPage(QWidget):
         self.cleanEncryptAction.triggered.connect(self.start_one_pass)
         self.includeUncleanCheck.toggled.connect(self._sync_offer)
         self.cancelBtn.clicked.connect(self.win.cancel)
-        for cb in (self.shredAfterCheck, self.shredCopiesCheck):
-            cb.toggled.connect(self._steps_changed)
         self.moreOptionsRow.toggled.connect(self.update_controls)
         self.outCheck.toggled.connect(self._out_changed)
         self.outEdit.textChanged.connect(self._out_changed)
@@ -565,14 +534,6 @@ class TabPage(QWidget):
 
     # ---- helpers
     @staticmethod
-    def _group(title: str, name: str) -> QGroupBox:
-        """A flat, non-checkable section with a heading. Never setCheckable: unticking would disable the children
-        but leave them ticked."""
-        g = QGroupBox(title); g.setObjectName(name); g.setFlat(True)
-        lay = QVBoxLayout(g); lay.setContentsMargins(0, tokens.SPACE[1], 0, 0); lay.setSpacing(tokens.SPACE[1])
-        return g
-
-    @staticmethod
     def _child_box() -> tuple[QWidget, QVBoxLayout]:
         """The container for the options that hang off one parent option: indented, with each child's warning
         directly after it."""
@@ -586,9 +547,7 @@ class TabPage(QWidget):
         return m.option_view(self.tab, self.cryptMode, ticks,
                              m.OptionFacts(frozenset(r.facts.fmt for r in self.rows
                                                      if r.info.run and r.facts.fmt_status == "supported"),
-                                           key, key and self.keyPanel.keyFile.usable(),
-                                           any(r.key in self.copies for r in self.rows),
-                                           bool(self.rows) and all(r.key in self.copies for r in self.rows)))
+                                           key, key and self.keyPanel.keyFile.usable()))
 
     @staticmethod
     def _style_table(t: QTableWidget) -> None:
@@ -602,22 +561,8 @@ class TabPage(QWidget):
         t.horizontalHeader().setSectionResizeMode(QHeaderView.Interactive)
         t.setColumnWidth(0, 164); t.setColumnWidth(1, 200)
 
-    def ticked(self) -> frozenset:
-        """Extra steps added by the options. Decided by ui_model.option_view, not from widget visibility, so an option
-        that is not shown or not enabled (or not yet un-ticked) never counts."""
-        live = self._option_view().live
-        return frozenset({"shred"} if live["shred_after"] or live["shred_copies"] else ())
-
-    def _row_ticked(self, r: _Row) -> frozenset:
-        """The ticks as they apply to one row: a cleaned copy follows its own shred box, every other row the other one."""
-        ticked = self.ticked()
-        if self.tab != "encrypt":
-            return ticked
-        on = self._option_view().live["shred_copies" if r.key in self.copies else "shred_after"]
-        return ticked | {"shred"} if on else ticked - {"shred"}
-
     def steps(self) -> frozenset:
-        return m.tab_steps(self.tab, self.ticked())
+        return m.tab_steps(self.tab)
 
     def pending(self) -> bool:
         return any(r.busy for r in self.rows)
@@ -891,9 +836,6 @@ class TabPage(QWidget):
         self.set_crypt_mode("decrypt"); self._ensure_probes()      # the switch may have been moved over the results
         self.focus_credential()
 
-    def _steps_changed(self) -> None:
-        self.refresh_rows(); self._ensure_probes()
-
     def out_dir(self) -> Path | None:
         """The chosen output folder, or None when the option is not live (not shown, not enabled or unticked) or empty."""
         text = self.outEdit.text().strip()
@@ -946,11 +888,10 @@ class TabPage(QWidget):
             if r.busy or (f.probed and not f.exists):
                 continue
             nc = "clean" in st and not f.classified
-            ns = "shred" in st and not f.storage_done
             ncount = self.tab != "clean" and (not f.probed or (f.is_dir and not f.counted))
-            if not f.probed or nc or ns or ncount:
+            if not f.probed or nc or ncount:
                 r.busy = True
-                self.win.submit_probe(self, r, nc, ns, ncount)
+                self.win.submit_probe(self, r, nc, ncount)
 
     def apply_probe(self, key: str, facts: m.Facts) -> None:
         for r in self.rows:
@@ -983,10 +924,10 @@ class TabPage(QWidget):
         dirs = {r.key for r in self.rows if r.facts.is_dir}
         over = m.overlapping(keys, dirs)
         mode = self.cryptMode if self.tab == "encrypt" else "auto"
-        self.copies = {k: v for k, v in self.copies.items() if k in set(keys)}
+        self.copies &= set(keys)
         self.uncleaned &= set(keys)
         for r in self.rows:
-            r.info = m.row_info(r.facts, self.tab, self._row_ticked(r), r.key in over, mode)
+            r.info = m.row_info(r.facts, self.tab, overlap=r.key in over, mode=mode)
         if self.mode == "list":
             self._fill_file_table()
             self._show_view(1 if self.rows else 0)
@@ -1047,8 +988,6 @@ class TabPage(QWidget):
                     it.setForeground(grey)
                 if c == 0:
                     status_item(it, r.info.status, self._theme())
-                elif c == 4 and r.info.note.startswith(m.WARNING_PREFIX):    # a warning is the word and an icon
-                    it.setIcon(status_icon("warning", 16, self._theme()))
                 t.setItem(i, c, it)
             self._set_note(i, r)
             t.setToolTip("")
@@ -1059,15 +998,11 @@ class TabPage(QWidget):
         return dyn(" ".join(x for x in [origin, r.info.note, *extra] if x))
 
     def _set_note(self, i: int, r: _Row, extra=()) -> None:
-        """The Note cell. On the Shred page a row with only location risks shows their causes on one line; the full
-        sentences stay in the tooltip and the accessible text."""
         item = self.fileTable.item(i, 4)
         if item is None:
             return
         full = self._row_note(r, extra)
-        causes = m.short_risk(r.info.note) if self.tab == "shred" else []
-        sep = "\u3001" if i18n.language() == "zh_TW" else ", "
-        item.setText(trf("Warning: %1", sep.join(dyn(c) for c in causes)) if causes else full)
+        item.setText(full)
         item.setToolTip(safe_tip(full) if full else "")
         item.setData(Qt.AccessibleTextRole, full)
 
@@ -1127,29 +1062,9 @@ class TabPage(QWidget):
             w.setVisible(v.shown["omit_parts"]); w.setEnabled(v.enabled["omit_parts"])
         self.omitPartsHint.setVisible(v.shown["omit_parts"] and self.omitPartsCheck.isChecked())
         self._sync_format_card(v)
-        n_boxes = sum(1 for w in (self.shredCopiesCheck, self.shredAfterCheck) if not w.isHidden())
-        self.nextStepsGroup.setVisible(self.tab != "shred" and n_boxes > 0)
-        self.nextStepsGroup.setTitle(tr("After encrypting") if n_boxes > 1 else "")      # a heading over one box says nothing
-        self.shredAfterCheck.setText(tr("Shred the originals of the other files after a verified encryption") if v.shown["shred_copies"]
-                                     else tr("Shred the originals after a verified encryption"))
-        self.shredAfterCheck.setAccessibleName(self.shredAfterCheck.text())
-        key_enc = self.key_mode() and self.cryptMode == "encrypt"
-        reason_text = dyn((K.shred_after_reason(self.keyPanel.cred_state()) if key_enc else None)
-                          or m.SHRED_AFTER_REASON)
-        self.shredAfterReason.setText(reason_text)
-        st = self.steps(); ticked = self.ticked()
         run_rows = self.run_rows(); infos = [r.info for r in run_rows]
         if self.tab == "clean":
             self.toCheckBtn.setVisible(any(r.facts.fmt == "pdf" for r in self.rows))
-            self.noteLabel.setText(dyn(m.options_note(st)))
-        # what shredding does and does not promise sits under the box that causes it, only while that box is ticked
-        # the About page is not reachable from the Encrypt page, so the full-disk sentence stays here
-        shred_note = dyn(m.SHRED_AFTER_NOTE + " " + m.TRAILER) if self.tab == "encrypt" and "shred" in ticked else ""
-        after_on = v.live["shred_after"]
-        self.shredAfterCheck.setDescription(shred_note if after_on else "")
-        self.shredCopiesCheck.setDescription("" if after_on else shred_note)
-        if v.shown["shred_after_reason"]:
-            self.shredAfterCheck.setAccessibleDescription(reason_text)
         # output folder: only where something is written (Clean and Encrypt)
         out_live = v.live["out"]
         self.outBox.setVisible(out_live)
@@ -1190,11 +1105,9 @@ class TabPage(QWidget):
         self._sync_generated()
         # reason, label, button
         pw_reason = cred_reason if (self.tab == "encrypt" and self.key_mode()) else ps.reason
-        reason = m.disable_reason(self.tab, ticked, len(self.rows), len(run_rows), out_reason or pw_reason,
+        reason = m.disable_reason(self.tab, frozenset(), len(self.rows), len(run_rows), out_reason or pw_reason,
                                   self.win.busy, self.pending(), self.cryptMode)
-        n_shred = (sum(1 for r in run_rows if r.info.action == "encrypt" and "shred" in self._row_ticked(r))
-                   if self.tab == "encrypt" and "shred" in ticked else None)
-        self.primaryBtn.setText(dyn(m.primary_label(self.tab, ticked, infos, n_shred, self.cryptMode)))
+        self.primaryBtn.setText(dyn(m.primary_label(self.tab, infos, self.cryptMode)))
         self.primaryBtn.setEnabled(reason is None)
         shown = dyn(reason) if reason else self.matchLabel.text().lstrip("✗ ") if reason == "" else ""
         self.reasonLabel.setText(shown); self.reasonLabel.setVisible(bool(shown) and bool(self.rows))   # the empty card says it; a mismatch has no reason text of its own
@@ -1264,7 +1177,7 @@ class TabPage(QWidget):
         self.keyPanel.setVisible(False)
         lay.addLayout(row); lay.addWidget(self.pwBlock); lay.addWidget(self.keyPanel)
         self._opt["own_key"] = self.keyPanel.ownKeyCheck
-        bl.insertWidget(bl.indexOf(self.nextStepsGroup), self.credGroup)     # the required input comes before the optional ones
+        bl.insertWidget(bl.indexOf(self.moreCard), self.credGroup)
         self.credPasswordRadio.toggled.connect(self._credentials_changed)
         self.credKeysRadio.toggled.connect(self._credentials_changed)
         self.keyPanel.changed.connect(self.update_controls)
@@ -1302,9 +1215,6 @@ class TabPage(QWidget):
         live = self._option_view().live
         return steps.StepOptions(
             clean=clean, encrypt="encrypt" in st, decrypt_age=self.tab == "encrypt",
-            shred=live["shred_after"] if self.tab == "encrypt" else "shred" in st,
-            shred_copies=live.get("shred_copies", False),
-            copies={str(r.path): self.copies[r.key] for r in self.run_rows() if r.key in self.copies},
             allow_unclean=False,
             keep_orientation=live["keep_orient"],
             keep_icc=live["keep_icc"],
@@ -1353,7 +1263,7 @@ class TabPage(QWidget):
         if not self.primaryBtn.isEnabled():
             self.win.set_status(self._blocked_text())
             return
-        opts = replace(self.build_options(), encrypt=True, shred=False)
+        opts = replace(self.build_options(), encrypt=True)
         self.win.begin_run(self, opts, self.run_rows())
 
     def set_running(self, run_rows: list[_Row], opts: steps.StepOptions | None = None, verify: bool = True) -> None:
@@ -1371,27 +1281,13 @@ class TabPage(QWidget):
         self.restore_focus()      # the primary button that had focus is hidden now
         self._run_verify = verify        # False: keys without a key file, so no trial decrypt is planned
         self._run_opts = opts = opts or self.build_options()
-        # from the options, not the boxes: taking the key out of memory re-locks the file and unticks "shred"
-        self._run_ticked = frozenset(name for name, on in (("encrypt", self.tab == "clean" and opts.encrypt),
-                                                          ("shred", self.tab != "shred" and bool(
-                                                              opts.shred or (opts.shred_copies and opts.copies)))) if on)
+        self._run_ticked = frozenset({"encrypt"} if self.tab == "clean" and opts.encrypt else ())
         self._run_steps = m.tab_steps(self.tab, self._run_ticked)
         self._t0 = self.win.clock()
         self._progress_base = ""
         self._ticker = QTimer(self); self._ticker.setInterval(1000); self._ticker.timeout.connect(self._render_progress)
         self._ticker.start()
         self.mark_progress(0, len(run_rows))
-
-    def _is_copy(self, row: _Row) -> bool:
-        """Was this row a cleaned copy in the run being shown."""
-        return self._run_opts is not None and str(row.path) in self._run_opts.copies
-
-    def _row_run_ticked(self, row: _Row) -> frozenset:
-        """The run's ticks as they applied to one row (the same answer the engine used)."""
-        ticked = self._run_ticked
-        if self._run_opts is None or self.tab != "encrypt":
-            return ticked
-        return ticked | {"shred"} if stages.shred_plan(row.path, self._run_opts)[0] else ticked - {"shred"}
 
     def mark_progress(self, done: int, total: int) -> None:
         self.progressWrap.set_progress(done, total if self.progressBar.maximum() else 0)
@@ -1404,8 +1300,7 @@ class TabPage(QWidget):
                     status_item(it, "Processed" if i < done else "Working..." if i == done else "Waiting", self._theme())
         cur = self._run_rows[done] if done < total else None
         self._show_stages(cur.path.name if cur else "",
-                          m.planned_stage_lines(cur.path, self._run_opts, self._run_steps, self._is_copy(cur),
-                                                  self._run_verify) if cur else [])
+                          m.planned_stage_lines(cur.path, self._run_opts, self._run_steps, self._run_verify) if cur else [])
         if done < total:
             self._progress_base = trf("Working on %N1 of %N2: %3", done + 1, total, self._run_rows[done].path.name)
         else:
@@ -1443,9 +1338,8 @@ class TabPage(QWidget):
                             after = None if jr.created.is_dir() else jr.created.stat().st_size
                         except OSError:
                             after = None
-                    rr = m.result_row(jr, tab, self._row_run_ticked(row), row.facts.size, after,
-                                      uncleanable=row.info.can_unclean, copy=self._is_copy(row),
-                                      risk_lines=self.win._risk_lines(row) if (tab == "shred" or jr.original_removed) else ())
+                    rr = m.result_row(jr, tab, self._run_ticked, row.facts.size, after,
+                                      uncleanable=row.info.can_unclean, copy=row.key in self.copies)
                 data.append((rr, jr, row))
             else:
                 data.append((m.skipped_row(row.path, row.info, row.facts.size), None, row))
@@ -1467,11 +1361,9 @@ class TabPage(QWidget):
         t.resizeRowsToContents()
         statuses = [d[0].status for d in data]
         self.summaryLabel.setText(dyn(m.summary_text(statuses))); self.summaryLabel.setVisible(False)   # the banner says it
-        risk = [ln for rr, jr, row in data if rr.status in ("Done", "Warning")
-                and (tab == "shred" or (jr is not None and jr.original_removed)) for ln in self.win._risk_lines(row)]
-        # a skip is neutral only for a file of the other Encrypt/Decrypt mode; a file whose shredding was refused was not encrypted either
-        neutral = tab == "encrypt" and not any(rr.status == "Skipped" and row.facts.shred_refusal for rr, _jr, row in data)
-        self._set_banner(m.summary_level(statuses, bool(risk), neutral), m.summary_text(statuses, tab), m.risk_causes(risk))
+        # a skip is neutral only for a file of the other Encrypt/Decrypt mode
+        self._set_banner(m.summary_level(statuses, tab == "encrypt"), m.summary_text(statuses),
+                         m.kept_note([jr for _rr, jr, _row in data]))
         self.statuses = statuses
         self._fill_offer([jr for _rr, jr, _row in data if jr is not None])
         self.retryBtn.setVisible(bool(self._failed_decrypts()))
@@ -1532,15 +1424,15 @@ class TabPage(QWidget):
 
     _BANNER = {"success": ("✓", None), "warning": ("⚠", "Warning:"), "error": ("✗", "Failed:")}
 
-    def _set_banner(self, level: str, summary: str, causes: list[str]) -> None:
+    def _set_banner(self, level: str, summary: str, note: str = "") -> None:
         """Icon + word + counts; never colour alone. The bar colour comes from the token style sheet (by the level property)."""
         glyph, word = self._BANNER[level]
         shown = dyn(summary)
         # the level word is added only when the counts do not already carry it ("3 warnings", "1 failed")
-        needs_word = word and not any(k in summary.lower() for k in ("warning", "failed", "not fully shredded"))
+        needs_word = word and not any(k in summary.lower() for k in ("warning", "failed"))
         text = f"{glyph} " + (f"{tr(word)} " if needs_word else "") + shown
-        if causes:      # every distinct cause once, whatever the number of items
-            text += " " + trf(m.RISK_SUMMARY, ("、" if i18n.language() == "zh_TW" else ", ").join(dyn(c) for c in causes))
+        if note:        # said once for the run, not on every row
+            text += ("" if text.endswith("\u3002") else " ") + dyn(note)
         self.resultBanner.setText(text)
         _announce(self.resultBanner, text)        # real text for screen readers, announced like the status line
         self.resultBanner.setProperty("level", level)
@@ -1555,8 +1447,7 @@ class TabPage(QWidget):
             lines = rr.details + (rr.technical if self.showTechCheck.isChecked() else [])
             self.detailPane.setPlainText("\n".join(dyn(d) for d in lines))
             _rr, jr, row = self._results[sel[0].row()]
-            self._show_stages(row.path.name, m.recorded_stage_lines(jr, self._run_steps, bool(self.win._risk_lines(row)),
-                                                                     self._is_copy(row)))
+            self._show_stages(row.path.name, m.recorded_stage_lines(jr, self._run_steps))
         else:
             self._show_stages("", [])
 

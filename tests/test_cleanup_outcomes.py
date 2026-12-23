@@ -115,7 +115,7 @@ def test_failed_decrypt_carries_the_cleanup_problem_to_the_row(tmp_path: Path, m
     f = _age_file(tmp_path)
     monkeypatch.setattr(agecli, "decrypt_passphrase", _failing_decrypt)
     monkeypatch.setattr(output, "shred_file", _no_shred)
-    r = jobs.run_jobs([f], "pw-pw-pw-pw", shred_original=False)[0]
+    r = jobs.run_jobs([f], "pw-pw-pw-pw")[0]
     assert not r.ok and len(r.plaintext_deleted) == 1 and r.plaintext_left == []
     row = ui_model.result_row(r, "encrypt")
     assert row.status == "Failed" and "deleted without being overwritten" in row.text
@@ -128,7 +128,7 @@ def test_failed_decrypt_with_a_file_left_names_the_folder(tmp_path: Path, monkey
     monkeypatch.setattr(output, "shred_file", _no_shred)
     real = Path.unlink
     monkeypatch.setattr(Path, "unlink", lambda self, *a, **k: _no_shred() if self.name.endswith(".shiva-part") else real(self, *a, **k))
-    r = jobs.run_jobs([f], "pw-pw-pw-pw", shred_original=False)[0]
+    r = jobs.run_jobs([f], "pw-pw-pw-pw")[0]
     assert len(r.plaintext_left) == 1
     row = ui_model.result_row(r, "encrypt")
     assert f"may still be in {tmp_path}" in row.text and "The .age file is unchanged" in row.text
@@ -140,7 +140,7 @@ def test_a_leftover_ciphertext_part_is_not_reported_as_readable_data(tmp_path: P
     monkeypatch.setattr(output, "shred_file", _no_shred)
     real = Path.unlink
     monkeypatch.setattr(Path, "unlink", lambda self, *a, **k: _no_shred() if self.name.endswith(".shiva-part") else real(self, *a, **k))
-    r = jobs.run_jobs([f], "pw-pw-pw-pw", shred_original=False)[0]
+    r = jobs.run_jobs([f], "pw-pw-pw-pw")[0]
     assert not r.ok and r.plaintext_left == [] and r.plaintext_deleted == []
     assert "readable" not in ui_model.result_row(r, "encrypt").text
 
@@ -148,17 +148,9 @@ def test_a_leftover_ciphertext_part_is_not_reported_as_readable_data(tmp_path: P
 def test_clean_failure_is_not_reported_when_the_overwrite_worked(tmp_path: Path, monkeypatch):
     f = _age_file(tmp_path)
     monkeypatch.setattr(agecli, "decrypt_passphrase", _failing_decrypt)
-    r = jobs.run_jobs([f], "pw-pw-pw-pw", shred_original=False)[0]
+    r = jobs.run_jobs([f], "pw-pw-pw-pw")[0]
     assert not r.ok and r.plaintext_left == [] and r.plaintext_deleted == []
     assert "temporary" not in ui_model.result_row(r, "encrypt").text
-
-
-def test_cleanup_sentence_and_storage_risk_sentence_both_show(tmp_path: Path):
-    r = jobs.JobResult(tmp_path / "a.bin", True, "ok", created=tmp_path / "a.bin.age", original_removed=True,
-                       shred_attempted=True, plaintext_deleted=[str(tmp_path / ".x.shiva-part")])
-    row = ui_model.result_row(r, "encrypt", risk_lines=("cloud folder",))
-    assert row.status == "Warning"
-    assert ui_model.RISK_ROW in row.text and "deleted without being overwritten" in row.text
 
 
 def test_a_leftover_from_an_earlier_run_is_reported_once_per_session(tmp_path: Path, monkeypatch):
@@ -167,10 +159,10 @@ def test_a_leftover_from_an_earlier_run_is_reported_once_per_session(tmp_path: P
     f = tmp_path / "a.bin"; f.write_bytes(b"data")
     _part(tmp_path)
     logs: list[str] = []
-    r1 = jobs.run_jobs([f], "pw-pw-pw-pw", shred_original=False, log=logs.append)
+    r1 = jobs.run_jobs([f], "pw-pw-pw-pw", log=logs.append)
     assert len(r1[0].plaintext_deleted) == 1 and any("WARNING" in x for x in logs)
     _part(tmp_path)
-    r2 = jobs.run_jobs([f], "pw-pw-pw-pw", shred_original=False)
+    r2 = jobs.run_jobs([f], "pw-pw-pw-pw")
     assert len(r2[0].plaintext_deleted) == 1                      # the second leftover is new, the first is not repeated
     jobs._SWEEP_REPORTED.clear()
 
@@ -297,6 +289,15 @@ def test_a_cleaned_file_that_cannot_be_overwritten_after_a_failed_read_back_is_r
     assert [c.outcome for c in e.value.cleanup_problems] == [output.PLAIN_DELETE]
 
 
+def test_a_file_that_took_the_name_of_ours_is_not_discarded(tmp_path: Path):
+    ours, other = tmp_path / "a", tmp_path / "b"
+    ours.write_bytes(b"ours"); other.write_bytes(b"someone else's file")
+    st = os.stat(ours)
+    os.replace(other, ours)
+    assert output.discard_part(ours, (st.st_dev, st.st_ino)).outcome == output.LEFT
+    assert ours.read_bytes() == b"someone else's file"
+
+
 def test_a_cleaned_file_replaced_by_another_program_is_left_alone(tmp_path: Path, monkeypatch):
     from shiva.metadata import CleanError, runner
     img = _png(tmp_path / "a.png")
@@ -314,12 +315,13 @@ def test_a_cleaned_file_replaced_by_another_program_is_left_alone(tmp_path: Path
     assert (tmp_path / "a.cleaned.png").read_bytes() == b"someone else's file"
 
 
+@pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")
 def test_a_selected_leftover_is_not_swept_before_it_is_processed(tmp_path: Path):
     from shiva import steps
     jobs._SWEEP_REPORTED.clear()
     left = _part(tmp_path, b"leftover")
-    res = steps.run_steps([left], "", steps.StepOptions(clean=False, encrypt=False, shred=True))
-    assert res[0].ok and not left.exists()                       # shredded as the user asked, not swept first
+    res = steps.run_steps([left], "pw-pw-pw-pw", steps.StepOptions(encrypt=True))
+    assert res[0].ok and left.read_bytes() == b"leftover"        # encrypted as the user asked, not swept
 
 
 @pytest.mark.skipif(not (agecli.bin_dir() / "age.exe").is_file(), reason="age binaries absent")

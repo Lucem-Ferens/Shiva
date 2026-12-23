@@ -1,11 +1,9 @@
-"""Independent steps, freely combined: Clean, Encrypt, Shred. Qt-free.
+"""Independent steps, freely combined: Clean, Encrypt. Qt-free.
 
   clean only            -> NAME.cleaned.EXT next to the original (all results go to opts.out_dir when set)
   clean + encrypt       -> NAME.cleaned.EXT.age (cleaned bytes never touch the disk)
   encrypt only          -> NAME.age (files and folders)
-  shred only            -> overwrite and remove the selected items (best-effort)
-  + shred with clean    -> refused unless Encrypt is on (the original is shredded only after a trial decrypt matches)
-Files ending in .age are always decrypted; nothing else happens to them."""
+The originals are only read. Files ending in .age are decrypted (decrypt_age) or refused."""
 from __future__ import annotations
 
 import threading
@@ -13,30 +11,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import agecli, creds, jobs, stages, storage
+from . import agecli, creds, jobs, stages
 from .jobs import JobResult
-from .stages import CLEAN, NULL, SHRED
+from .stages import CLEAN, NULL
 from .metadata import CleanCancelled, Unsupported, runner
-from .wipe import (ShredChanged, ShredInUse, ShredRefused, ShredVolumeRefused, StreamListError, check_target,
-                    shred_tree)
 
 
 @dataclass
 class StepOptions:
     clean: bool = False
     encrypt: bool = True
-    shred: bool = False
-    decrypt_age: bool = True              # False: a .age file is never decrypted here (Shred tab / Combine)
-    allow_unclean: bool = False           # encrypt files that cannot be cleaned (marked NOT cleaned, never shredded)
+    decrypt_age: bool = True              # False: a .age file is refused here (Clean page)
+    allow_unclean: bool = False           # encrypt files that cannot be cleaned (marked NOT cleaned)
     keep_orientation: bool = False
     keep_icc: bool = False
     jpeg_mode: str = "reencode"           # reencode | lossless (the image data is kept as it is)
     jpeg_subsampling: str = "source"      # source | 420 (re-encode only)
     unknown_members: str = "abort"      # files that hold others (_HOLDERS): abort | omit | keep parts that cannot be cleaned
-    copies: dict[str, str] = field(default_factory=dict)   # str(path) -> SHA-256 of each listed cleaned copy (encrypt only)
-    shred_copies: bool = False            # shred those copies; `shred` never applies to them (stages.shred_plan)
     out_dir: Path | None = None           # save results here instead of next to the original (None = next to it)
-    confirmed_changes: dict[str, list[str]] = field(default_factory=dict)  # str(path) -> content changes the user was shown
     isolated: bool = True                 # False: the user agreed to read the files of this run without isolation
     pdf_categories: dict[str, list[str]] = field(default_factory=dict)   # str(path) -> keys to remove (PDF and Office)
 
@@ -123,30 +115,19 @@ def run_steps(paths: list[Path], passphrase: str, opts: StepOptions,
 def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> JobResult:
     if p.suffix.lower() == ".age":
         if opts.decrypt_age:                             # decrypt, never combined with other steps
-            return jobs.run_jobs([p], pw, False, cancel=cancel, out_dir=opts.out_dir, sweep=False)[0]
-        if opts.shred and not opts.clean and not opts.encrypt:
-            return _shred_only(p, rec)                   # the Shred tab may shred .age files
-        return JobResult(p, False, "This is an encrypted .age file: it can only be decrypted or shredded here. "
+            return jobs.run_jobs([p], pw, cancel=cancel, out_dir=opts.out_dir, sweep=False)[0]
+        return JobResult(p, False, "This is an encrypted .age file: it can only be decrypted. "
                                    "Nothing was changed.", error_kind="unsupported")
     if not opts.clean:
         if opts.encrypt:
-            shred, expected = stages.shred_plan(p, opts)
-            return jobs.run_jobs([p], pw, shred, cancel=cancel, out_dir=opts.out_dir,
-                                 sweep=False, rec=rec, expected_sha256=expected)[0]
-        if opts.shred:
-            return _shred_only(p, rec)
+            return jobs.run_jobs([p], pw, cancel=cancel, out_dir=opts.out_dir, sweep=False, rec=rec)[0]
         return JobResult(p, False, "No step selected")
-    if opts.shred and not opts.encrypt:                  # a plaintext copy is never a verified replacement
-        return JobResult(p, False, "Shredding after cleaning needs Encrypt: the original is shredded only after a "
-                                   "trial decrypt matches. Nothing was changed.", error_kind="unsupported")
     if p.is_dir():
-        return JobResult(p, False, "Folders cannot be cleaned yet; untick Clean to encrypt or shred a folder")
+        return JobResult(p, False, "Folders cannot be cleaned yet; untick Clean to encrypt a folder")
     if opts.encrypt:
         status, fmt = runner.classify(p)
         copts = _clean_options(p, opts, fmt) if status == "supported" else {}
-        r = clean_pipeline.clean_encrypt_verify_shred(p, pw, copts, opts.shred,
-                                                      opts.confirmed_changes.get(str(p), ()),
-                                                      opts.allow_unclean, cancel, opts.out_dir, rec=rec, isolated=opts.isolated)
+        r = clean_pipeline.clean_encrypt_verify(p, pw, copts, opts.allow_unclean, cancel, opts.out_dir, rec=rec, isolated=opts.isolated)
         cred = creds.as_cred(pw)
         lead = "Cleaned, encrypted" if r.cleaned else "Encrypted WITHOUT cleaning"
         checked = "and verified" if cred.can_verify else "but not opened to check"
@@ -158,25 +139,14 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
         if r.outcome is not None:
             msg += _describe(r.outcome)
         msg += "".join(f"; NOTE: {n}" for n in r.notes)
-        removed = False
-        if r.shred_report is not None:
-            if r.shred_report.warning:
-                msg += f"; WARNING: {r.shred_report.warning}"
-                removed = not p.exists()
-            else:
-                removed = True
-                msg += "; original overwritten and removed (best-effort). " + " ".join(r.shred_report.caveats)
         usual = f"{p.stem}.cleaned{p.suffix}.age" if r.cleaned else p.name + ".age"
         taken = jobs.usual_item(r.output, usual)
-        return JobResult(p, True, msg, created=r.output, original_removed=removed,
+        return JobResult(p, True, msg, created=r.output,
                          renamed=taken is not None, usual=taken, unchanged=r.unchanged,
-                         warnings=(r.outcome.warnings if r.outcome else []) + r.notes
-                         + (list(r.shred_report.caveats) if r.shred_report else []),
+                         warnings=(r.outcome.warnings if r.outcome else []) + r.notes,
                          kept=_kept(r.outcome) if r.outcome else [],
                          removed=_labels(r.outcome.removed) if r.outcome else [],
                          changed=_labels(r.outcome.content_changed) if r.outcome else [],
-                         shred_attempted=r.shred_report is not None,
-                         original_untouched=bool(r.shred_report and r.shred_report.warning and r.shred_report.untouched),
                          key_mode=cred.is_keys, **jobs._key_facts(cred, r.output))
     # clean only; the original is never touched
     status, fmt = runner.classify(p)
@@ -193,33 +163,7 @@ def _one(p: Path, pw, opts: StepOptions, cancel, clean_pipeline, rec=NULL) -> Jo
         msg = f"Cleaned -> {res.output.name}"
     msg += _describe(res.outcome)
     taken = jobs.usual_item(res.output, runner.clean_name(p).name)
-    return JobResult(p, True, msg, created=res.output, created_sha256=res.output_sha256, original_removed=False,
+    return JobResult(p, True, msg, created=res.output,
                      warnings=list(res.outcome.warnings), kept=_kept(res.outcome),
                      removed=_labels(res.outcome.removed), changed=_labels(res.outcome.content_changed),
-                     shred_attempted=False, unchanged=res.unchanged, renamed=taken is not None, usual=taken)
-
-
-def _shred_only(p: Path, rec=NULL) -> JobResult:
-    try:
-        check_target(p)     # protected location: refused before anything is scanned or changed
-    except ShredRefused as e:
-        return JobResult(p, False, f"Not shredded: {e} Nothing was changed.", error_kind="unsupported")
-    where = storage.with_encryption(storage.assess(p)).warnings()
-    rec.begin(SHRED)
-    try:
-        rep = shred_tree(p)  # handles a single file and a folder, refuses links
-    except (StreamListError, ShredInUse, ShredVolumeRefused, ShredChanged) as e:    # raised before anything was written
-        return JobResult(p, False, f"Not shredded: {str(e).rstrip('.')}. Nothing was changed.", error_kind="unsupported",
-                         error_code=e.code)
-    except Exception as e:
-        if p.exists():
-            # a midway failure may already have destroyed some content: never claim the original is intact
-            return JobResult(p, False, f"Not fully shredded: {e}. Some files may already be overwritten or deleted; "
-                                       "check what is left.", shred_attempted=True, partially_shredded=True,
-                             error_kind="partial_shred", warnings=where)
-        raise
-    rep.caveats = where + rep.caveats
-    msg = "Overwritten and removed (best-effort, not guaranteed). " + " ".join(rep.caveats)
-    if rep.warning:
-        msg += f" WARNING: {rep.warning}"
-    return JobResult(p, True, msg, original_removed=not p.exists(), shred_attempted=True, warnings=rep.caveats)
+                     unchanged=res.unchanged, renamed=taken is not None, usual=taken)
