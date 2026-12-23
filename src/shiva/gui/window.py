@@ -15,7 +15,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QMainWindow,
                                QStackedWidget, QVBoxLayout, QWidget)
 
-from .. import output, settings, shred, stages, steps, storage, tokens
+from .. import container, output, settings, shred, stages, steps, storage, tokens
 from ..metadata import CleanError, runner
 from ..clean_pipeline import JPEG_CHANGES
 from .. import ui_model as m
@@ -674,6 +674,7 @@ _KEEP: list = []     # windows made by a language switch stay referenced until t
 
 
 def main() -> int:
+    container.at_start()               # removes what a crashed run left
     app = QApplication(sys.argv[:1])   # Qt would apply -reverse, -platformpluginpath etc.
     apply_theme(app)
     app.setWindowIcon(logo_icon())
@@ -686,4 +687,7 @@ def main() -> int:
     if "--smoke" in sys.argv:
         print("SMOKE_OK", flush=True)
         return 0
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        container.at_end()

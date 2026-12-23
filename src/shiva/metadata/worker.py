@@ -13,7 +13,7 @@ import json
 import struct
 import sys
 
-from . import PDF_FORM, PDF_RESTRICTED, PDF_SIGNED, CleanError, Unsupported, dispatch
+from . import HELPER_CODES, PDF_FORM, PDF_RESTRICTED, PDF_SIGNED, CleanError, Unsupported, dispatch
 
 
 def _frame(header: dict, payload: bytes = b"") -> bytes:
@@ -56,8 +56,8 @@ def sanitize_response(h: dict) -> dict:
     out = {"ok": h.get("ok") is True, "kind": kind}
     if _text(h.get("error")):                      # an empty message is left out, so callers use their own default
         out["error"] = _text(h.get("error"))
-    if _text(h.get("code"), 64):
-        out["code"] = _text(h.get("code"), 64)
+    if isinstance(h.get("code"), str) and h["code"] in HELPER_CODES:
+        out["code"] = h["code"]
     for key in ("removed", "kept", "content_changed", "warnings", "kept_unclean"):
         out[key] = _texts(h.get(key))
     cats = []

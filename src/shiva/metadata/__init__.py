@@ -20,6 +20,8 @@ PDF_ELSEWHERE = "pdf_elsewhere"     # no copy: hidden text is also in a place ou
 PDF_RESTRICTED = "pdf_restricted"   # owner password
 PDF_SIGNED = "pdf_signed"
 PDF_FORM = "pdf_form"               # XFA form without ordinary fields
+# all a helper may send; the codes of errors.py are the window's own, a file must not be able to cause them
+HELPER_CODES = frozenset({ARCHIVE_MEMBER, PDF_PASSWORD, PDF_SLOW, PDF_ELSEWHERE, PDF_RESTRICTED, PDF_SIGNED, PDF_FORM})
 
 
 class CleanError(Exception):

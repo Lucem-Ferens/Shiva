@@ -39,11 +39,11 @@ def test_a_time_limit_is_named_for_a_pdf():
 def test_sanitize_keeps_only_expected_fields_and_types():
     huge = "x" * 100000
     h = worker.sanitize_response({
-        "ok": "yes", "kind": "weird", "error": huge, "code": huge, "removed": ["a", 7, None, {"b": 1}] + ["z"] * 1000,
+        "ok": "yes", "kind": "weird", "error": huge, "code": "pdf_slow", "removed": ["a", 7, None, {"b": 1}] + ["z"] * 1000,
         "kept": "not a list", "warnings": [huge], "extra": "dropped", "categories": [
             {"key": "k", "label": huge, "detail": "d", "content_changing": True, "n": 3, "nested": {"a": 1}, "lst": [1]}, "no", 5]})
     assert h["ok"] is False and h["kind"] is None and "extra" not in h
-    assert len(h["error"]) == worker.MAX_TEXT and len(h["code"]) == 64
+    assert len(h["error"]) == worker.MAX_TEXT and h["code"] == "pdf_slow"
     assert h["removed"][:2] == ["a", "z"] or h["removed"][0] == "a"
     assert len(h["removed"]) <= worker.MAX_ITEMS and h["kept"] == []
     assert len(h["warnings"][0]) == worker.MAX_TEXT
@@ -51,6 +51,12 @@ def test_sanitize_keeps_only_expected_fields_and_types():
     assert cat["key"] == "k" and len(cat["label"]) == worker.MAX_TEXT and cat["content_changing"] is True and cat["n"] == 3
     assert "nested" not in cat and "lst" not in cat and len(h["categories"]) == 1
     assert worker.sanitize_response({"ok": True})["ok"] is True
+
+
+@pytest.mark.parametrize("code", ["not_isolated", "copy_unchecked", "x" * 100, 7])
+def test_a_helper_cannot_send_a_code_of_the_window(code):
+    """"not_isolated" would make a file ask to be read without isolation."""
+    assert "code" not in worker.sanitize_response({"ok": False, "kind": "error", "error": "x", "code": code})
 
 
 def test_sanitize_omits_an_empty_message_so_callers_keep_their_default():

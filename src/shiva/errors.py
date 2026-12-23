@@ -20,6 +20,7 @@ NOT_CONTAINED = "not_contained"                  # Windows would not put the age
 CHANGED_DURING_RUN = "changed_during_run"
 VERIFY_FAILED = "verify_failed"
 CHANGED_AFTER_VERIFY = "changed_after_verify"
+NOT_ISOLATED = "not_isolated"          # the file reader could not be isolated; no byte of the file was sent
 COPY_UNCHECKED = "copy_unchecked"      # written under its final name, but it could not be read back
 RESTORE_INCOMPLETE = "restore_incomplete"
 

@@ -309,6 +309,7 @@ def main() -> int:
             "should give the same file list; Nuitka output is not guaranteed to be byte-identical."]
     (out / "BUILD-INFO.txt").write_text("\n".join(info) + "\n", encoding="utf-8", newline="\n")
 
+    write_isolation_list(out)
     selftest(out)
 
     zip_path = dist / f"{name}.zip"
@@ -323,6 +324,14 @@ def main() -> int:
     write_sbom(dist / f"{name}-sbom.cdx.json", version, packages, manifest["age"]["version"], source_commit())
     print(f"OK {zip_path.name}  {zip_path.stat().st_size / 1e6:.1f} MB  sha256={digest}")
     return 0
+
+
+def write_isolation_list(out: Path) -> None:
+    """Name the files that the isolated file reader may load: what the build made, without age and the texts."""
+    from shiva import container          # src is on the path by now
+    names = sorted(f.relative_to(out).as_posix() for f in out.rglob("*") if f.is_file() and f.suffix.lower() not in (".txt", ".md"))
+    names = [n for n in names if n.split("/")[0] not in ("age", "licenses")]
+    (out / container.LIST).write_text("\n".join(container.check_list(names)) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

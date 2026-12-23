@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import errors, output, sandbox
+from .. import container, errors, output, sandbox
 from . import PDF_SLOW, CleanCancelled, CleanError, CleanOutcome, Unsupported, dispatch, worker
 
 MAX_BYTES = 256 * 1024 * 1024   # in-memory cap; larger files are Unsupported for now (no disk staging yet)
@@ -34,7 +34,8 @@ def _worker_cmd() -> list[str]:
 
 
 def _call_worker(request: dict, data: bytes, cancel: threading.Event | None, timeout: float,
-                 cap: int | None = None) -> tuple[dict, bytes]:
+                 cap: int | None = None, isolated: bool = False) -> tuple[dict, bytes]:
+    """isolated: run the helper in the container, or raise with the code NOT_ISOLATED before any byte of the file is sent."""
     env: dict[str, str] = {}
     if "__compiled__" not in globals():
         # The worker finds the package through the same sys.path entries we use (dev/test runs only).
@@ -43,17 +44,20 @@ def _call_worker(request: dict, data: bytes, cancel: threading.Event | None, tim
     # The helper is contained before its first instruction (see sandbox.py). If Windows refuses any limit, stop here
     # instead of running without it.
     try:
-        proc = sandbox.start(_worker_cmd(), env, MEMORY_LIMIT)
+        proc = container.current().start(_worker_cmd(), env, MEMORY_LIMIT) if isolated else sandbox.start(_worker_cmd(), env, MEMORY_LIMIT)
     except OSError as e:
+        if isolated:
+            raise CleanError(f"The file reader could not be isolated: {e}", code=errors.NOT_ISOLATED) from e
         raise CleanError("Windows would not apply the safety limits to the cleaning helper, so cleaning was stopped "
                          "before the file was read") from e
     try:
-        return _talk(proc, request, data, cancel, timeout, cap)
+        return _talk(proc, request, data, cancel, timeout, cap, isolated)
     finally:
         proc.close()
 
 
-def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | None = None) -> tuple[dict, bytes]:
+def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | None = None,
+          isolated: bool = False) -> tuple[dict, bytes]:
     payload = worker._frame(request, data)
     box: dict = {}
 
@@ -73,6 +77,7 @@ def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | N
                 proc.kill()
                 proc.wait(10)
                 return
+            box["sent"] = True
             threading.Thread(target=feed, daemon=True).start()
             buf = bytearray()
             while True:
@@ -102,7 +107,11 @@ def _talk(proc, request: dict, data: bytes, cancel, timeout: float, cap: int | N
             raise CleanCancelled("Cancelled")
         if time.monotonic() > deadline:
             proc.kill(); t.join(2)
+            if isolated and not box.get("sent"):
+                break
             raise CleanError("Cleaning took too long and was stopped; the file may be damaged or hostile", code=PDF_SLOW if request["format"] == "pdf" else None)
+    if isolated and not box.get("sent"):         # only here: once the file was sent, a failure is never a reason to do without
+        raise CleanError("The file reader did not start in isolation", code=errors.NOT_ISOLATED)
     if box.get("too_big"):
         raise CleanError("The cleaning helper returned far more data than expected and was stopped; the file was not changed")
     out = box.get("out")
