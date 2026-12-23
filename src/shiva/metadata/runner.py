@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -245,6 +246,63 @@ def read_all(f, size: int) -> bytes:
     return data
 
 
+ZONE = ":Zone.Identifier"         # the stream in which Windows marks a file that came from the internet
+
+
+def zone_of(path: Path) -> int | None:
+    """The zone number of that mark, or None. The rest of the stream can hold the download address and is not read on."""
+    try:
+        with open(f"{path}{ZONE}", "rb") as f:
+            m = re.search(rb"^ZoneId=([0-9])\s*$", f.read(4096), re.M)
+    except OSError:
+        return None
+    return int(m[1]) if m else None
+
+
+def write_new(data: bytes, base: Path, stem: str, tail: str, zone: int | None = None) -> tuple[Path, bool, bool]:
+    """Write data to a new file stem + tail in base; a taken name gets a number, nothing is ever overwritten. The file is
+    read back and compared. Returns (path, whether a number was added, whether the zone mark is on it as asked)."""
+    part = output.part_for(base / (stem + tail))
+    created, marked = False, True
+    try:
+        with open(part, "xb") as f:
+            created = True      # only a part file this call created is ever removed
+            f.write(data)
+            f.flush(); os.fsync(f.fileno())
+        if part.stat().st_size != len(data):
+            raise CleanError("Output size mismatch after writing; nothing was kept")
+        if zone is not None:
+            try:
+                with open(f"{part}{ZONE}", "wb") as f:
+                    f.write(b"[ZoneTransfer]\r\nZoneId=%d\r\n" % zone)
+            except OSError:     # the drive keeps no such streams
+                marked = False
+        part_id = part.stat().st_ino        # the file's identity, to recognise it again after publishing
+        final, numbered = output.publish_numbered(part, base, stem, tail)     # final: the file this run wrote, whatever its number
+    except BaseException as e:
+        if created:
+            output.attach(e, output.discard_part(part))
+        raise
+    # read the published file back: it must be exactly the verified bytes before anyone relies on it
+    try:
+        back = final.read_bytes()
+    except OSError as e:
+        output.attach(e, output.Cleanup(output.LEFT, final))        # it is there, but nobody could check it
+        raise
+    if hashlib.sha256(back).digest() != hashlib.sha256(data).digest():
+        try:
+            still_ours = part_id != 0 and final.stat().st_ino == part_id
+        except OSError:
+            still_ours = False
+        if not still_ours:      # another program replaced it: that file is not ours to overwrite
+            raise CleanError("The cleaned file was replaced by another program after it was written; "
+                             "Shiva left it alone and nothing else was touched")
+        err = CleanError("The cleaned file changed after it was written; it was removed and nothing else was touched")
+        output.attach(err, output.discard_part(final))      # it holds cleaned plaintext: overwrite it, and report if that fails
+        raise err
+    return final, numbered, marked
+
+
 def clean_file(src: Path, options: dict | None = None, cancel: threading.Event | None = None,
                out_dir: Path | None = None) -> CleanFileResult:
     """Standalone cleaning: writes NAME.cleaned.EXT next to the source (or into out_dir); a taken name gets a number.
@@ -259,32 +317,5 @@ def clean_file(src: Path, options: dict | None = None, cancel: threading.Event |
     outcome = clean_bytes(data, fmt, options, cancel)
     if mark_unchanged(outcome, data):
         return CleanFileResult(src, None, outcome, snap, unchanged=True)     # before any part file exists
-    stem, tail = f"{src.stem}.cleaned", src.suffix
-    part = output.part_for(base / (stem + tail))
-    created = False
-    try:
-        with open(part, "xb") as f:
-            created = True      # only a part file this call created is ever removed
-            f.write(outcome.data)
-            f.flush(); os.fsync(f.fileno())
-        if part.stat().st_size != len(outcome.data):
-            raise CleanError("Output size mismatch after writing; nothing was kept")
-        part_id = part.stat().st_ino        # the file's identity, to recognise it again after publishing
-        final, _ = output.publish_numbered(part, base, stem, tail)     # final: the file this run wrote, whatever its number
-    except BaseException as e:
-        if created:
-            output.attach(e, output.discard_part(part))
-        raise
-    # read the published file back: it must be exactly the verified bytes before anyone relies on it
-    if hashlib.sha256(final.read_bytes()).digest() != hashlib.sha256(outcome.data).digest():
-        try:
-            still_ours = part_id != 0 and final.stat().st_ino == part_id
-        except OSError:
-            still_ours = False
-        if not still_ours:      # another program replaced it: that file is not ours to overwrite
-            raise CleanError("The cleaned file was replaced by another program after it was written; "
-                             "Shiva left it alone and nothing else was touched")
-        err = CleanError("The cleaned file changed after it was written; it was removed and nothing else was touched")
-        output.attach(err, output.discard_part(final))      # it holds cleaned plaintext: overwrite it, and report if that fails
-        raise err
+    final, _numbered, _marked = write_new(outcome.data, base, f"{src.stem}.cleaned", src.suffix)
     return CleanFileResult(src, final, outcome, snap, output_sha256=hashlib.sha256(outcome.data).hexdigest())
