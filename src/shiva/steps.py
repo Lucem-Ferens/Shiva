@@ -32,7 +32,7 @@ class StepOptions:
     keep_icc: bool = False
     jpeg_mode: str = "reencode"           # reencode | lossless (the image data is kept as it is)
     jpeg_subsampling: str = "source"      # source | 420 (re-encode only)
-    unknown_members: str = "abort"      # archives (docx/xlsx/pptx/odt/ods/odp/zip): abort | omit | keep parts that cannot be cleaned
+    unknown_members: str = "abort"      # files that hold others (_HOLDERS): abort | omit | keep parts that cannot be cleaned
     copies: dict[str, str] = field(default_factory=dict)   # str(path) -> SHA-256 of each listed cleaned copy (encrypt only)
     shred_copies: bool = False            # shred those copies; `shred` never applies to them (stages.shred_plan)
     out_dir: Path | None = None           # save results here instead of next to the original (None = next to it)
@@ -44,7 +44,8 @@ def needs_passphrase(paths: list[Path], opts: StepOptions) -> bool:
     return any(Path(p).suffix.lower() == ".age" for p in paths) or opts.encrypt
 
 
-_ARCHIVES = ("docx", "xlsx", "pptx", "odt", "ods", "odp", "zip")
+_OFFICE = ("docx", "xlsx", "pptx", "odt", "ods", "odp")
+_HOLDERS = _OFFICE + ("zip", "epub", "svg")       # may hold a part that cannot be cleaned
 KEPT_UNCLEAN = "parts left as they are (NOT fully cleaned)"
 
 
@@ -58,12 +59,12 @@ def _kept(outcome) -> list[str]:
 def _clean_options(p: Path, opts: StepOptions, fmt: str | None) -> dict:
     o: dict = {"keep_orientation": opts.keep_orientation, "keep_icc": opts.keep_icc,
                "jpeg_mode": opts.jpeg_mode, "jpeg_subsampling": opts.jpeg_subsampling}
-    if fmt in _ARCHIVES:
+    if fmt in _HOLDERS:
         o["unknown_members"] = opts.unknown_members
     if fmt == "pdf":
         chosen = opts.pdf_categories.get(str(p))
         o["categories"] = chosen if chosen is not None else [c["key"] for c in runner.scan_categories(p) if c.get("default_checked", True)]
-    elif fmt in _ARCHIVES and fmt != "zip":
+    elif fmt in _OFFICE:
         chosen = opts.pdf_categories.get(str(p))
         if chosen is not None:      # no choice: the cleaner uses the default-ticked categories
             o["categories"] = chosen

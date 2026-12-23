@@ -112,7 +112,9 @@ def _docx_unknown(tmp_path):
 
 def test_unknown_members_option_reaches_the_cleaner(tmp_path):
     from shiva.steps import _clean_options
-    assert _clean_options(tmp_path / "x.docx", StepOptions(unknown_members="omit"), "docx")["unknown_members"] == "omit"
+    from shiva.ui_model import PART_FMTS
+    for fmt in PART_FMTS:       # every format for which the page shows the choice
+        assert _clean_options(tmp_path / "x", StepOptions(unknown_members="omit"), fmt)["unknown_members"] == "omit"
     assert "unknown_members" not in _clean_options(tmp_path / "x.png", StepOptions(unknown_members="omit"), "png")
     p = _docx_unknown(tmp_path)
     r = run_steps([p], "", StepOptions(clean=True, encrypt=False))[0]
