@@ -5,7 +5,8 @@ Shiva is **not** one mandatory workflow. Each function works on its own; the com
 
 | Function | Standalone use | Needs the others? |
 |---|---|---|
-| Check for hidden text | "Check" page | No |
+| Check a PDF for hidden text | "Check" page | No |
+| Check text for hidden characters | "Check" page | No |
 | Clean metadata | "Clean metadata" button | No |
 | Encrypt / decrypt | "Encrypt" / "Decrypt" buttons | No |
 | Clean and encrypt | "Also encrypt" beside the "Clean metadata" button | Optional combination |
@@ -31,6 +32,26 @@ is made; Shiva says so before you save. The empty space that removed text leaves
 
 Not found, for example: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost in a busy picture;
 faint text drawn as shapes; anything another viewer draws differently. A file built to attack the program that reads it could make the check report nothing.
+
+## Check text for hidden characters
+A text file or pasted text, up to 5 MB. Files: UTF-8, or UTF-16 with a byte order mark; any name ending, for example `.txt`, `.md`, `.html` or program code.
+A file that may be a PDF always goes to the check above.
+| Input | Status |
+|---|---|
+| Text or data written in invisible characters (tag characters, variation selectors, invisible operators and similar) | found; shown decoded when Shiva can decode it; removed in the copy |
+| Characters that change the reading order without need, several joiners in a row, control characters | found; removed in the copy |
+| Invisible characters that also have normal uses, for example in Arabic, Khmer or Japanese | listed apart; stay in the copy unless you tick the box |
+| Characters from private areas of fonts | listed apart; always stay |
+| Comments, and hidden parts of a web page | not reported: only characters are checked |
+| Formatting of pasted text | not checked: only the plain text |
+| RTF, UTF-32 and text that is not Unicode | no |
+
+The copy keeps the encoding, the byte order mark and the line ends of a file, and is checked again before it is saved or copied. If the text is program
+code, the copy can behave differently. The clipboard is read only when you press "Paste text" or Ctrl+V, and pasted text is not written to a file.
+Plain text is checked in the main program, not in the isolated helper process, because it is only compared character by character and not parsed.
+
+Not found, for example: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces;
+hidden parts of a web page; instructions in plain sight.
 
 ## Encryption (age 1.4.0, bundled)
 Format-independent: age encrypts a byte stream, so any file type works.

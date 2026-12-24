@@ -10,7 +10,7 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 |---|---|
 | You share a file and do not want hidden metadata (location, author, camera, revision history, comments) to travel with it | Remove the categories listed in `formats.md` and say what was removed, what was kept and what could not be checked |
 | A file is stored or sent where others may read it (cloud folder, e-mail, USB stick, lost laptop) | Encrypt it with the official age tool to a password or to recipient keys. With a password or your key file, check that the result opens |
-| A file from an untrusted source is opened for checking or cleaning | Parse it in a separate helper process with a memory limit and a time limit, isolated in a Windows app container, so a broken or hostile file fails the helper and has no network and little access to other files (see trust boundary 2) |
+| A file from an untrusted source is opened for checking or cleaning | Parse it in a separate helper process with a memory limit and a time limit, isolated in a Windows app container, so a broken or hostile file fails the helper and has no network and little access to other files (see trust boundary 2). Plain text is the exception: the window itself checks it, character by character, without a parser |
 | A tampered download or bundled program | Pin the bundled age binaries and the Python packages by version and SHA-256, check them when building, publish the SHA-256 of each release |
 
 ## Not protected against
@@ -44,7 +44,8 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
   encryption of the drive they are on (usually the Windows drive) protects them only while that drive is locked, such as when
   the computer is off; a locked screen or sleep does not count.
 - Shiva can copy public keys and the results table (which lists file names) to the clipboard; clipboard history (Win+V) and
-  clipboard sync can keep or upload them.
+  clipboard sync can keep or upload them. The same holds for a clean text you copy from the Check page, unless the program the text came from
+  asked Windows to keep it out of the history: then Shiva asks the same for the clean text.
 - Windows Defender and other security software may send file names, sizes and hashes to their vendors, and may upload files.
 - The NTFS journal, recent-file lists, search indexes and thumbnail caches can keep file names after a file is gone.
 
@@ -52,6 +53,7 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 
 1. **Shiva window** (Python, PySide6): can keep copies of a password and of an unlocked key in memory until Shiva is closed;
    neither Python nor the Qt interface library can reliably wipe them (for the page file, see the traces listed below).
+   It also reads and checks plain text itself, up to 5 MB: the text is decoded by Python and compared character by character, not parsed.
    The answer to run without isolation is never remembered; the interface language is kept in a small settings file next to the program.
 2. **Helper process**: reads one file, returns what it found or a cleaned copy and a report. Stopped on cancel or timeout and
    killed with Shiva (a job object with a memory limit); it cannot start other programs. It runs in a Windows app container without

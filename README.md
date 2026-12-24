@@ -4,13 +4,15 @@
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-lightgrey)
 ![Status: early, 0.6.0](https://img.shields.io/badge/status-early%200.6.0-orange)
 
-Check PDFs for text that people do not see, clean metadata and encrypt files, from one small portable Windows window.
+Check PDFs and plain text for what people do not see, clean metadata and encrypt files, from one small portable Windows window.
 
 > **Early version (0.6.0). Do not use it on important files.** Expect defects and keep a separate copy of anything you
 > process. See [Limits](#limits).
 
 - **Check** a PDF for text that a program or an AI reads and a person does not see: covered, not drawn, in the colour of its background, too
   small or outside the page. Shiva lists it beside a picture of the page and can save a copy without it, checked again. The original is never changed.
+- **Check text**, pasted or from a text file, for hidden characters: Shiva shows where they are and the text they carry when it can decode it,
+  and gives you a clean copy.
 - **Clean** metadata from copies of images, audio, PDF, Office, OpenDocument, EPUB and ZIP files. Originals are never changed.
 - **Encrypt** files and folders with [age](https://github.com/FiloSottile/age): a password, or recipients' public keys
   (standard, post-quantum, SSH). The unmodified official age programs do the encryption; the results are ordinary age
@@ -51,12 +53,15 @@ Full list: [`docs/threat-model.md`](docs/threat-model.md).
 - **Shiva does not delete your files.** After encrypting, the originals and cleaned copies are still there, not encrypted. Shiva overwrites
   and deletes only its own temporary files; on most drives, traces can survive. Full-disk encryption protects deleted data while the drive is locked.
 - **The check finds only what it looks for.** For example, it misses a font that shows one letter and reads as another, or a changed reading
-  order. "No hidden text found" is about these checks only. Details: [`docs/formats.md`](docs/formats.md#check-for-hidden-text).
+  order. In text it misses single hidden characters spread over Persian, Hindi or Thai writing, and look-alike letters.
+  "No hidden text found" and "No hidden characters found" are about these checks only. Details: [`docs/formats.md`](docs/formats.md#check-for-hidden-text).
 - **Cleaning removes only what it knows about.** Visible content, watermarks, pixel-noise fingerprints, file names, sizes
   and new timestamps stay. JPEG and WebP data hidden in the pixels is not reliably removed. Files over 256 MB are not cleaned.
-- **Untrusted files:** a separate helper process reads them, isolated in a Windows app container: no network, and on NTFS drives
+- **Untrusted files:** a separate helper process reads them (except plain text, see below), isolated in a Windows app container: no network, and on NTFS drives
   only Shiva's program files and files that Windows opens to every app. It can still see the screen, recent file names and your user name, and open files on FAT or exFAT drives. When Windows can't isolate it, Shiva
   asks first; if you continue, the helper has your user's rights.
+- **Plain text is not isolated.** PDFs are read in an isolated helper process. Plain text is checked in the main program, because it is only
+  compared character by character and not parsed.
 - **Passwords and unlocked keys** can stay in memory until Shiva closes, and other programs on your account can read them.
 - **A lost password or key file cannot be recovered.**
 - File names stay visible in the names of `.age` files.
