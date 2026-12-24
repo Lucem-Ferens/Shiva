@@ -10,6 +10,8 @@ Ranges are written as numbers, never as "unassigned": Python's Unicode data is o
 
 Not found:
 - one bit per joiner, per emoji or symbol with a selector, or per line end
+- soft hyphens between letters, one zero-width space at the start or end of a line, and direction marks on a line of Latin words in a
+  text that is mostly right-to-left: web pages are full of them (listed under "also")
 - direction marks or zero-width spaces, fewer than 8 different ones in a row, on a line that also has a letter of a script that
   uses them; a character that keeps two letters of a joining script apart (listed under "also"); single direction marks
   between numbers, when such a letter stands elsewhere in the text
@@ -22,6 +24,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from bisect import bisect_right
+from collections import Counter
 from functools import lru_cache
 from typing import NamedTuple
 
@@ -43,6 +46,7 @@ _LOOK = re.compile(_REMOVABLE.pattern[:-1] + "\ue000-\uf8ff\U000f0000-\U0010ffff
 _READABLE = re.compile("[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufffd]+")
 _SELECTORS = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]+")
 _TOUCHING = re.compile("[\u061c\u200b\u200e\u200f\u202a-\u202c\u2060\u2066-\u2069]{8,}")          # 8: MANY_FROM
+_ENDS = "\n\r\u2028\u2029"
 _BREAK = re.compile("[\n\r\u2028\u2029]")
 _FLAGS = re.compile("(?<=\U0001f3f4)\U000e0067\U000e0062(?:\U000e0065\U000e006e\U000e0067|\U000e0073\U000e0063\U000e0074|"
                     "\U000e0077\U000e006c\U000e0073)\U000e007f")          # England, Scotland, Wales
@@ -115,6 +119,7 @@ class _Line:
         self._text, self._start = text, start
         self._chars: set[str] | None = None
         self._known: dict[str, bool] = {}
+        self._mostly: bool | None = None
 
     def has(self, what: str) -> bool:
         if what not in self._known:
@@ -124,9 +129,21 @@ class _Line:
         return self._known[what]
 
     def right_to_left(self, before: str, after: str) -> bool:
-        """A line with numbers and no letters takes the direction of the text around it, except for marks that touch each other."""
-        return self.has("right to left") or (self._whole is not None and before not in _MARKS and after not in _MARKS
-                                             and self.has("number") and not self.has("letter") and self._whole.has("right to left"))
+        """A line with numbers and no letters takes the direction of the text around it, and so does a line of Latin words when
+        most letters of the text are right-to-left; except for marks that touch each other."""
+        if self.has("right to left"):
+            return True
+        if self._whole is None or before in _MARKS or after in _MARKS:
+            return False
+        if self.has("latin"):
+            return self._whole.mostly_right_to_left()
+        return self.has("number") and not self.has("letter") and self._whole.has("right to left")
+
+    def mostly_right_to_left(self) -> bool:
+        if self._mostly is None:
+            letters = {c: n for c, n in Counter(self._text).items() if _HAS["letter"](c)}
+            self._mostly = 2 * sum(n for c, n in letters.items() if _HAS["right to left"](c)) > sum(letters.values())
+        return self._mostly
 
     def closes(self, i: int, c: str) -> int:
         """Keep the direction controls of the line in pairs: the position of the one that c, at i, closes, or -1."""
@@ -147,6 +164,7 @@ _HAS = {
     "number": lambda c: unicodedata.category(c) == "Nd",
     "letter": lambda c: unicodedata.category(c)[0] == "L" and not _REMOVABLE.match(c),
     "right to left": lambda c: unicodedata.bidirectional(c) in ("R", "AL") and unicodedata.category(c)[0] == "L",
+    "latin": lambda c: "LATIN" in _words(c) and unicodedata.category(c)[0] == "L",
     "no spaces": lambda c: not _NO_SPACES.isdisjoint(_words(c)),
     "braille": lambda c: "\u2801" <= c <= "\u28ff",
     "shorthand": lambda c: "\U0001bc00" <= c <= "\U0001bc9f",
@@ -180,6 +198,10 @@ def _explained(c: str, before: str, after: str, line: _Line) -> bool:
     """Whether the place gives a reason for a character that is listed under "also"."""
     if _joins(after) and (unicodedata.combining(before or " ") == 9 or c in "\u200b\u2060" and _joins(before)):
         return True                                            # it keeps two letters from being stacked or joined
+    if c == "\u00ad" and before and after and _HAS["letter"](before) and _HAS["letter"](after):
+        return True                                            # where a word may be divided
+    if c in "\u200b\u2060\ufeff" and ((not before or before in _ENDS) and _word_sign(after) or (not after or after in _ENDS) and _word_sign(before)):
+        return True                                            # left by page editors at the start or end of a line, beside a character that can be seen
     if c in "\u200b\u2060\u17b4\u17b5":
         return line.has("no spaces")
     if c in _MARKS:

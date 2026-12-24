@@ -328,3 +328,32 @@ def test_the_list_has_an_end():
 def test_text_spread_over_the_whole_file_is_shown_once():
     text = "".join("\u4e00" + selector(b) for b in SECRET.encode())
     assert m.groups(text, t.inspect_text(text))[0].rows[0].text == SECRET
+
+
+# ---------------------------------------------------------------- what web pages are full of
+
+ARABIC = "\u0645\u0644\u062e\u0635 \u0627\u0644\u0645\u0648\u0642\u0639"
+
+
+@pytest.mark.parametrize("text", [
+    "Landes\u00adkirche " * 12, "\u0645\u06cc\u00ad\u0634\u062f\u0647 " * 12, "\u200bRoman coins\n" * 12, "What next?\u200b\r\n" * 12, "KEHA\u2060\n" * 12,
+    (ARABIC + "\n\u202bYouTube\n\u202bX\n") * 6, (ARABIC + " " + ARABIC + "\n(a) foo.\u200f\n") * 12])
+def test_characters_of_normal_pages_are_listed_apart(text):
+    from shiva.metadata import text_hidden as h
+    report = h.inspect_text(text)
+    assert not report.hidden and report.also and h.clean_text(text) == text
+    assert not any(map(h.can_remove, h.clean_text(text, also=True)))
+
+
+@pytest.mark.parametrize("text", [
+    "\u200b\u2060\n" * 12, "\ufeff\u200b\n" * 12, " \u200b\n" * 12, "a\u00ad\u3164" * 12, ARABIC * 9 + "\n" + "\u200f\n" * 12, ARABIC * 9 + "\n" + "\u4e2d\u200e\n" * 12,
+    "a \u00ad b " * 12, "a\u00ad\u00adb " * 12, "1\u00ad2 " * 12, "\u200b\u200bRoman coins\n" * 12, "\u200b\n" * 12, "\u200b\r\n" * 12, "wo\u200brd " * 12,
+    "\u202bYouTube\n" * 2, "english words here\n" * 9 + ARABIC + "\n\u202bYouTube\n", ARABIC * 9 + "\n\u202eYouTube\n", ARABIC * 9 + "\n" + "a\u200e\u200fb\n" * 8])
+def test_the_same_characters_in_other_places_stay_hidden(text):
+    from shiva.metadata import text_hidden as h
+    assert h.inspect_text(text).hidden and h.clean_text(text) != text
+
+
+def test_two_zero_width_spaces_at_the_start_of_a_line_both_go():
+    from shiva.metadata import text_hidden as h
+    assert h.clean_text("\u200b\u200bRoman coins\n" * 12) == "Roman coins\n" * 12

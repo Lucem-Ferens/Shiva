@@ -41,7 +41,7 @@ A file that may be a PDF always goes to the check above.
 | Text or data written in invisible characters (tag characters, variation selectors, invisible operators and similar) | found; shown decoded when Shiva can decode it; removed in the copy |
 | Variation selectors behind Chinese characters that Shiva can't decode | listed apart; stay in the copy unless you tick the box, because names use them |
 | Characters that change the reading order without need, several joiners in a row, control characters | found; removed in the copy |
-| Invisible characters that also have normal uses, for example in Arabic, Khmer or Japanese | listed apart; stay in the copy unless you tick the box |
+| Invisible characters that also have normal uses, for example in Arabic, Khmer or Japanese, soft hyphens in words, or one at the start or end of a line | listed apart; stay in the copy unless you tick the box |
 | Characters from private areas of fonts | listed apart; always stay |
 | Comments, and hidden parts of a web page | not reported: only characters are checked |
 | Formatting of pasted text | not checked: only the plain text |
