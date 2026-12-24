@@ -12,7 +12,7 @@ Check PDFs and plain text for what people do not see, clean metadata and encrypt
 - **Check** a PDF for text that a program or an AI reads and a person does not see: covered, not drawn, in the colour of its background, too
   small or outside the page. Shiva lists it beside a picture of the page and can save a copy without it, checked again. The original is never changed.
 - **Check text**, pasted or from a text file, for hidden characters: Shiva shows where they are and the text they carry when it can decode it,
-  and gives you a clean copy.
+  and can make a copy without them, checked again. Characters that also have normal uses stay unless you choose otherwise. The original is not changed.
 - **Clean** metadata from copies of images, audio, PDF, Office, OpenDocument, EPUB and ZIP files. Originals are never changed.
 - **Encrypt** files and folders with [age](https://github.com/FiloSottile/age): a password, or recipients' public keys
   (standard, post-quantum, SSH). The unmodified official age programs do the encryption; the results are ordinary age
@@ -52,9 +52,11 @@ Full list: [`docs/threat-model.md`](docs/threat-model.md).
 
 - **Shiva does not delete your files.** After encrypting, the originals and cleaned copies are still there, not encrypted. Shiva overwrites
   and deletes only its own temporary files; on most drives, traces can survive. Full-disk encryption protects deleted data while the drive is locked.
-- **The check finds only what it looks for.** For example, it misses a font that shows one letter and reads as another, or a changed reading
-  order. In text it misses single hidden characters spread over Persian, Hindi or Thai writing, and look-alike letters.
-  "No hidden text found" and "No hidden characters found" are about these checks only. Details: [`docs/formats.md`](docs/formats.md#check-for-hidden-text).
+- **The check finds only what it looks for.** In a PDF it misses, for example, a font that shows one letter and reads as another, or a changed reading
+  order. In text it misses, for example, single hidden characters spread over Persian, Hindi or Thai writing or placed after emoji, symbols or
+  numbers, characters written as codes, and look-alike letters.
+  "No hidden text found" and "No hidden characters found" are about these checks only. Details: [PDF](docs/formats.md#check-for-hidden-text),
+  [text](docs/formats.md#check-text-for-hidden-characters).
 - **Cleaning removes only what it knows about.** Visible content, watermarks, pixel-noise fingerprints, file names, sizes
   and new timestamps stay. JPEG and WebP data hidden in the pixels is not reliably removed. Files over 256 MB are not cleaned.
 - **Untrusted files:** a separate helper process reads them (except plain text, see below), isolated in a Windows app container: no network, and on NTFS drives

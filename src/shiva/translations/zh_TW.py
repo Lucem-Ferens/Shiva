@@ -918,8 +918,11 @@ _many({
     "Characters that can hide data. Places: %1. They also have normal uses.": "有可用來藏資料的字元，共 %1 處。這類字元也有正常用途。",
     "Checked again: no hidden characters found in these checks.": "已再次檢查：這些檢查沒有找到隱藏字元。",
     "Checked again. Characters that can hide data are still in the copy. Places: %1.": "已再次檢查。副本中仍有可用來藏資料的字元，共 %1 處。",
-    "The clipboard has changed, so nothing was copied. Copy again to replace it.": "剪貼簿的內容已變更，所以沒有複製。再按一次複製即可取代。",
+    "Nothing was copied: the clipboard has changed. Press \"Copy clean text\" again to replace what is on it.":
+        "沒有複製：剪貼簿的內容已變更。再按一次「複製乾淨文字」，會取代剪貼簿目前的內容。",
     "The text couldn't be copied: another program may be using the clipboard. Try again.": "無法複製文字：可能有其他程式正在使用剪貼簿。再試一次。",
+    "⚠ Warning: the copy can change the reading order of Hebrew or Arabic text.": "⚠ 警告：副本可能改變希伯來文或阿拉伯文的閱讀順序。",
+    "Control characters can be part of the text's format. The copy may not work as before.": "控制字元可能是這份文字格式的一部分。副本可能無法照原樣使用。",
     "Paste text": "貼上文字", "Pasted text": "貼上的文字", "Copy clean text": "複製乾淨文字", "Copied.": "已複製。",
     "The clipboard holds no text.": "剪貼簿裡沒有文字。", "Only the plain text was checked, not the formatting.": "只檢查了純文字，沒有檢查格式。",
     "Checked as text, not as a PDF.": "這個檔案是當作文字檢查，不是當作 PDF。",
@@ -958,8 +961,8 @@ _many({
     "Characters from private areas of fonts are always kept.":
         "「可用來藏資料」是指也有正常用途的字元，例如用在阿拉伯文或高棉文的一般文字，以及日文人名。除非您勾選方塊，否則副本會保留。字型私用區的字元一律保留。",
     "For example, in text files it does not find: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces; "
-    "hidden parts of a web page; instructions in plain sight.":
-        "例如，在文字檔中它找不到：逐一分散在波斯文、印地文或泰文中的隱藏字元；外形相似的字母；不同種類的空格；網頁的隱藏部分；直接寫出來的指示。",
+    "one hidden character after each emoji, symbol or number; characters written as codes, such as \\u200b or &#8203;; hidden parts of a web page; instructions in plain sight.":
+        "例如，在文字檔中它找不到：逐一分散在波斯文、印地文或泰文中的隱藏字元；外形相似的字母；不同種類的空格；每個表情符號、符號或數字後面各藏一個字元；寫成代碼的字元，例如 \\u200b 或 &#8203;；網頁的隱藏部分；直接寫出來的指示。",
 })
 for _en, _zh in {
     "Hidden text": "隱藏文字", "Hidden data": "隱藏資料", "Changed reading order": "改變閱讀順序", "Several joiners in a row": "連續多個連接字元",

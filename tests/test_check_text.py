@@ -354,7 +354,7 @@ def test_a_copy_made_while_the_text_is_cleaned_is_kept(w, board, monkeypatch):
     pg.primaryBtn.click()
     board("mine")
     until(lambda: pg.state != "saving" and not w.busy)
-    assert QApplication.clipboard().text() == "mine" and pg.state == "found" and "nothing was copied" in w.statusLine.text()
+    assert QApplication.clipboard().text() == "mine" and pg.state == "found" and "Nothing was copied" in w.statusLine.text()
     saved(w, pg)
     assert QApplication.clipboard().text() == "one" and pg.state == "saved"
 
@@ -402,3 +402,37 @@ def test_no_paste_while_busy_or_over_an_unsaved_copy(w, board, monkeypatch):
     monkeypatch.setattr(pg, "_refused", lambda: True)
     pg.paste()
     assert pg.state == "empty" and not w.busy
+
+
+# ---------------------------------------------------------------- what a copy can change
+
+HEBREW = "\u05e9\u05dc\u05d5\u05dd"
+
+
+@pytest.mark.parametrize("text, warned", [
+    (HEBREW + "\n" + "\u200f(a) foo.\n" * 8, True), (HEBREW + " \u202eabc\u202c", True), (HEBREW + TAGS, False), ("abc \u202edef", False),
+    (HEBREW + " \u200f1", False)])
+def test_a_warning_before_the_order_of_right_to_left_text_can_change(w, tmp_path, text, warned):
+    pg = checked(w, file(tmp_path, text))
+    assert (x.ORDER_WARNING in pg.noteLabel.text()) is warned
+    assert pg.noteLabel.isVisible() or not warned
+
+
+def test_the_warning_shows_for_pasted_text_and_goes_after_the_copy(w, board):
+    board(HEBREW + " \u202eabc\u202c")
+    pg = pasted(w)
+    assert x.ORDER_WARNING in pg.noteLabel.text() and pg.primaryBtn.isVisible()
+    saved(w, pg)
+    assert pg.state == "saved" and not pg.noteLabel.isVisible()
+
+
+@pytest.mark.parametrize("name", ["a.log", "a.py"])
+def test_a_note_for_control_characters(w, tmp_path, name):
+    pg = checked(w, file(tmp_path, "\x1b[31mred", name))
+    assert pg.noteLabel.text() == x.CONTROLS
+
+
+def test_old_japanese_mail_is_refused(w, tmp_path):
+    p = tmp_path / "a.txt"; p.write_bytes("\u65e5\u672c".encode("iso2022_jp"))
+    pg = checked(w, p)
+    assert pg.state == "failed" and pg.emptyState.headLabel.text() == x.NOT_UNICODE

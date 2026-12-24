@@ -61,6 +61,7 @@ class CheckedText:
     codec: str
     report: text_hidden.Report
     loose: int = 0                                    # how many characters the box takes out
+    turns: bool = False                               # the copy can change the order of right-to-left writing
     as_text: bool = False                             # it carries the mark of a PDF and is none
     keep_out: bool = False                            # pasted, and the clipboard asked to keep it out of the history
 
@@ -79,14 +80,14 @@ def _check_text(path: Path, data: bytes, zone: int | None, cancel: threading.Eve
     report = text_hidden.inspect_text(text)
     if cancel.is_set():
         raise CleanCancelled("Cancelled")
-    return CheckedText(path, zone, text, codec, report, x.removable(text, report), as_text)
+    return CheckedText(path, zone, text, codec, report, x.removable(text, report), text_hidden.turns(text, report), as_text)
 
 
 def check_pasted(text: str, keep_out: bool, cancel: threading.Event) -> CheckedText:
     report = text_hidden.inspect_text(text)
     if cancel.is_set():
         raise CleanCancelled("Cancelled")
-    return CheckedText(None, None, text, "", report, x.removable(text, report), keep_out=keep_out)
+    return CheckedText(None, None, text, "", report, x.removable(text, report), text_hidden.turns(text, report), keep_out=keep_out)
 
 
 def clean_pasted(src: CheckedText, also: bool) -> CheckedText | None:
@@ -754,9 +755,9 @@ class CheckPage(QWidget):
         self.folderBtn.setVisible(found and copies and self.folder is not None)
         self.faintCheck.setVisible(also)
         self.aboutBtn.setVisible(found)
-        lines = [x.ALSO_WARNING] if also and self.faintCheck.isChecked() else []
+        lines = [x.ALSO_WARNING] if also and self.faintCheck.isChecked() else [x.ORDER_WARNING] if found and t.turns else []
         if found:
-            lines += [x.ONLY_PLAIN] if t.path is None else x.notes(t.path.suffix.lower(), copies)
+            lines += x.notes(t.path.suffix.lower() if t.path else None, copies, t.report)
         self.noteLabel.setText("\n".join(tr(line) for line in lines)); self.noteLabel.setVisible(bool(lines))
         self._fit()
 
@@ -791,7 +792,7 @@ class CheckPage(QWidget):
         self._run("saving", lambda _stop: save_text(src, also, folder), self._text_saved)
 
     def _text_cleaned(self, result: CheckedText | None, _error) -> None:
-        failed = "The clipboard has changed, so nothing was copied. Copy again to replace it." if self._clip_changed else ""
+        failed = "Nothing was copied: the clipboard has changed. Press \"Copy clean text\" again to replace what is on it." if self._clip_changed else ""
         if result is None:
             self.win._closing = False                  # the answer would not be seen
             self._no_text_copy()

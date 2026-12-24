@@ -29,6 +29,8 @@ ONLY_CHARACTERS = "Only characters were checked. Text in comments or hidden part
 ONLY_PLAIN = "Only the plain text was checked, not the formatting."
 CODE = "If this is program code, the copy may behave differently."
 ALSO_WARNING = "⚠ Warning: this can change line breaks, reading order or how a name is written."
+ORDER_WARNING = "⚠ Warning: the copy can change the reading order of Hebrew or Arabic text."
+CONTROLS = "Control characters can be part of the text's format. The copy may not work as before."
 NO_COPY = "No copy was made: the characters couldn't be removed with a result that passes the check."
 NO_TEXT = "Only PDF and Unicode text files can be checked."
 NOT_UNICODE = "This file isn't Unicode text, so it can't be checked. Save it as UTF-8 first, for example in Notepad."
@@ -40,7 +42,7 @@ ABOUT = (
     "\"Can hide data\" means a character that also has normal uses, for example in Arabic or Khmer text and in Japanese names. The copy keeps it unless you tick the box. "
     "Characters from private areas of fonts are always kept.",
     "For example, in text files it does not find: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces; "
-    "hidden parts of a web page; instructions in plain sight.")
+    "one hidden character after each emoji, symbol or number; characters written as codes, such as \\u200b or &#8203;; hidden parts of a web page; instructions in plain sight.")
 
 
 class NotText(Exception):
@@ -62,6 +64,8 @@ def decode(data: bytes, name_ending: str) -> tuple[str, str]:
         raise NotText(NOT_UNICODE) from None
     if "\0" in text:
         raise NotText(NO_TEXT)
+    if any(mark in text for mark in ("\x1b$B", "\x1b$@", "\x1b(J")):          # ISO-2022-JP: a copy without these could not be read
+        raise NotText(NOT_UNICODE)
     return text, codec
 
 
@@ -109,9 +113,14 @@ def removable(text: str, report: t.Report) -> int:
     return sum(t.can_remove(text[i]) for f in report.also for i in range(f.start, f.end))
 
 
-def notes(ending: str, copies: bool) -> list[str]:
-    """What this check leaves out for this kind of file, and what a copy can do to it."""
-    return ([ONLY_CHARACTERS] if ending in MARKUP else []) + ([CODE] if copies and ending in PROGRAMS else [])
+def notes(ending: str | None, copies: bool, report: t.Report) -> list[str]:
+    """What this check leaves out for this kind of file, and what a copy can do to it. ending: None for pasted text."""
+    lines = [ONLY_PLAIN] if ending is None else [ONLY_CHARACTERS] if ending in MARKUP else []
+    if copies and any(f.kind == t.CONTROL for f in report.hidden):
+        lines.append(CONTROLS)
+    elif copies and ending in PROGRAMS:
+        lines.append(CODE)
+    return lines
 
 
 def excerpt(text: str, report: t.Report, span: tuple[int, int]) -> tuple[str, str, str]:

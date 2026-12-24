@@ -44,8 +44,9 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
   encryption of the drive they are on (usually the Windows drive) protects them only while that drive is locked, such as when
   the computer is off; a locked screen or sleep does not count.
 - Shiva can copy public keys and the results table (which lists file names) to the clipboard; clipboard history (Win+V) and
-  clipboard sync can keep or upload them. The same holds for a clean text you copy from the Check page, unless the program the text came from
-  asked Windows to keep it out of the history: then Shiva asks the same for the clean text.
+  clipboard sync can keep or upload them. The same holds for text you copy from the Check page. If the program the pasted text came from
+  asked Windows to keep it out of the history, Shiva asks the same for the copy; Windows decides. The original text you pasted, with its hidden
+  characters, can stay in the clipboard history.
 - Windows Defender and other security software may send file names, sizes and hashes to their vendors, and may upload files.
 - The NTFS journal, recent-file lists, search indexes and thumbnail caches can keep file names after a file is gone.
 
@@ -53,7 +54,7 @@ Per-format details are in [`formats.md`](formats.md); user-facing limits are in 
 
 1. **Shiva window** (Python, PySide6): can keep copies of a password and of an unlocked key in memory until Shiva is closed;
    neither Python nor the Qt interface library can reliably wipe them (for the page file, see the traces listed below).
-   It also reads and checks plain text itself, up to 5 MB: the text is decoded by Python and compared character by character, not parsed.
+   It also reads and checks plain text itself, up to 5 MB: the text is decoded by Python and compared character by character, not parsed, and the window shows a part of it.
    The answer to run without isolation is never remembered; the interface language is kept in a small settings file next to the program.
 2. **Helper process**: reads one file, returns what it found or a cleaned copy and a report. Stopped on cancel or timeout and
    killed with Shiva (a job object with a memory limit); it cannot start other programs. It runs in a Windows app container without

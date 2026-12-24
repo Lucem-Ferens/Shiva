@@ -39,19 +39,22 @@ A file that may be a PDF always goes to the check above.
 | Input | Status |
 |---|---|
 | Text or data written in invisible characters (tag characters, variation selectors, invisible operators and similar) | found; shown decoded when Shiva can decode it; removed in the copy |
+| Variation selectors behind Chinese characters that Shiva can't decode | listed apart; stay in the copy unless you tick the box, because names use them |
 | Characters that change the reading order without need, several joiners in a row, control characters | found; removed in the copy |
 | Invisible characters that also have normal uses, for example in Arabic, Khmer or Japanese | listed apart; stay in the copy unless you tick the box |
 | Characters from private areas of fonts | listed apart; always stay |
 | Comments, and hidden parts of a web page | not reported: only characters are checked |
 | Formatting of pasted text | not checked: only the plain text |
-| RTF, UTF-32 and text that is not Unicode | no |
+| RTF, UTF-32, ISO-2022-JP and text that is not Unicode | no |
 
 The copy keeps the encoding, the byte order mark and the line ends of a file, and is checked again before it is saved or copied. If the text is program
-code, the copy can behave differently. The clipboard is read only when you press "Paste text" or Ctrl+V, and pasted text is not written to a file.
+code or uses control characters, the copy can behave differently. In Hebrew, Arabic or Persian text, a copy without direction characters can read in
+another order; Shiva warns before you make it when it removes such characters. The Check page reads the clipboard only when you press "Paste text" or Ctrl+V, and right after copying,
+to confirm the copy. Pasted text is not written to a file.
 Plain text is checked in the main program, not in the isolated helper process, because it is only compared character by character and not parsed.
 
 Not found, for example: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces;
-hidden parts of a web page; instructions in plain sight.
+one hidden character after each emoji, symbol or number; characters written as codes, such as `\u200b` or `&#8203;`; hidden parts of a web page; instructions in plain sight.
 
 ## Encryption (age 1.4.0, bundled)
 Format-independent: age encrypts a byte stream, so any file type works.

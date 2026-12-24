@@ -350,6 +350,12 @@ def _only_left_out(text: str, copy: str) -> bool:
     return k == len(copy)
 
 
+def turns(text: str, report: Report) -> bool:
+    """Whether the characters that are always left out can set the order in which right-to-left writing in this text is read."""
+    return (any(c in _MARKS or c in "\u202d\u202e" for f in report.hidden for c in text[f.start:f.end])
+            and any(_HAS["right to left"](c) for c in set(text)))
+
+
 def can_remove(c: str) -> bool:
     return _REMOVABLE.match(c) is not None
 

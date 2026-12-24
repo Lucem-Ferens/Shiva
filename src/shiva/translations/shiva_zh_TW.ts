@@ -1028,8 +1028,10 @@
     <message><source>Characters that can hide data. Places: %1. They also have normal uses.</source><translation>有可用來藏資料的字元，共 %1 處。這類字元也有正常用途。</translation></message>
     <message><source>Checked again: no hidden characters found in these checks.</source><translation>已再次檢查：這些檢查沒有找到隱藏字元。</translation></message>
     <message><source>Checked again. Characters that can hide data are still in the copy. Places: %1.</source><translation>已再次檢查。副本中仍有可用來藏資料的字元，共 %1 處。</translation></message>
-    <message><source>The clipboard has changed, so nothing was copied. Copy again to replace it.</source><translation>剪貼簿的內容已變更，所以沒有複製。再按一次複製即可取代。</translation></message>
+    <message><source>Nothing was copied: the clipboard has changed. Press "Copy clean text" again to replace what is on it.</source><translation>沒有複製：剪貼簿的內容已變更。再按一次「複製乾淨文字」，會取代剪貼簿目前的內容。</translation></message>
     <message><source>The text couldn't be copied: another program may be using the clipboard. Try again.</source><translation>無法複製文字：可能有其他程式正在使用剪貼簿。再試一次。</translation></message>
+    <message><source>⚠ Warning: the copy can change the reading order of Hebrew or Arabic text.</source><translation>⚠ 警告：副本可能改變希伯來文或阿拉伯文的閱讀順序。</translation></message>
+    <message><source>Control characters can be part of the text's format. The copy may not work as before.</source><translation>控制字元可能是這份文字格式的一部分。副本可能無法照原樣使用。</translation></message>
     <message><source>Paste text</source><translation>貼上文字</translation></message>
     <message><source>Pasted text</source><translation>貼上的文字</translation></message>
     <message><source>Copy clean text</source><translation>複製乾淨文字</translation></message>
@@ -1064,7 +1066,7 @@
     <message><source>The original file is never changed.</source><translation>原始檔絕不會被更改。</translation></message>
     <message><source>In text files, the check looks for characters that programs read and you don't see, and shows the text they carry when it can decode it.</source><translation>在文字檔中，檢查會尋找程式讀得到、您卻看不到的字元，能解讀時會顯示它們夾帶的文字。</translation></message>
     <message><source>"Can hide data" means a character that also has normal uses, for example in Arabic or Khmer text and in Japanese names. The copy keeps it unless you tick the box. Characters from private areas of fonts are always kept.</source><translation>「可用來藏資料」是指也有正常用途的字元，例如用在阿拉伯文或高棉文的一般文字，以及日文人名。除非您勾選方塊，否則副本會保留。字型私用區的字元一律保留。</translation></message>
-    <message><source>For example, in text files it does not find: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces; hidden parts of a web page; instructions in plain sight.</source><translation>例如，在文字檔中它找不到：逐一分散在波斯文、印地文或泰文中的隱藏字元；外形相似的字母；不同種類的空格；網頁的隱藏部分；直接寫出來的指示。</translation></message>
+    <message><source>For example, in text files it does not find: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces; one hidden character after each emoji, symbol or number; characters written as codes, such as \u200b or &amp;#8203;; hidden parts of a web page; instructions in plain sight.</source><translation>例如，在文字檔中它找不到：逐一分散在波斯文、印地文或泰文中的隱藏字元；外形相似的字母；不同種類的空格；每個表情符號、符號或數字後面各藏一個字元；寫成代碼的字元，例如 \u200b 或 &amp;#8203;；網頁的隱藏部分；直接寫出來的指示。</translation></message>
     <message><source>Line %1: Hidden text: %2</source><translation>第 %1 行：隱藏文字：%2</translation></message>
     <message><source>Line %1: Hidden data: %2</source><translation>第 %1 行：隱藏資料：%2</translation></message>
     <message><source>Line %1: Changed reading order: %2</source><translation>第 %1 行：改變閱讀順序：%2</translation></message>
