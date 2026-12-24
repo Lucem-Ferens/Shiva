@@ -96,6 +96,12 @@ def test_names_with_registered_selectors_stay():
     assert not kinds(text) and also(text) == 45 and t.clean_text(text) == text
 
 
+def test_a_selector_typed_twice_keeps_the_form_of_the_name():
+    name = "\u845b\U000e0101"
+    assert t.clean_text(name + "\U000e0101 " + name + "\U000e0101\U000e0101") == name + " " + name
+    assert t.clean_text("\u845b\U000e0101\U000e0101\U000e0102") == "\u845b"          # different ones are data
+
+
 def test_turned_hieroglyphs_stay():
     text = "\U00013000\ufe03\U00013000\ufe06"
     assert not kinds(text) and also(text) == 2
@@ -172,6 +178,22 @@ def test_many_without_a_reason(bits):
 @pytest.mark.parametrize("text", ["Name\u2800Surname\n" * 12, "Name\u3164Surname\n" * 12, "\u0645\u06cc\n" + "\u061c-12\n" * 12])
 def test_blanks_between_words_and_marks_before_numbers_stay(text):
     assert not kinds(text) and also(text) == 12 and t.clean_text(text) == text
+
+
+@pytest.mark.parametrize("text", [
+    "\u0c0e\u0c28\u0c4d\u200b\u0c2b\u0c4b " * 12,                       # Telugu: keeps two letters from being stacked
+    "\u0915\u094d\u00ad\u0937 " * 12,                                   # Devanagari, soft hyphen in the same place
+    "\u0628\u2060\u0628 " * 12])                                        # Arabic: keeps two letters from being joined
+def test_what_keeps_two_letters_apart_stays(text):
+    assert not kinds(text) and also(text) == 12 and t.clean_text(text) == text
+
+
+def test_a_long_mixed_run_is_data_also_where_such_characters_are_normal():
+    thai, persian = "\u0e01{}\u0e02", "\u0645{}\u06cc"
+    for host, two in ((thai, "\u200b\u2060"), (persian, "\u200e\u200f"), (persian, "\u2066\u2069")):
+        assert t.clean_text(host.format(two * 4)) == host.format("")
+        assert not kinds(host.format(two * 3))
+    assert not kinds(thai.format("\u200b" * 113))                       # one repeated character says nothing
 
 
 def test_many_counts_the_whole_text_and_leaves_explained_ones():

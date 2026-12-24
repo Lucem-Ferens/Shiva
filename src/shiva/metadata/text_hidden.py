@@ -10,7 +10,8 @@ Ranges are written as numbers, never as "unassigned": Python's Unicode data is o
 
 Not found:
 - one bit per joiner, per emoji or symbol with a selector, or per line end
-- direction marks or zero-width spaces on a line that also has a letter of a script that uses them; single direction marks
+- direction marks or zero-width spaces, fewer than 8 different ones in a row, on a line that also has a letter of a script that
+  uses them; a character that keeps two letters of a joining script apart (listed under "also"); single direction marks
   between numbers, when such a letter stands elsewhere in the text
 - bytes in variation selectors that are not UTF-8 text, when each selector is in a possible place (listed under "also")
 - one blank letter between two characters that can be seen (listed under "also"); the few letters and signs that are drawn blank by design
@@ -40,6 +41,8 @@ _REMOVABLE = re.compile(
 # what the rules look at: the same, and private use, which is only listed
 _LOOK = re.compile(_REMOVABLE.pattern[:-1] + "\ue000-\uf8ff\U000f0000-\U0010ffff]")
 _READABLE = re.compile("[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\ufffd]+")
+_SELECTORS = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]+")
+_TOUCHING = re.compile("[\u061c\u200b\u200e\u200f\u202a-\u202c\u2060\u2066-\u2069]{8,}")          # 8: MANY_FROM
 _BREAK = re.compile("[\n\r\u2028\u2029]")
 _FLAGS = re.compile("(?<=\U0001f3f4)\U000e0067\U000e0062(?:\U000e0065\U000e006e\U000e0067|\U000e0073\U000e0063\U000e0074|"
                     "\U000e0077\U000e006c\U000e0073)\U000e007f")          # England, Scotland, Wales
@@ -159,11 +162,11 @@ def _selector_byte(c: str) -> int:
     return n - 0xFE00 if 0xFE00 <= n <= 0xFE0F else n - 0xE0100 + 16 if 0xE0100 <= n <= 0xE01EF else -1
 
 
-def _selector(c: str, before: str, after: str) -> str:
-    """"" for one in its normal place, ALSO for a possible one, else DATA."""
+def _selector(c: str, before: str, run: str) -> str:
+    """"" for one in its normal place, ALSO for a possible one, else DATA. run: c and the selectors right behind it."""
     if c in "\ufe0e\ufe0f":
         return "" if _symbol(before) or before in _SIGNS else DATA
-    if not before or _REMOVABLE.match(before) or after and _selector_byte(after) >= 0:
+    if not before or _REMOVABLE.match(before) or run.strip(c):
         return DATA
     if "\ufe00" <= c <= "\ufe06" and "EGYPTIAN" in _words(before):          # turned signs
         return ALSO
@@ -175,6 +178,8 @@ def _selector(c: str, before: str, after: str) -> str:
 
 def _explained(c: str, before: str, after: str, line: _Line) -> bool:
     """Whether the place gives a reason for a character that is listed under "also"."""
+    if _joins(after) and (unicodedata.combining(before or " ") == 9 or c in "\u200b\u2060" and _joins(before)):
+        return True                                            # it keeps two letters from being stacked or joined
     if c in "\u200b\u2060\u17b4\u17b5":
         return line.has("no spaces")
     if c in _MARKS:
@@ -219,6 +224,7 @@ def _place(text: str) -> tuple[dict[int, str], dict[int, str], str]:
     single: list[int] = []           # selectors that do not touch another one; a run is read on its own
     flags = {i for m in _FLAGS.finditer(text) for i in range(*m.span())} if "\U000e007f" in text else set()
     whole = _Line(text, 0, len(text))
+    mixed = {i for m in _TOUCHING.finditer(text) if len(set(m[0])) > 1 for i in range(*m.span())}
     line, done = _Line(text, 0, -1), 0
     for m in _LOOK.finditer(text):
         i = m.start()
@@ -241,7 +247,9 @@ def _place(text: str) -> tuple[dict[int, str], dict[int, str], str]:
         elif _selector_byte(c) >= 0:
             if c not in "\ufe0e\ufe0f" and not any(x and _selector_byte(x) >= 0 for x in (before, after)):
                 single.append(i)
-            kind = _selector(c, before, after)
+            # one typed twice still picks the form of a name; different ones in a row are data
+            run = _SELECTORS.match(text, i)[0] if not before or _selector_byte(before) < 0 else c
+            kind = _selector(c, before, run)
             if kind:
                 (also if kind == ALSO else hidden)[i] = kind
         elif c >= "\U000e0000" and c <= "\U000e0fff":
@@ -256,7 +264,7 @@ def _place(text: str) -> tuple[dict[int, str], dict[int, str], str]:
             continue
         else:
             also[i] = ALSO
-            if not _explained(c, before, after, line):
+            if i in mixed or not _explained(c, before, after, line):
                 unexplained.append(i)
     if len(unexplained) >= MANY_FROM:
         for i in unexplained:
