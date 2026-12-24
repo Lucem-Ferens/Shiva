@@ -1,4 +1,4 @@
-"""The Check page: one PDF or text file, what programs read there and people do not see, and a copy without it.
+"""The Check page: one PDF, text file or pasted text, what programs read there and people do not see, and a copy without it.
 
 Plain text is decoded and compared here, on a thread. The window never opens a PDF. Helpers answer with lists and plain pixels (metadata/runner.py); what the answers mean in
 words is decided in check_model.py. Helpers run on threads of this page; an answer counts only while its job is the current one."""
@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QImage, QKeySequence, QPainter, QPalette, QPen, QShortcut, QTextCursor
-from PySide6.QtWidgets import (QAbstractItemView, QDialog, QFileDialog, QFrame, QHBoxLayout, QPlainTextEdit, QPushButton,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QPlainTextEdit, QPushButton,
                                QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .. import check_model as c
@@ -21,6 +21,7 @@ from .. import text_model as x
 from .. import ui_model as m
 from ..i18n import dyn, tr, trf
 from ..metadata import CleanCancelled, CleanError, runner, text_hidden
+from .clipboard import copy_text, kept_out
 from .widgets import EmptyCard, IsolationQuestion, PercentBar, QLabel, WrapCheckBox, _announce, high_contrast_active, link_button, safe_tip
 
 if TYPE_CHECKING:
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 ROW_ROLE, NUMBER_ROLE = Qt.UserRole, Qt.UserRole + 1     # the row or the page of a group; the number of a finding
 KEEP_PICTURES = 3
 STRIP, DIALOG = 1000, 50_000        # characters of a finding that are shown; Qt lays out a longer line for minutes
+NOT_COPIED = "The text couldn't be copied: another program may be using the clipboard. Try again."
 BUSY_TEXT = "Wait for the current run to finish."
 
 
@@ -52,14 +54,15 @@ class Checked:
 
 @dataclass
 class CheckedText:
-    """A text file as it was read. text and report are what the page shows: after saving, those of the copy."""
-    path: Path
+    """A text as it was read. text and report are what the page shows: after saving or copying, those of the copy."""
+    path: Path | None                                 # None: pasted; it is only in memory
     zone: int | None
     text: str
     codec: str
     report: text_hidden.Report
     loose: int = 0                                    # how many characters the box takes out
     as_text: bool = False                             # it carries the mark of a PDF and is none
+    keep_out: bool = False                            # pasted, and the clipboard asked to keep it out of the history
 
 
 @dataclass
@@ -77,6 +80,18 @@ def _check_text(path: Path, data: bytes, zone: int | None, cancel: threading.Eve
     if cancel.is_set():
         raise CleanCancelled("Cancelled")
     return CheckedText(path, zone, text, codec, report, x.removable(text, report), as_text)
+
+
+def check_pasted(text: str, keep_out: bool, cancel: threading.Event) -> CheckedText:
+    report = text_hidden.inspect_text(text)
+    if cancel.is_set():
+        raise CleanCancelled("Cancelled")
+    return CheckedText(None, None, text, "", report, x.removable(text, report), keep_out=keep_out)
+
+
+def clean_pasted(src: CheckedText, also: bool) -> CheckedText | None:
+    text = text_hidden.clean_text(src.text, also)
+    return None if text is None else CheckedText(None, None, text, "", text_hidden.inspect_text(text), keep_out=src.keep_out)
 
 
 def save_text(src: CheckedText, also: bool, folder: Path) -> tuple[CheckedText, tuple] | None:
@@ -327,13 +342,20 @@ class CheckPage(QWidget):
         self.fileLabel = QLabel(""); self.fileLabel.setObjectName("checkFile"); self.fileLabel.setMinimumWidth(60)
         self.fileLabel.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.chooseBtn = self._button("Choose file...", self.pick)
-        top.addWidget(self.fileLabel, 1); top.addWidget(self.chooseBtn)
+        self.pasteBtn = self._button("Paste text", self.paste)
+        top.addWidget(self.fileLabel, 1); top.addWidget(self.pasteBtn); top.addWidget(self.chooseBtn)
         outer.addLayout(top)
         self.banner = QLabel(""); self.banner.setObjectName("resultBanner"); self.banner.setWordWrap(True)
         outer.addWidget(self.banner)
 
         self.view = QStackedWidget(); outer.addWidget(self.view, 1)
-        self.emptyState = EmptyCard(); self.emptyState.folderBtn.hide()
+        self.emptyState = EmptyCard()
+        self.emptyPasteBtn = self.emptyState.folderBtn          # the second button of the card
+        self.emptyPasteBtn.setText(tr("Paste text")); self.emptyPasteBtn.setAccessibleName(tr("Paste text"))
+        self.emptyPasteBtn.clicked.connect(self.paste)
+        self._clip_changed = False                     # something else was copied while a pasted text was cleaned
+        QApplication.clipboard().dataChanged.connect(self._clipboard_changed)          # only that it changed; nothing is read
+        QShortcut(QKeySequence(QKeySequence.Paste), self, activated=self.paste)          # only while this page shows
         self.emptyState.addBtn.setText(tr("Choose file...")); self.emptyState.addBtn.setAccessibleName(tr("Choose file"))
         self.emptyState.addBtn.clicked.connect(self.pick)
         first = QWidget(); fl = QVBoxLayout(first); fl.setContentsMargins(0, 0, 0, 0); fl.addWidget(self.emptyState, 1)
@@ -409,7 +431,7 @@ class CheckPage(QWidget):
             foot.addWidget(b)
         outer.addLayout(foot)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self.cancel, context=Qt.WidgetWithChildrenShortcut)
-        order = [self.emptyState.addBtn, self.emptyAboutBtn, self.chooseBtn, self.reviewScroll, self.tree, self.prevBtn, self.nextBtn, self.fullTextBtn,
+        order = [self.emptyState.addBtn, self.emptyPasteBtn, self.emptyAboutBtn, self.pasteBtn, self.chooseBtn, self.reviewScroll, self.tree, self.prevBtn, self.nextBtn, self.fullTextBtn,
                  self.detail, self.faintCheck, self.aboutBtn, self.excerpt, self.picture, self.pagePrevBtn, self.pageNextBtn, self.retryBtn, self.isolation.more,
                  self.isolation.box, self.undoBtn, self.backBtn,
                  self.folderBtn, self.cancelBtn, self.primaryBtn]
@@ -475,6 +497,8 @@ class CheckPage(QWidget):
         self.busyLabel.setText(trf("%1 %N2 s", self._busy_text(), str(self._ticks)))
 
     def _busy_text(self) -> str:
+        if self.state == "saving" and self._is_text() and self.checked.path is None:
+            return tr("Checking...")
         return tr({"checking": "Checking...", "making": "Making the copy and checking it...", "saving": "Saving..."}.get(self.state, ""))
 
     def cancel(self) -> None:
@@ -510,6 +534,26 @@ class CheckPage(QWidget):
         if name:
             self.open_path(Path(name))
 
+    def paste(self) -> None:
+        """The clipboard is read here and nowhere else on this page: after a click or the key for pasting."""
+        if self._refused():
+            return
+        data = QApplication.clipboard().mimeData()
+        files = [Path(u.toLocalFile()) for u in data.urls() if u.isLocalFile()] if data.hasUrls() else []
+        if files:                                      # copied in the file manager
+            self.add_paths(files)
+            return
+        text, keep_out = data.text(), kept_out(data)
+        if not text:
+            self.win.set_status("The clipboard holds no text.")
+            return
+        if len(text) > x.LIMIT or len(text.encode("utf-8", "surrogatepass")) > x.LIMIT:
+            self.win.set_status(x.TOO_LARGE)
+            return
+        self._clear(None)
+        self.fileLabel.setText(tr("Pasted text")); self.fileLabel.setToolTip("")
+        self._run("checking", lambda stop: check_pasted(text, keep_out, stop), lambda got, error: self._check_done(None, got, error))
+
     def unsaved(self) -> bool:
         """A copy exists only in memory: it must not be lost to another file or a new window."""
         return self.copy is not None and self.saved is None
@@ -533,15 +577,21 @@ class CheckPage(QWidget):
         return 1
 
     def open_path(self, path: Path) -> None:
+        self._clear(path)
+        self._name(path)
+        self._check(path)
+
+    def _clear(self, path: Path | None) -> None:
         had = self.checked is not None
         self.opened = path
         self.checked = self.copy = self.saved = self.folder = None
         self.isolated = True
         self._pictures.clear()
+        self.tree.blockSignals(True); self.tree.clear(); self.tree.blockSignals(False)
+        self._items = []
+        self.excerpt.clear(); self.detail.clear()
         self.faintCheck.setChecked(False)
-        self._name(path)
         self.win.set_status("Previous results cleared." if had else "Ready")
-        self._check(path)
 
     def _check(self, path: Path) -> None:
         isolated = self.isolated
@@ -568,7 +618,7 @@ class CheckPage(QWidget):
     def _name(self, path: Path) -> None:
         self.fileLabel.setText(c.one_line(path.name)); self.fileLabel.setToolTip(safe_tip(c.visible_text(str(path))))
 
-    def _check_done(self, path: Path, result: Checked | None, error) -> None:
+    def _check_done(self, path: Path | None, result: Checked | None, error) -> None:
         if getattr(error, "code", None) == errors.NOT_ISOLATED:
             self._ask(lambda: self._check(path))
             return
@@ -613,7 +663,8 @@ class CheckPage(QWidget):
         else:
             self.emptyState.set_texts(tr("Drop one PDF or text file to check it"), tr("Looks for text that programs read and you don't see."))
         self.fileLabel.setVisible(state != "empty")
-        self.chooseBtn.setVisible(panes and not busy or state == "ask")
+        for b in (self.chooseBtn, self.pasteBtn):
+            b.setVisible(panes and not busy or state == "ask")
         self.undoBtn.setVisible(False)
         self.banner.setVisible(panes and bool(self.banner.text()))
         self.busyLabel.setVisible(busy); self.busyBar.setVisible(busy); self.busyLabel.setText(self._busy_text() if busy else "")
@@ -624,6 +675,8 @@ class CheckPage(QWidget):
         self.backBtn.setVisible(state == "ready"); self.folderBtn.setVisible(state in ("ready", "found") and self.folder is not None)
         self.primaryBtn.setVisible(state in ("ready", "saved", "ask"))
         self.primaryBtn.setText(tr("Continue") if state == "ask" else tr("Save copy") if copy or state == "found" and self._is_text() else tr("Show in folder") if state == "saved" else tr("Make copy"))
+        if self._is_text() and self.checked.path is None and panes:
+            self.primaryBtn.setText(tr("Copy clean text"))
         self.primaryBtn.setAccessibleName(self.primaryBtn.text())
         if state in ("checking", "making"):
             self.cancelBtn.setFocus()
@@ -702,7 +755,8 @@ class CheckPage(QWidget):
         self.faintCheck.setVisible(also)
         self.aboutBtn.setVisible(found)
         lines = [x.ALSO_WARNING] if also and self.faintCheck.isChecked() else []
-        lines += x.notes(t.path.suffix.lower(), copies) if found else []
+        if found:
+            lines += [x.ONLY_PLAIN] if t.path is None else x.notes(t.path.suffix.lower(), copies)
         self.noteLabel.setText("\n".join(tr(line) for line in lines)); self.noteLabel.setVisible(bool(lines))
         self._fit()
 
@@ -729,17 +783,47 @@ class CheckPage(QWidget):
         src, also = self.checked, self.faintCheck.isChecked()
         if self.win.busy or not self.primaryBtn.isVisibleTo(self):
             return
+        if src.path is None:
+            self._clip_changed = False
+            self._run("saving", lambda _stop: clean_pasted(src, also), self._text_cleaned)
+            return
         folder = self.folder or src.path.parent
         self._run("saving", lambda _stop: save_text(src, also, folder), self._text_saved)
+
+    def _text_cleaned(self, result: CheckedText | None, _error) -> None:
+        failed = "The clipboard has changed, so nothing was copied. Copy again to replace it." if self._clip_changed else ""
+        if result is None:
+            self.win._closing = False                  # the answer would not be seen
+            self._no_text_copy()
+            return
+        if not failed and not copy_text(result.text, result.keep_out):
+            failed = NOT_COPIED
+        if failed:
+            self.win._closing = False
+            self._show_state("found")
+            self.win.set_status(failed)
+            self.primaryBtn.setFocus()
+            return
+        self.checked = result
+        self._show_text(x.copy_verdict(result.report), tr("Copied."), "saved")
+
+    def copy_again(self) -> None:
+        self.win.set_status("Copied." if copy_text(self.checked.text, self.checked.keep_out) else NOT_COPIED)
+
+    def _clipboard_changed(self) -> None:
+        self._clip_changed = True
+
+    def _no_text_copy(self) -> None:
+        self._set_banner(c.Verdict(x.verdict(self.checked.report).lines), tr(x.NO_COPY))
+        self._show_state("found")
+        self.tree.setFocus()
 
     def _text_saved(self, result, error) -> None:
         src = self.checked
         if result is None:
             self.win._closing = False                  # the answer would not be seen
             if error is None:
-                self._set_banner(c.Verdict(x.verdict(src.report).lines), tr(x.NO_COPY))
-                self._show_state("found")
-                self.tree.setFocus()
+                self._no_text_copy()
             else:
                 self.folder = self.folder or src.path.parent
                 self._show_state("found")
@@ -937,7 +1021,7 @@ class CheckPage(QWidget):
 
     # ---- the copy
     def press_primary(self) -> None:
-        {"found": self.save_checked_text if self._is_text() else self.make, "ready": self.save, "saved": self.show_in_folder, "ask": self._go_on}.get(self.state, lambda: None)()
+        {"found": self.save_checked_text if self._is_text() else self.make, "ready": self.save, "saved": self.copy_again if self._is_text() and self.checked.path is None else self.show_in_folder, "ask": self._go_on}.get(self.state, lambda: None)()
 
     def start(self) -> None:
         """The primary button by keyboard while it is not there: say what is missing."""

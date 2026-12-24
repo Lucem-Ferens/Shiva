@@ -23,6 +23,23 @@ _NO_CLOUD = (_WIN % "CanUploadToCloudClipboard", QByteArray(b"\x00\x00\x00\x00")
 _NO_MONITOR = (_WIN % "ExcludeClipboardContentFromMonitorProcessing", QByteArray(b"\x00\x00\x00\x00"))
 
 
+def kept_out(data: QMimeData) -> bool:
+    """Whether the program that copied this asked Windows to keep it out of clipboard history, the cloud or monitors."""
+    return data.hasFormat(_NO_MONITOR[0]) or any(data.hasFormat(f) and data.data(f) == no for f, no in (_NO_HISTORY, _NO_CLOUD))
+
+
+def copy_text(text: str, keep_out: bool) -> bool:
+    """An ordinary copy that stays on the clipboard; keep_out: with the same wish as the text it was made from.
+    False when the clipboard did not take it, for example because another program holds it."""
+    data = QMimeData()
+    data.setText(text)
+    if keep_out and os.name == "nt":
+        for fmt, value in (_NO_HISTORY, _NO_CLOUD, _NO_MONITOR):
+            data.setData(fmt, value)
+    QApplication.clipboard().setMimeData(data)
+    return QApplication.clipboard().text().replace("\r\n", "\n") == text.replace("\r\n", "\n")
+
+
 class ClipboardGuard(QObject):
     cleared = Signal()
 

@@ -9,11 +9,13 @@ import pytest
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 pytest.importorskip("PySide6")
 
+from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from shiva import errors  # noqa: E402
 from shiva import text_model as x  # noqa: E402
-from shiva.gui import MainWindow  # noqa: E402
+from shiva.gui import MainWindow, check, clipboard  # noqa: E402
 from shiva.metadata import CleanError, runner, text_hidden  # noqa: E402
 from test_check_page import checked, plain, rows, until  # noqa: E402
 
@@ -230,8 +232,173 @@ def test_the_folder_button_goes_when_there_is_nothing_to_copy(w, tmp_path, monke
 
 
 def test_the_name_of_a_copy_fits():
-    from shiva.gui import check
     for ending in ("", ".pdf", ".markdown"):
         path = Path("n" * (255 - len(ending)) + ending)
         for tail in (ending, ".pdf"):
             assert len(check.copy_stem(path, tail) + " (9999)" + tail) <= 255
+
+
+# ---------------------------------------------------------------- pasted text
+
+@pytest.fixture
+def board():
+    from PySide6.QtCore import QMimeData
+    def put(text="", keep_out=False, **formats):
+        data = QMimeData()
+        if text:
+            data.setText(text)
+        for name, value in formats.items():
+            getattr(data, name)(value)
+        if keep_out:
+            data.setData(*clipboard._NO_HISTORY)
+        QApplication.clipboard().setMimeData(data)
+    yield put
+    QApplication.clipboard().clear()
+
+
+def pasted(w):
+    pg = w.checkPage
+    pg.paste()
+    until(lambda: pg.state != "checking" and not w.busy)
+    return pg
+
+
+def test_a_pasted_text_goes_to_a_clean_copy(w, board, tmp_path):
+    board("one " + TAGS + "two\u200b")
+    pg = pasted(w)
+    assert pg.state == "found" and pg.primaryBtn.text() == "Copy clean text" and pg.fileLabel.text() == "Pasted text"
+    assert pg.noteLabel.text() == x.ONLY_PLAIN and pg.opened is None
+    saved(w, pg)
+    assert QApplication.clipboard().text() == "one two\u200b"
+    assert pg.banner.text().startswith("Copied.") and "still in the copy. Places: 1." in pg.banner.text()
+    QApplication.clipboard().setText("other")
+    pg.primaryBtn.click()
+    assert QApplication.clipboard().text() == "one two\u200b" and w.statusLine.text() == "Copied."
+
+
+@pytest.mark.parametrize("keep_out", [True, False])
+def test_the_copy_keeps_the_wish_to_stay_out_of_the_history(w, board, keep_out):
+    board("one" + TAGS, keep_out=keep_out)
+    saved(w, pasted(w))
+    assert clipboard.kept_out(QApplication.clipboard().mimeData()) is keep_out
+
+
+def test_the_clipboard_is_read_only_when_asked(w, board, tmp_path, monkeypatch):
+    board("one" + TAGS)
+    read = []
+    monkeypatch.setattr(check, "kept_out", lambda d: read.append(1) or False)
+    checked(w, file(tmp_path, "plain")); QApplication.processEvents()
+    assert not read
+    w.checkPage.setFocus(); QTest.keyClick(w.checkPage, Qt.Key_V, Qt.ControlModifier)
+    until(lambda: w.checkPage.state == "found" and not w.busy)
+    assert read and w.checkPage.fileLabel.text() == "Pasted text"
+
+
+@pytest.mark.parametrize("focus", ["excerpt", "tree", "detail"])
+def test_the_key_works_from_the_fields_of_the_page(w, board, focus):
+    board("one" + TAGS); pasted(w)
+    board("two")
+    field = getattr(w.checkPage, focus); field.setFocus(); QTest.keyClick(field, Qt.Key_V, Qt.ControlModifier)
+    until(lambda: w.checkPage.state == "found" and not w.busy)
+    assert w.checkPage.excerpt.toPlainText() == "two"
+
+
+def test_the_key_does_nothing_on_other_pages(w, board):
+    board("one" + TAGS)
+    w.set_tab("clean"); QTest.keyClick(w, Qt.Key_V, Qt.ControlModifier); QApplication.processEvents()
+    assert w.checkPage.state == "empty"
+
+
+def test_a_clipboard_without_text_leaves_the_page_alone(w, board, tmp_path):
+    from PySide6.QtGui import QImage
+    pg = checked(w, file(tmp_path, "a" + TAGS))
+    image = QImage(2, 2, QImage.Format_RGB32); image.fill(0)
+    board(setImageData=image)
+    pg.paste()
+    assert pg.state == "found" and w.statusLine.text() == "The clipboard holds no text." and pg.fileLabel.text() != "Pasted text"
+    board("a" * (x.LIMIT + 1))
+    pg.paste()
+    assert pg.state == "found" and w.statusLine.text() == x.TOO_LARGE
+
+
+def test_a_copied_file_is_opened(w, board, tmp_path):
+    from PySide6.QtCore import QUrl
+    src = file(tmp_path, "a" + TAGS)
+    board(setUrls=[QUrl.fromLocalFile(str(src))])
+    pg = pasted(w)
+    assert pg.opened == src and pg.primaryBtn.text() == "Save copy"
+
+
+def test_pasted_text_leaves_no_file_and_a_file_after_it_can_be_saved(w, board, tmp_path):
+    board("one" + TAGS); saved(w, pasted(w))
+    assert not list(tmp_path.iterdir())
+    pg = saved(w, checked(w, file(tmp_path, "a" + TAGS)))
+    assert pg.saved.read_text("utf-8") == "a" and pg.primaryBtn.text() == "Show in folder"
+    board("three" + TAGS); pasted(w)
+    assert pg.saved is None and pg.primaryBtn.text() == "Copy clean text"
+
+
+def test_no_clean_text_leaves_the_clipboard_alone(w, board, monkeypatch):
+    board("one" + TAGS)
+    pg = pasted(w)
+    monkeypatch.setattr(text_hidden, "clean_text", lambda _t, _also=False: None)
+    saved(w, pg)
+    assert x.NO_COPY in pg.banner.text() and QApplication.clipboard().text() == "one" + TAGS
+
+
+def test_a_copy_made_while_the_text_is_cleaned_is_kept(w, board, monkeypatch):
+    board("one" + TAGS)
+    pg = pasted(w)
+    real = text_hidden.clean_text
+    monkeypatch.setattr(text_hidden, "clean_text", lambda *a: time.sleep(0.3) or real(*a))
+    pg.primaryBtn.click()
+    board("mine")
+    until(lambda: pg.state != "saving" and not w.busy)
+    assert QApplication.clipboard().text() == "mine" and pg.state == "found" and "nothing was copied" in w.statusLine.text()
+    saved(w, pg)
+    assert QApplication.clipboard().text() == "one" and pg.state == "saved"
+
+
+def test_closing_while_cleaning_fails_keeps_the_window(w, board, monkeypatch):
+    board("one" + TAGS)
+    pg = pasted(w)
+    monkeypatch.setattr(text_hidden, "clean_text", lambda *_a: time.sleep(0.3))
+    pg.primaryBtn.click(); w.close()
+    until(lambda: pg.state == "found")
+    assert w.isVisible() and x.NO_COPY in pg.banner.text()
+
+
+def test_a_clipboard_that_takes_nothing_is_reported(w, board, monkeypatch):
+    board("one" + TAGS)
+    pg = pasted(w)
+    real = check.copy_text
+    monkeypatch.setattr(check, "copy_text", lambda *_a: False)
+    saved(w, pg)
+    assert pg.state == "found" and "couldn't be copied" in w.statusLine.text()
+    monkeypatch.setattr(check, "copy_text", real)
+    saved(w, pg)
+    monkeypatch.setattr(check, "copy_text", lambda *_a: False)
+    pg.primaryBtn.click()
+    assert "couldn't be copied" in w.statusLine.text()
+
+
+def test_whether_the_clipboard_took_the_text(board, monkeypatch):
+    assert clipboard.copy_text("a\r\nb", False)
+    monkeypatch.setattr(type(QApplication.clipboard()), "setMimeData", lambda *_a: None)
+    assert not clipboard.copy_text("other", False)
+
+
+def test_pasted_text_is_dropped_with_the_next_file(w, board, tmp_path):
+    board("one" + TAGS)
+    pg = pasted(w)
+    p = tmp_path / "a.txt"; p.write_bytes(b"a\0")
+    checked(w, p)
+    assert pg.state == "failed" and not pg.excerpt.toPlainText() and not pg.detail.toPlainText() and not rows(pg)
+
+
+def test_no_paste_while_busy_or_over_an_unsaved_copy(w, board, monkeypatch):
+    pg = w.checkPage
+    board("one" + TAGS)
+    monkeypatch.setattr(pg, "_refused", lambda: True)
+    pg.paste()
+    assert pg.state == "empty" and not w.busy

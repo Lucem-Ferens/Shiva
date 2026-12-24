@@ -1028,6 +1028,13 @@
     <message><source>Characters that can hide data. Places: %1. They also have normal uses.</source><translation>有可用來藏資料的字元，共 %1 處。這類字元也有正常用途。</translation></message>
     <message><source>Checked again: no hidden characters found in these checks.</source><translation>已再次檢查：這些檢查沒有找到隱藏字元。</translation></message>
     <message><source>Checked again. Characters that can hide data are still in the copy. Places: %1.</source><translation>已再次檢查。副本中仍有可用來藏資料的字元，共 %1 處。</translation></message>
+    <message><source>The clipboard has changed, so nothing was copied. Copy again to replace it.</source><translation>剪貼簿的內容已變更，所以沒有複製。再按一次複製即可取代。</translation></message>
+    <message><source>The text couldn't be copied: another program may be using the clipboard. Try again.</source><translation>無法複製文字：可能有其他程式正在使用剪貼簿。再試一次。</translation></message>
+    <message><source>Paste text</source><translation>貼上文字</translation></message>
+    <message><source>Pasted text</source><translation>貼上的文字</translation></message>
+    <message><source>Copy clean text</source><translation>複製乾淨文字</translation></message>
+    <message><source>The clipboard holds no text.</source><translation>剪貼簿裡沒有文字。</translation></message>
+    <message><source>Only the plain text was checked, not the formatting.</source><translation>只檢查了純文字，沒有檢查格式。</translation></message>
     <message><source>Checked as text, not as a PDF.</source><translation>這個檔案是當作文字檢查，不是當作 PDF。</translation></message>
     <message><source>Only characters were checked. Text in comments or hidden parts is not reported.</source><translation>只檢查了字元。註解或隱藏部分裡的文字不會列出。</translation></message>
     <message><source>If this is program code, the copy may behave differently.</source><translation>如果這是程式碼，副本的執行結果可能不同。</translation></message>
