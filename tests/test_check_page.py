@@ -249,7 +249,7 @@ def test_cancel_before_a_thread_took_the_job(w, pdf, engine):
 def test_one_file_at_a_time(w, pdf, tmp_path, engine):
     for paths in ([pdf, pdf], [tmp_path]):
         w.add_paths(paths)
-        assert w.checkPage.state == "empty" and w.statusLine.text() == "Check one PDF at a time."
+        assert w.checkPage.state == "empty" and w.statusLine.text() == "Check one file at a time."
 
 
 def test_cancel(w, pdf, engine):

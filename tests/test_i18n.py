@@ -121,7 +121,7 @@ def _covered(text: str) -> bool:
 
 
 GUI_FILES = sorted((ROOT / "src" / "shiva" / "gui").glob("*.py"))
-GUI_WRAPPED_LITERALS = 435  # total over the package; a split or a move must not lose a file or a literal
+GUI_WRAPPED_LITERALS = 440  # total over the package; a split or a move must not lose a file or a literal
 
 
 def test_every_literal_wrapped_in_gui_has_an_entry(zh):
@@ -135,6 +135,14 @@ def test_every_literal_wrapped_in_gui_has_an_entry(zh):
         assert _covered(head) and _covered(sub)
     for other in ("Use these choices for all other PDFs (%1)", "Use these choices for all other documents (%1)"):
         assert _covered(other)
+
+
+def test_every_sentence_about_plain_text_has_an_entry(zh):
+    from shiva import text_model as x
+    said = [v for k, v in vars(x).items() if k.isupper() and isinstance(v, str)] + list(x.ABOUT)
+    said += [f"Line %1: {k}: %2" for k in x.KINDS.values()]
+    said += ["Line %1: Hidden data, bytes: %2", "Hidden text: %1", "Spread through the text", "Hidden (%1)", "With normal uses (%1)", "and %1 more"]
+    assert len(said) > 25 and not [s for s in said if i18n.trf(s, "1", "2") == s.replace("%1", "1").replace("%2", "2")]
 
 
 _WIDGET_CALLS = {"QPushButton", "QCheckBox", "QLabel", "setText", "setToolTip", "setWindowTitle", "setPlaceholderText",

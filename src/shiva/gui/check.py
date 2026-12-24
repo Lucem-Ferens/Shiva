@@ -1,6 +1,6 @@
-"""The Check page: one PDF, the text that programs read there and people do not see, and a copy without it.
+"""The Check page: one PDF or text file, what programs read there and people do not see, and a copy without it.
 
-The window never opens the PDF. Helpers answer with lists and plain pixels (metadata/runner.py); what the answers mean in
+Plain text is decoded and compared here, on a thread. The window never opens a PDF. Helpers answer with lists and plain pixels (metadata/runner.py); what the answers mean in
 words is decided in check_model.py. Helpers run on threads of this page; an answer counts only while its job is the current one."""
 from __future__ import annotations
 
@@ -11,15 +11,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject, QPointF, QRectF, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QImage, QKeySequence, QPainter, QPalette, QPen, QShortcut
+from PySide6.QtGui import QColor, QDesktopServices, QImage, QKeySequence, QPainter, QPalette, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QFileDialog, QFrame, QHBoxLayout, QPlainTextEdit, QPushButton,
-                               QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QScrollArea, QSizePolicy, QStackedWidget, QTextBrowser, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from .. import check_model as c
 from .. import errors, i18n, output, tokens
+from .. import text_model as x
 from .. import ui_model as m
 from ..i18n import dyn, tr, trf
-from ..metadata import CleanCancelled, CleanError, runner
+from ..metadata import CleanCancelled, CleanError, runner, text_hidden
 from .widgets import EmptyCard, IsolationQuestion, PercentBar, QLabel, WrapCheckBox, _announce, high_contrast_active, link_button, safe_tip
 
 if TYPE_CHECKING:
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 
 ROW_ROLE, NUMBER_ROLE = Qt.UserRole, Qt.UserRole + 1     # the row or the page of a group; the number of a finding
 KEEP_PICTURES = 3
+STRIP, DIALOG = 1000, 50_000        # characters of a finding that are shown; Qt lays out a longer line for minutes
 BUSY_TEXT = "Wait for the current run to finish."
 
 
@@ -49,6 +51,18 @@ class Checked:
 
 
 @dataclass
+class CheckedText:
+    """A text file as it was read. text and report are what the page shows: after saving, those of the copy."""
+    path: Path
+    zone: int | None
+    text: str
+    codec: str
+    report: text_hidden.Report
+    loose: int = 0                                    # how many characters the box takes out
+    as_text: bool = False                             # it carries the mark of a PDF and is none
+
+
+@dataclass
 class Copy:
     data: bytes
     report: dict
@@ -57,17 +71,40 @@ class Copy:
     faint: bool
 
 
-def check_file(path: Path, cancel: threading.Event, isolated: bool) -> Checked:
+def _check_text(path: Path, data: bytes, zone: int | None, cancel: threading.Event, as_text: bool = False) -> CheckedText:
+    text, codec = x.decode(data, path.suffix.lower())
+    report = text_hidden.inspect_text(text)
+    if cancel.is_set():
+        raise CleanCancelled("Cancelled")
+    return CheckedText(path, zone, text, codec, report, x.removable(text, report), as_text)
+
+
+def save_text(src: CheckedText, also: bool, folder: Path) -> tuple[CheckedText, tuple] | None:
+    """(the copy, the answer of write_new), or None when there is no copy that passes its check."""
+    text = text_hidden.clean_text(src.text, also)
+    if text is None:
+        return None
+    ending = src.path.suffix
+    wrote = runner.write_new(text.encode(src.codec), folder, copy_stem(src.path, ending), ending, src.zone)
+    return CheckedText(src.path, src.zone, text, src.codec, text_hidden.inspect_text(text), as_text=src.as_text), wrote
+
+
+def check_file(path: Path, cancel: threading.Event, isolated: bool) -> Checked | CheckedText:
     if path.stat().st_size > runner.MAX_BYTES:
         raise TooLarge("too large")
     zone = runner.zone_of(path)
     data, _snap = runner.read_snapshot(path)
+    marked = b"%PDF-" in data[:1024]
+    # A text can mention the mark, but no PDF is without objects. What may be a PDF is never passed on to the check of text,
+    # also when its reader fails: "nothing found" would be wrong then.
+    if path.suffix.lower() != ".pdf" and not (marked and b"obj" in data):
+        return _check_text(path, data, zone, cancel, as_text=marked)
     try:
         answer = runner.inspect_bytes(data, cancel, isolated=isolated)
     except CleanCancelled:
         raise
     except CleanError as e:
-        if not e.code and b"%PDF-" not in data[:1024]:
+        if not e.code and not marked:
             raise NotAPdf("not a PDF") from e
         raise
     return Checked(path, data, zone, answer, c.groups(answer))
@@ -91,10 +128,10 @@ def make_copy(src: Checked, faint: bool, folder: Path, cancel: threading.Event, 
     return Copy(data, report, state, c.groups(state), faint)
 
 
-def copy_stem(path: Path) -> str:
-    """NAME.copy, shortened so that " (9999).pdf" still fits the 255 characters Windows allows for a name."""
+def copy_stem(path: Path, ending: str = ".pdf") -> str:
+    """NAME.copy, shortened so that " (9999)" and the ending still fit the 255 characters Windows allows for a name."""
     stem = path.stem
-    while len((stem + ".copy (9999).pdf").encode("utf-16-le", "surrogatepass")) > 510:
+    while stem and len((stem + ".copy (9999)" + ending).encode("utf-16-le", "surrogatepass")) > 510:
         stem = stem[:-1]
     return stem.rstrip(". ") + ".copy"
 
@@ -237,7 +274,7 @@ class AboutCheckDialog(QDialog):
         self.resize(560, 420)
         box = QVBoxLayout(self)
         self.aboutText = QTextBrowser(); self.aboutText.setAccessibleName(dyn(c.ABOUT_TITLE))
-        self.aboutText.setPlainText("\n\n".join(tr(t) for t in c.ABOUT))
+        self.aboutText.setPlainText("\n\n".join(tr(t) for t in (*c.ABOUT, *x.ABOUT)))
         box.addWidget(self.aboutText, 1)
         _close_row(self, box)
 
@@ -258,7 +295,7 @@ class CheckPage(QWidget):
         self.win = win
         self.state = "empty"
         self.opened: Path | None = None                # the file on the page, also while it is read or when that failed
-        self.checked: Checked | None = None
+        self.checked: Checked | CheckedText | None = None
         self.copy: Copy | None = None
         self.saved: Path | None = None
         self.isolated = True                           # False: the user agreed to do without, for the loaded file only
@@ -289,7 +326,7 @@ class CheckPage(QWidget):
         top = QHBoxLayout()
         self.fileLabel = QLabel(""); self.fileLabel.setObjectName("checkFile"); self.fileLabel.setMinimumWidth(60)
         self.fileLabel.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        self.chooseBtn = self._button("Choose PDF...", self.pick)
+        self.chooseBtn = self._button("Choose file...", self.pick)
         top.addWidget(self.fileLabel, 1); top.addWidget(self.chooseBtn)
         outer.addLayout(top)
         self.banner = QLabel(""); self.banner.setObjectName("resultBanner"); self.banner.setWordWrap(True)
@@ -297,7 +334,7 @@ class CheckPage(QWidget):
 
         self.view = QStackedWidget(); outer.addWidget(self.view, 1)
         self.emptyState = EmptyCard(); self.emptyState.folderBtn.hide()
-        self.emptyState.addBtn.setText(tr("Choose PDF...")); self.emptyState.addBtn.setAccessibleName(tr("Choose PDF"))
+        self.emptyState.addBtn.setText(tr("Choose file...")); self.emptyState.addBtn.setAccessibleName(tr("Choose file"))
         self.emptyState.addBtn.clicked.connect(self.pick)
         first = QWidget(); fl = QVBoxLayout(first); fl.setContentsMargins(0, 0, 0, 0); fl.addWidget(self.emptyState, 1)
         self.emptyAboutBtn = self._link("Learn more", self.show_about)
@@ -317,7 +354,7 @@ class CheckPage(QWidget):
         self.reviewScroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff); self.reviewScroll.setWidget(self.reviewLabel)
         self.reviewScroll.setAccessibleName(tr("Before you save the copy"))
         ll.addWidget(self.reviewScroll, 2)
-        self.tree = _Tree(); self.tree.setAccessibleName(tr("Findings by page"))
+        self.tree = _Tree(); self.tree.setAccessibleName(tr("Findings"))
         self.tree.currentItemChanged.connect(self._row_changed); self.tree.opened.connect(self.show_full_text)
         self.nothingLabel = QLabel(tr("Nothing to list."))
         ll.addWidget(self.nothingLabel); ll.addWidget(self.tree, 3)
@@ -352,7 +389,10 @@ class CheckPage(QWidget):
         for w in (self.pagePrevBtn, self.pageLabel, self.pageNextBtn, self.retryBtn):
             prow.addWidget(w)
         prow.addStretch(1); rl.addLayout(prow)
-        pl.addWidget(right, 3)
+        self.excerpt = QPlainTextEdit(); self.excerpt.setReadOnly(True); self.excerpt.setTabChangesFocus(True)
+        self.excerpt.setAccessibleName(tr("Text around the finding"))
+        self.right = QStackedWidget(); self.right.addWidget(right); self.right.addWidget(self.excerpt)
+        pl.addWidget(self.right, 3)
         for key, by in ((Qt.Key_PageUp, -1), (Qt.Key_PageDown, 1)):
             QShortcut(QKeySequence(key), self.picture, activated=lambda d=by: self._turn(d), context=Qt.WidgetShortcut)
 
@@ -370,7 +410,7 @@ class CheckPage(QWidget):
         outer.addLayout(foot)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self.cancel, context=Qt.WidgetWithChildrenShortcut)
         order = [self.emptyState.addBtn, self.emptyAboutBtn, self.chooseBtn, self.reviewScroll, self.tree, self.prevBtn, self.nextBtn, self.fullTextBtn,
-                 self.detail, self.faintCheck, self.aboutBtn, self.picture, self.pagePrevBtn, self.pageNextBtn, self.retryBtn, self.isolation.more,
+                 self.detail, self.faintCheck, self.aboutBtn, self.excerpt, self.picture, self.pagePrevBtn, self.pageNextBtn, self.retryBtn, self.isolation.more,
                  self.isolation.box, self.undoBtn, self.backBtn,
                  self.folderBtn, self.cancelBtn, self.primaryBtn]
         for a, b in zip(order, order[1:]):
@@ -465,7 +505,8 @@ class CheckPage(QWidget):
     def pick(self) -> None:
         if self._refused():
             return
-        name, _ = QFileDialog.getOpenFileName(self, tr("Choose PDF"), "", tr("PDF files") + " (*.pdf);;" + tr("All files") + " (*)")
+        name, _ = QFileDialog.getOpenFileName(self, tr("Choose file"), "", tr("PDF and text files") + " (*.pdf *.txt *.md *.csv *.json *.html *.xml *.py *.js);;"
+                                              + tr("All files") + " (*)")
         if name:
             self.open_path(Path(name))
 
@@ -486,7 +527,7 @@ class CheckPage(QWidget):
         if not paths or self._refused():
             return 0
         if len(paths) != 1 or paths[0].is_dir():
-            self.win.set_status("Check one PDF at a time.")
+            self.win.set_status("Check one file at a time.")
             return 0
         self.open_path(paths[0])
         return 1
@@ -536,13 +577,19 @@ class CheckPage(QWidget):
             self.win.set_status("Cancelled. Nothing was changed.")
             self.emptyState.addBtn.setFocus()
             return
+        if isinstance(result, CheckedText):
+            self.checked = result
+            self._show_text(x.verdict(result.report), tr(x.AS_TEXT) if result.as_text else "")
+            return
         if result is not None and c.verdict(result.answer).checked:
             self.checked = result
             self._show_findings()
             return
         text = c.CHECK_FAILED
         if isinstance(error, TooLarge):
-            text = "This PDF is larger than 256 MB, so it can't be checked."
+            text = "This PDF is larger than 256 MB, so it can't be checked." if path.suffix.lower() == ".pdf" else x.TOO_LARGE
+        elif isinstance(error, x.NotText):
+            text = str(error)
         elif isinstance(error, NotAPdf):
             text = "This file can't be opened as a PDF."
         elif isinstance(error, OSError):
@@ -564,7 +611,7 @@ class CheckPage(QWidget):
         if state == "failed":
             self.emptyState.set_texts(text, "")
         else:
-            self.emptyState.set_texts(tr("Drop one PDF to check it"), tr("Looks for text that programs read and you don't see."))
+            self.emptyState.set_texts(tr("Drop one PDF or text file to check it"), tr("Looks for text that programs read and you don't see."))
         self.fileLabel.setVisible(state != "empty")
         self.chooseBtn.setVisible(panes and not busy or state == "ask")
         self.undoBtn.setVisible(False)
@@ -573,9 +620,10 @@ class CheckPage(QWidget):
         self.cancelBtn.setVisible(state in ("checking", "making")); self.cancelBtn.setEnabled(True)
         copy = state in ("ready", "saving")
         self.reviewScroll.setVisible(copy)
-        self.backBtn.setVisible(state == "ready"); self.folderBtn.setVisible(state == "ready" and self.folder is not None)
+        self.right.setCurrentIndex(1 if self._is_text() else 0)
+        self.backBtn.setVisible(state == "ready"); self.folderBtn.setVisible(state in ("ready", "found") and self.folder is not None)
         self.primaryBtn.setVisible(state in ("ready", "saved", "ask"))
-        self.primaryBtn.setText(tr("Continue") if state == "ask" else tr("Save copy") if copy else tr("Show in folder") if state == "saved" else tr("Make copy"))
+        self.primaryBtn.setText(tr("Continue") if state == "ask" else tr("Save copy") if copy or state == "found" and self._is_text() else tr("Show in folder") if state == "saved" else tr("Make copy"))
         self.primaryBtn.setAccessibleName(self.primaryBtn.text())
         if state in ("checking", "making"):
             self.cancelBtn.setFocus()
@@ -583,6 +631,9 @@ class CheckPage(QWidget):
 
     def _sync(self) -> None:
         """What depends on the box and on the kind of file."""
+        if self._is_text():
+            self._sync_text()
+            return
         a = self.checked.answer if self.checked else None
         found = self.state == "found" and a is not None
         self.primaryBtn.setEnabled(self.state != "ask" or self.isolation.box.isChecked())
@@ -601,6 +652,9 @@ class CheckPage(QWidget):
     def _fit(self) -> None:
         """A short window leaves the strip with the text out; "Full text..." stays."""
         shows = self.state in ("found", "saved", "ready") and bool(self._items)
+        if self._is_text():                            # the excerpt shows the place; this strip only what the characters say
+            r = self._row()
+            shows = shows and bool(r and r.text)
         self.detail.setVisible(shows and self.state != "ready" and self.height() >= tokens.COMPACT_H)
 
     def resizeEvent(self, e) -> None:
@@ -625,6 +679,78 @@ class CheckPage(QWidget):
         self._fill(self.checked.groups)
         (self.tree if self._items else self.chooseBtn).setFocus()
 
+    # ---- plain text
+    def _is_text(self) -> bool:
+        return isinstance(self.checked, CheckedText)
+
+    def _show_text(self, v: c.Verdict, before: str = "", state: str = "found") -> None:
+        t = self.checked
+        self._set_banner(v, before)
+        self.faintCheck.setText(trf("Also remove characters that can hide data (%1)", str(t.loose)))
+        self._show_state(state)
+        self._fill(x.groups(t.text, t.report))
+        (self.primaryBtn if state == "saved" else self.tree if self._items else self.chooseBtn).setFocus()
+
+    def _sync_text(self) -> None:
+        t = self.checked
+        found = self.state == "found"
+        also = found and t.loose > 0
+        copies = bool(t.report.hidden) or also and self.faintCheck.isChecked()
+        self.primaryBtn.setEnabled(True)
+        self.primaryBtn.setVisible(self.state == "saved" or found and copies)
+        self.folderBtn.setVisible(found and copies and self.folder is not None)
+        self.faintCheck.setVisible(also)
+        self.aboutBtn.setVisible(found)
+        lines = [x.ALSO_WARNING] if also and self.faintCheck.isChecked() else []
+        lines += x.notes(t.path.suffix.lower(), copies) if found else []
+        self.noteLabel.setText("\n".join(tr(line) for line in lines)); self.noteLabel.setVisible(bool(lines))
+        self._fit()
+
+    def _show_place(self, r: c.Row | None) -> None:
+        t = self.checked
+        if r is None or not r.span:                    # a group, or the row that counts the rest
+            self.excerpt.setExtraSelections([])
+            if not self._items:
+                self.excerpt.setPlainText(x.excerpt(t.text, t.report, (0, 0))[2])
+            return
+        before, marked, after = x.excerpt(t.text, t.report, r.span)
+        self.excerpt.setPlainText(before + marked + after)
+        at = QTextCursor(self.excerpt.document())      # its positions count UTF-16 units
+        start, length = (len(s.encode("utf-16-le", "surrogatepass")) // 2 for s in (before, marked))
+        at.setPosition(start); at.setPosition(start + length, QTextCursor.KeepAnchor)
+        mark = QTextEdit.ExtraSelection(); mark.cursor = at
+        pal = self.palette()
+        mark.format.setBackground(pal.color(QPalette.Highlight)); mark.format.setForeground(pal.color(QPalette.HighlightedText))
+        self.excerpt.setExtraSelections([mark])
+        view = QTextCursor(at); view.setPosition(start); self.excerpt.setTextCursor(view)
+        self.excerpt.centerCursor()
+
+    def save_checked_text(self) -> None:
+        src, also = self.checked, self.faintCheck.isChecked()
+        if self.win.busy or not self.primaryBtn.isVisibleTo(self):
+            return
+        folder = self.folder or src.path.parent
+        self._run("saving", lambda _stop: save_text(src, also, folder), self._text_saved)
+
+    def _text_saved(self, result, error) -> None:
+        src = self.checked
+        if result is None:
+            self.win._closing = False                  # the answer would not be seen
+            if error is None:
+                self._set_banner(c.Verdict(x.verdict(src.report).lines), tr(x.NO_COPY))
+                self._show_state("found")
+                self.tree.setFocus()
+            else:
+                self.folder = self.folder or src.path.parent
+                self._show_state("found")
+                self.win.set_status(self._save_failed(error))
+                self.folderBtn.setFocus()
+            return
+        self.checked, (self.saved, numbered, marked) = result
+        said = [trf("Saved %1.", c.one_line(self.saved.name)), *([tr(x.AS_TEXT)] if src.as_text else [])]
+        self._show_text(x.copy_verdict(self.checked.report), i18n.join(said), "saved")
+        self._say_saved(numbered, marked)
+
     def _fill(self, groups) -> None:
         """The list; the first finding is selected, so its text and its place are seen at once."""
         self.tree.blockSignals(True)
@@ -644,7 +770,8 @@ class CheckPage(QWidget):
         total = len(self._items)
         for n, it in enumerate(self._items, 1):
             r = it.data(0, ROW_ROLE)
-            it.setData(0, Qt.AccessibleTextRole, trf("Page %N1, %2, %N3 of %N4", str(r.page), it.text(0), str(n), str(total)))
+            it.setData(0, Qt.AccessibleTextRole, trf("%1, %N2 of %N3", it.text(0), str(n), str(total)) if self._is_text()
+                       else trf("Page %N1, %2, %N3 of %N4", str(r.page), it.text(0), str(n), str(total)))
         self.tree.blockSignals(False)
         self.tree.setVisible(bool(groups)); self.nothingLabel.setVisible(not groups and self.state != "ready")
         self.stepRow.setVisible(bool(self._items))
@@ -666,15 +793,24 @@ class CheckPage(QWidget):
         self.countLabel.setText(trf("%N1 of %N2", str(n + 1), str(len(self._items))) if n >= 0 else "")
         self.prevBtn.setEnabled(self._near(-1) >= 0); self.nextBtn.setEnabled(self._near(1) >= 0)
         self.fullTextBtn.setEnabled(bool(r and r.text))
-        self.detail.setPlainText(self._full_text(r) if r else "")
+        self.detail.setPlainText(self._full_text(r, STRIP) if r else "")
+        if self._is_text():
+            self._show_place(r)
+            self._fit()
+            return
         page = r.page if r else it.data(0, ROW_ROLE) if it is not None else self.page
         self.show_page(page or self.page)
 
-    def _full_text(self, r: c.Row) -> str:
-        text = c.visible_text(r.text, lines=True)
+    def _full_text(self, r: c.Row, limit: int = DIALOG) -> str:
+        text = self._cut(r.text, limit)
         if r.drawn is None:
             return text
-        return tr("Programs read:") + "\n" + text + "\n\n" + tr("The page shows:") + "\n" + c.visible_text(r.drawn, lines=True)
+        return tr("Programs read:") + "\n" + text + "\n\n" + tr("The page shows:") + "\n" + self._cut(r.drawn, limit)
+
+    @staticmethod
+    def _cut(text: str, limit: int) -> str:
+        shown = c.visible_text(text[:limit], lines=True)
+        return shown if len(text) <= limit else shown + "…\n" + trf("Shown in part. Characters in total: %1.", str(len(text)))
 
     @staticmethod
     def _number(it) -> int:
@@ -720,7 +856,7 @@ class CheckPage(QWidget):
         AboutCheckDialog(self.win).exec()
 
     def _pages(self) -> int:
-        return self.checked.answer["pages"] if self.checked else 0
+        return self.checked.answer["pages"] if self.checked and not self._is_text() else 0
 
     def show_page(self, n: int) -> None:
         total = self._pages()
@@ -775,7 +911,7 @@ class CheckPage(QWidget):
         self._wait.start()
 
     def _ask_picture(self) -> None:
-        if self.checked is None:
+        if self.checked is None or self._is_text():
             return
         self.retryBtn.setVisible(False)
         key, data, n, isolated = self._key(), (self.copy or self.checked).data, self.page, self.isolated
@@ -801,7 +937,7 @@ class CheckPage(QWidget):
 
     # ---- the copy
     def press_primary(self) -> None:
-        {"found": self.make, "ready": self.save, "saved": self.show_in_folder, "ask": self._go_on}.get(self.state, lambda: None)()
+        {"found": self.save_checked_text if self._is_text() else self.make, "ready": self.save, "saved": self.show_in_folder, "ask": self._go_on}.get(self.state, lambda: None)()
 
     def start(self) -> None:
         """The primary button by keyboard while it is not there: say what is missing."""
@@ -810,7 +946,10 @@ class CheckPage(QWidget):
         elif self.primaryBtn.isVisible():
             self.press_primary()
         elif self.state in ("empty", "failed"):
-            self.win.set_status("Choose a PDF first.")
+            self.win.set_status("Choose a file first.")
+        elif self._is_text():
+            self.win.set_status("Tick \"Also remove characters that can hide data\" first." if self.faintCheck.isVisible()
+                                else "No copy to make: these checks found no characters to remove.")
         elif self.checked and self.checked.answer["no_copy"]:
             self.win.set_status(c.NO_COPY[self.checked.answer["no_copy"]])
         elif self.faintCheck.isVisible():
@@ -875,31 +1014,38 @@ class CheckPage(QWidget):
             self.folder = self.folder or self.checked.path.parent
             self._show_state("ready")
             self.show_page(self.page)
-            if getattr(error, "code", None) == errors.COPY_UNCHECKED:
-                text = trf("%1 was written but could not be read back, so it was not checked. Delete it and save again.", c.one_line(error.path.name))
-            else:
-                text = tr("The copy couldn't be saved. Choose another folder.")
-            for x in getattr(error, "cleanup_problems", []):
-                if x.outcome == output.LEFT:
-                    text = i18n.join([text, trf("An unfinished file may be left: %1", c.one_line(str(x.path), c.TIP))])
-            self.win.set_status(text)
+            self.win.set_status(self._save_failed(error))
             self.folderBtn.setFocus()
             return
         self.saved, numbered, marked = result
         self._set_banner(c.copy_verdict(self.copy.state), trf("Saved %1.", c.one_line(self.saved.name)))
         self._show_state("saved")
         self._fill(self.copy.groups)
+        self._say_saved(numbered, marked)
+        self.primaryBtn.setFocus()
+
+    @staticmethod
+    def _save_failed(error) -> str:
+        if getattr(error, "code", None) == errors.COPY_UNCHECKED:
+            text = trf("%1 was written but could not be read back, so it was not checked. Delete it and save again.", c.one_line(error.path.name))
+        else:
+            text = tr("The copy couldn't be saved. Choose another folder.")
+        for left in getattr(error, "cleanup_problems", []):
+            if left.outcome == output.LEFT:
+                text = i18n.join([text, trf("An unfinished file may be left: %1", c.one_line(str(left.path), c.TIP))])
+        return text
+
+    def _say_saved(self, numbered: bool, marked: bool) -> None:
         said = [tr("The name was taken, so a number was added.")] if numbered else []
         if not marked:
             said.append(tr("The \"from the internet\" mark can't be kept on this drive."))
         self.win.set_status(i18n.join(said) or "Ready")
-        self.primaryBtn.setFocus()
 
     def choose_folder(self) -> None:
         d = QFileDialog.getExistingDirectory(self, tr("Choose folder"))
         if d:
             self.folder = Path(d)
-            self.save()
+            self.save_checked_text() if self._is_text() else self.save()
 
     def show_in_folder(self) -> None:
         if self.saved is not None:

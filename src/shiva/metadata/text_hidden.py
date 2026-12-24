@@ -350,6 +350,10 @@ def _only_left_out(text: str, copy: str) -> bool:
     return k == len(copy)
 
 
+def can_remove(c: str) -> bool:
+    return _REMOVABLE.match(c) is not None
+
+
 def line_numbers(text: str, positions: list[int]) -> list[int]:
     """The line, counted from 1, of each position."""
     ends = [m.end() for m in re.finditer("\r\n|[\n\r\u2028\u2029]", text)]

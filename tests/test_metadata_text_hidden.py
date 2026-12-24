@@ -304,16 +304,16 @@ def test_large_texts_do_not_hang(text):
 
 def test_nothing_found_is_said_only_when_nothing_is_listed():
     assert m.verdict(t.inspect_text("plain")) == m.Verdict([(m.NOTHING,)], warning=False)
-    assert m.verdict(t.inspect_text("a\u200bb")) == m.Verdict([(m.ALSO, "1")])
+    assert m.verdict(t.inspect_text("a\u200bb")) == m.Verdict([(m.ALSO, "1")], warning=False)
     assert m.verdict(t.inspect_text("a\u200bb\u202e")) == m.Verdict([(m.FOUND, "1"), (m.ALSO, "1")])
-    assert m.copy_verdict(t.inspect_text("a\u200bb")) == m.Verdict([(m.AGAIN_ALSO, "1")])
+    assert m.copy_verdict(t.inspect_text("a\u200bb")) == m.Verdict([(m.AGAIN_ALSO, "1")], warning=False)
     assert m.copy_verdict(t.inspect_text("ab")) == m.Verdict([(m.AGAIN,)], warning=False)
 
 
 def test_rows_name_the_line_and_the_text():
     text = "one\r\ntwo" + "".join(chr(0xE0000 + ord(c)) for c in SECRET) + "\rthree\u200b"
     first, second = m.groups(text, t.inspect_text(text))
-    assert first.title == ("Hidden (%1)", "1") and second.title == ("Also there (%1)", "1")
+    assert first.title == ("Hidden (%1)", "1") and second.title == ("With normal uses (%1)", "1")
     assert first.rows[0].line == ("Line %1: Hidden text: %2", "2", f"\u2068{SECRET}\u2069")
     assert second.rows[0].line == ("Line %1: Can hide data: %2", "3", "\u2068[U+200B]\u2069")
 

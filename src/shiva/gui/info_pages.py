@@ -139,7 +139,7 @@ class AboutPage(QWidget):
         brand = QHBoxLayout(); brand.setSpacing(tokens.SPACE[4])
         brand.addWidget(self.logo, 0, Qt.AlignVCenter); brand.addWidget(self.versionLabel, 1, Qt.AlignVCenter)
         outer.addSpacing(tokens.SPACE[2]); outer.addLayout(brand); outer.addSpacing(tokens.SPACE[3])
-        for text in (tr("Check PDFs for hidden text, clean file metadata, and encrypt and decrypt with age."),
+        for text in (tr("Check PDFs and text files for hidden text, clean file metadata, and encrypt and decrypt with age."),
                      tr("Free software, licence GPL-3.0-or-later.")):
             lab = QLabel(text); lab.setWordWrap(True)
             outer.addWidget(lab)

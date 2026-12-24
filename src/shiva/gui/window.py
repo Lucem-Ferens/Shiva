@@ -350,7 +350,7 @@ class MainWindow(QMainWindow):
         if self._on_info_page():
             return
         if self.current_tab() == "check":
-            self.set_status("Check one PDF at a time.")
+            self.set_status("Check one file at a time.")
             return
         if self.current_tab() == "clean":
             self.set_status(tr("Folders can't be cleaned yet."))

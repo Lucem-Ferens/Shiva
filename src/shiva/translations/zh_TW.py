@@ -53,7 +53,7 @@ _many({
     "Version %1": "版本 %1", "(early version)": "（早期版本）", "Show third-party notices": "顯示第三方聲明",
     "Third-party notices couldn't be opened.": "無法開啟第三方聲明。", "See %1 in the program folder.": "請見程式資料夾中的 %1。",
     "Files can't be added here.": "這裡無法加入檔案。", "Choose Check, Clean metadata or Encrypt.": "選擇「檢查」、「清理中繼資料」或「加密」。",
-    "Check PDFs for hidden text, clean file metadata, and encrypt and decrypt with age.": "檢查 PDF 中的隱藏文字、清理檔案的中繼資料，並以 age 加密與解密。",
+    "Check PDFs and text files for hidden text, clean file metadata, and encrypt and decrypt with age.": "檢查 PDF 與文字檔中的隱藏文字、清理檔案的中繼資料，並以 age 加密與解密。",
     "Used to verify the encrypted files.": "用來驗證加密後的檔案。",
     "This window keeps its language until you restart.": "重新啟動前，這個視窗會維持目前的語言。",
     "The settings file can't be deleted.": "無法刪除設定檔。",
@@ -852,19 +852,19 @@ _many({
 # ------------------------------------------------------------------ the Check page
 _many({
     "Hidden text is not checked here. Open the Check page": "這裡不檢查隱藏文字。前往「檢查」頁",
-    "Check": "檢查", "Choose PDF...": "選擇 PDF...", "Choose PDF": "選擇 PDF", "PDF files": "PDF 檔案", "All files": "所有檔案",
-    "Drop one PDF to check it": "把一個 PDF 拖到這裡檢查", "Looks for text that programs read and you don't see.": "尋找程式讀得到、您卻看不到的文字。",
+    "Check": "檢查", "Choose file...": "選擇檔案...", "Choose file": "選擇檔案", "PDF and text files": "PDF 與文字檔", "All files": "所有檔案",
+    "Drop one PDF or text file to check it": "把一個 PDF 或文字檔拖到這裡檢查", "Looks for text that programs read and you don't see.": "尋找程式讀得到、您卻看不到的文字。",
     "Making the copy and checking it...": "正在製作副本並檢查...", "Saving...": "儲存中...", "%1 %N2 s": "%1 %2 秒", "Progress": "進度",
     "Make copy": "製作副本", "Save copy": "儲存副本", "Back to findings": "回到檢查結果", "Try again": "再試一次", "Choose folder": "選擇資料夾",
     "Full text": "全文", "Full text...": "全文...", "Previous finding": "上一項結果", "Next finding": "下一項結果", "Previous page": "上一頁", "Next page": "下一頁",
-    "Findings by page": "各頁的檢查結果", "Text of the selected finding": "所選結果的文字", "Before you save the copy": "儲存副本之前", "Nothing to list.": "沒有可列出的項目。",
+    "Findings": "檢查結果", "Text around the finding": "結果前後的文字", "Text of the selected finding": "所選結果的文字", "Before you save the copy": "儲存副本之前", "Nothing to list.": "沒有可列出的項目。",
     "No place to mark on the page.": "頁面上沒有可標示的位置。", "Programs read:": "程式讀到的：", "The page shows:": "頁面顯示的：",
     "Also remove faint text (%1)": "一併移除淡色文字（%1）", "In a copy, scanned pages lose their searchable text.": "副本中的掃描頁會失去可搜尋的文字。",
     "Page %N1, %2, %N3 of %N4": "第 %1 頁，%2，第 %3 項，共 %4 項", "%N1 of %N2": "%1／%2", "Page %N1 of %N2": "第 %1 頁，共 %2 頁",
     "Picture of page %1 of %2": "第 %1 頁的圖片，共 %2 頁", "Outlined: finding %1 of %2.": "已框出：第 %1 項，共 %2 項。",
     "Loading page %1...": "正在載入第 %1 頁...", "Page %1 couldn't be drawn.": "無法畫出第 %1 頁。",
-    "Check one PDF at a time.": "一次檢查一個 PDF。", "Save the copy or go back to the findings first.": "先儲存副本，或回到檢查結果。",
-    "Language not changed: the copy on the Check page is not saved yet.": "語言未變更：「檢查」頁的副本還沒儲存。", "Choose a PDF first.": "先選擇 PDF。",
+    "Check one file at a time.": "一次檢查一個檔案。", "Save the copy or go back to the findings first.": "先儲存副本，或回到檢查結果。",
+    "Language not changed: the copy on the Check page is not saved yet.": "語言未變更：「檢查」頁的副本還沒儲存。", "Choose a file first.": "先選擇檔案。",
     "No copy to make: these checks found no hidden text.": "這些檢查沒有找到隱藏文字，所以沒有副本可製作。", "Previous results cleared.": "已清除先前的結果。",
     "The copy named in the details was written but could not be read back, so it was not checked. Delete it and run again.":
         "詳細資料列出的副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。",
@@ -877,7 +877,7 @@ _many({
     "This file can't be opened as a PDF.": "無法把這個檔案當作 PDF 開啟。", "Tick \"Also remove faint text\" first.": "先勾選「一併移除淡色文字」。",
     "No copy was made: the folder of this file can't be written. Copy the PDF to another folder and check it there.": "沒有製作副本：這個檔案所在的資料夾無法寫入。把這個 PDF 複製到其他資料夾，再到那裡檢查。",
     # verdicts
-    "This PDF couldn't be checked.": "無法檢查這個 PDF。", "This PDF needs a password to open, so it can't be checked.": "這個 PDF 需要密碼才能開啟，無法檢查。",
+    "This file couldn't be checked.": "無法檢查這個檔案。", "This PDF needs a password to open, so it can't be checked.": "這個 PDF 需要密碼才能開啟，無法檢查。",
     "The check took too long and was stopped.": "檢查花費太久，已停止。",
     "No hidden text found in these checks.": "這些檢查沒有找到隱藏文字。",
     "Checked in part. No hidden text found in the parts that were checked.": "只檢查了一部分。已檢查的部分沒有找到隱藏文字。",
@@ -912,21 +912,57 @@ _many({
     "Page %N1 (%N2)": "第 %1 頁（%2）", "Page %N1": "第 %1 頁", "Pages with unapplied redaction (%1)": "有未套用塗黑標記的頁面（%1）",
     "Still elsewhere in the copy (%1)": "仍在副本的其他地方（%1）", "Not checked (%1)": "未檢查（%1）",
     "Part of the result was missing or cut off.": "檢查結果有一部分遺失或被截斷。",
+    # plain text
+    "No hidden characters found in these checks.": "這些檢查沒有找到隱藏字元。",
+    "Hidden characters found. Places: %1.": "找到隱藏字元。共 %1 處。",
+    "Characters that can hide data. Places: %1. They also have normal uses.": "有可用來藏資料的字元，共 %1 處。這類字元也有正常用途。",
+    "Checked again: no hidden characters found in these checks.": "已再次檢查：這些檢查沒有找到隱藏字元。",
+    "Checked again. Characters that can hide data are still in the copy. Places: %1.": "已再次檢查。副本中仍有可用來藏資料的字元，共 %1 處。",
+    "Checked as text, not as a PDF.": "這個檔案是當作文字檢查，不是當作 PDF。",
+    "Only characters were checked. Text in comments or hidden parts is not reported.": "只檢查了字元。註解或隱藏部分裡的文字不會列出。",
+    "If this is program code, the copy may behave differently.": "如果這是程式碼，副本的執行結果可能不同。",
+    "⚠ Warning: this can change line breaks, reading order or how a name is written.": "⚠ 警告：這可能改變換行、閱讀順序或人名的寫法。",
+    "No copy was made: the characters couldn't be removed with a result that passes the check.": "沒有製作副本：無法移除這些字元並通過檢查。",
+    "Only PDF and Unicode text files can be checked.": "只能檢查 PDF 與 Unicode 文字檔。",
+    "This file isn't Unicode text, so it can't be checked. Save it as UTF-8 first, for example in Notepad.":
+        "這個檔案不是 Unicode 文字，無法檢查。先另存為 UTF-8，例如用記事本。",
+    "RTF files can't be checked: they can hide text in ways this check doesn't see.": "無法檢查 RTF 檔：它能用這個檢查看不到的方式隱藏文字。",
+    "Text larger than 5 MB can't be checked.": "超過 5 MB 的文字無法檢查。",
+    "Also remove characters that can hide data (%1)": "一併移除可用來藏資料的字元（%1）",
+    "Tick \"Also remove characters that can hide data\" first.": "先勾選「一併移除可用來藏資料的字元」。",
+    "No copy to make: these checks found no characters to remove.": "這些檢查沒有找到可移除的字元，所以沒有副本可製作。",
+    "Shown in part. Characters in total: %1.": "只顯示一部分。總字元數：%1。",
+    "%1, %N2 of %N3": "%1，第 %2 項，共 %3 項", "Line %1: Hidden data, bytes: %2": "第 %1 行：隱藏資料，位元組數：%2",
+    "Spread through the text": "分散在全文中", "Hidden (%1)": "隱藏（%1）", "With normal uses (%1)": "有正常用途（%1）", "and %1 more": "還有 %1 項",
     # about the check
     "About the check": "關於檢查",
-    "The check looks for text that is covered, not drawn, the same colour as its background, too small, outside the page, or without a shape.":
-        "檢查會尋找被蓋住、未顯示、與背景同色、太小、在頁面之外或沒有字形的文字。",
+    "In PDFs, the check looks for text that is covered, not drawn, the same colour as its background, too small, outside the page, or without a shape.":
+        "在 PDF 中，檢查會尋找被蓋住、未顯示、與背景同色、太小、在頁面之外或沒有字形的文字。",
     "It also lists faint (very pale) text, text that programs read differently from the page, and searchable text on scans.":
         "另外也會列出淡色（顏色極淺）的文字、程式讀到的內容與頁面不同的文字，以及掃描頁的可搜尋文字。",
-    "For example, it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost "
+    "For example, in PDFs it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost "
     "in a busy picture; faint text drawn as shapes; anything another viewer draws differently.":
-        "例如，它找不到：顯示一個字母、讀出另一個字母的字型；被改動的閱讀順序；被裁成細條或混在雜亂圖片中的文字；以圖形畫成的淡色文字；其他檢視器會畫得不同的內容。",
-    "\"No hidden text found\" is about these checks only.": "「沒有找到隱藏文字」只代表這些檢查的結果。",
+        "例如，在 PDF 中它找不到：顯示一個字母、讀出另一個字母的字型；被改動的閱讀順序；被裁成細條或混在雜亂圖片中的文字；以圖形畫成的淡色文字；其他檢視器會畫得不同的內容。",
+    "\"No hidden text found\" and \"No hidden characters found\" are about these checks only.": "「沒有找到隱藏文字」和「沒有找到隱藏字元」只代表這些檢查的結果。",
     "A file built to attack the program that reads it could make the check report nothing.": "刻意攻擊讀檔程式的檔案，可能讓檢查什麼都沒回報。",
-    "The copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.":
-        "副本會留下空白處，可能看得出原文字的長度；也會保留列出所用字元的字型。",
+    "A PDF copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.":
+        "PDF 副本會留下空白處，可能看得出原文字的長度；也會保留列出所用字元的字型。",
     "The original file is never changed.": "原始檔絕不會被更改。",
+    "In text files, the check looks for characters that programs read and you don't see, and shows the text they carry when it can decode it.":
+        "在文字檔中，檢查會尋找程式讀得到、您卻看不到的字元，能解讀時會顯示它們夾帶的文字。",
+    "\"Can hide data\" means a character that also has normal uses, for example in Arabic or Khmer text and in Japanese names. The copy keeps it unless you tick the box. "
+    "Characters from private areas of fonts are always kept.":
+        "「可用來藏資料」是指也有正常用途的字元，例如用在阿拉伯文或高棉文的一般文字，以及日文人名。除非您勾選方塊，否則副本會保留。字型私用區的字元一律保留。",
+    "For example, in text files it does not find: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces; "
+    "hidden parts of a web page; instructions in plain sight.":
+        "例如，在文字檔中它找不到：逐一分散在波斯文、印地文或泰文中的隱藏字元；外形相似的字母；不同種類的空格；網頁的隱藏部分；直接寫出來的指示。",
 })
+for _en, _zh in {
+    "Hidden text": "隱藏文字", "Hidden data": "隱藏資料", "Changed reading order": "改變閱讀順序", "Several joiners in a row": "連續多個連接字元",
+    "Character without a use here": "在此沒有用途的字元", "Control character": "控制字元", "Can hide data": "可用來藏資料",
+}.items():
+    _add(f"Line %1: {_en}: %2", f"第 %1 行：{_zh}：%2")
+_add("Hidden text: %1", "隱藏文字：%1")
 for _en, _zh in {
     "Not drawn": "未顯示", "Covered": "被蓋住", "Same colour as background": "與背景同色", "Too small to read": "太小而看不清", "Outside the page": "在頁面之外",
     "Letters with no shape": "沒有字形的文字", "Faint": "淡色", "Hidden": "隱藏", "Programs read other text": "程式讀到不同的文字", "Searchable text on a scan": "掃描頁的可搜尋文字",

@@ -26,7 +26,7 @@
     <message><source>See %1 in the program folder.</source><translation>請見程式資料夾中的 %1。</translation></message>
     <message><source>Files can't be added here.</source><translation>這裡無法加入檔案。</translation></message>
     <message><source>Choose Check, Clean metadata or Encrypt.</source><translation>選擇「檢查」、「清理中繼資料」或「加密」。</translation></message>
-    <message><source>Check PDFs for hidden text, clean file metadata, and encrypt and decrypt with age.</source><translation>檢查 PDF 中的隱藏文字、清理檔案的中繼資料，並以 age 加密與解密。</translation></message>
+    <message><source>Check PDFs and text files for hidden text, clean file metadata, and encrypt and decrypt with age.</source><translation>檢查 PDF 與文字檔中的隱藏文字、清理檔案的中繼資料，並以 age 加密與解密。</translation></message>
     <message><source>Used to verify the encrypted files.</source><translation>用來驗證加密後的檔案。</translation></message>
     <message><source>This window keeps its language until you restart.</source><translation>重新啟動前，這個視窗會維持目前的語言。</translation></message>
     <message><source>The settings file can't be deleted.</source><translation>無法刪除設定檔。</translation></message>
@@ -931,11 +931,11 @@
     <message><source>embedded fonts (copied unchanged)</source><translation>內嵌字型（原樣複製）</translation></message>
     <message><source>Hidden text is not checked here. Open the Check page</source><translation>這裡不檢查隱藏文字。前往「檢查」頁</translation></message>
     <message><source>Check</source><translation>檢查</translation></message>
-    <message><source>Choose PDF...</source><translation>選擇 PDF...</translation></message>
-    <message><source>Choose PDF</source><translation>選擇 PDF</translation></message>
-    <message><source>PDF files</source><translation>PDF 檔案</translation></message>
+    <message><source>Choose file...</source><translation>選擇檔案...</translation></message>
+    <message><source>Choose file</source><translation>選擇檔案</translation></message>
+    <message><source>PDF and text files</source><translation>PDF 與文字檔</translation></message>
     <message><source>All files</source><translation>所有檔案</translation></message>
-    <message><source>Drop one PDF to check it</source><translation>把一個 PDF 拖到這裡檢查</translation></message>
+    <message><source>Drop one PDF or text file to check it</source><translation>把一個 PDF 或文字檔拖到這裡檢查</translation></message>
     <message><source>Looks for text that programs read and you don't see.</source><translation>尋找程式讀得到、您卻看不到的文字。</translation></message>
     <message><source>Making the copy and checking it...</source><translation>正在製作副本並檢查...</translation></message>
     <message><source>Saving...</source><translation>儲存中...</translation></message>
@@ -952,7 +952,8 @@
     <message><source>Next finding</source><translation>下一項結果</translation></message>
     <message><source>Previous page</source><translation>上一頁</translation></message>
     <message><source>Next page</source><translation>下一頁</translation></message>
-    <message><source>Findings by page</source><translation>各頁的檢查結果</translation></message>
+    <message><source>Findings</source><translation>檢查結果</translation></message>
+    <message><source>Text around the finding</source><translation>結果前後的文字</translation></message>
     <message><source>Text of the selected finding</source><translation>所選結果的文字</translation></message>
     <message><source>Before you save the copy</source><translation>儲存副本之前</translation></message>
     <message><source>Nothing to list.</source><translation>沒有可列出的項目。</translation></message>
@@ -968,10 +969,10 @@
     <message><source>Outlined: finding %1 of %2.</source><translation>已框出：第 %1 項，共 %2 項。</translation></message>
     <message><source>Loading page %1...</source><translation>正在載入第 %1 頁...</translation></message>
     <message><source>Page %1 couldn't be drawn.</source><translation>無法畫出第 %1 頁。</translation></message>
-    <message><source>Check one PDF at a time.</source><translation>一次檢查一個 PDF。</translation></message>
+    <message><source>Check one file at a time.</source><translation>一次檢查一個檔案。</translation></message>
     <message><source>Save the copy or go back to the findings first.</source><translation>先儲存副本，或回到檢查結果。</translation></message>
     <message><source>Language not changed: the copy on the Check page is not saved yet.</source><translation>語言未變更：「檢查」頁的副本還沒儲存。</translation></message>
-    <message><source>Choose a PDF first.</source><translation>先選擇 PDF。</translation></message>
+    <message><source>Choose a file first.</source><translation>先選擇檔案。</translation></message>
     <message><source>No copy to make: these checks found no hidden text.</source><translation>這些檢查沒有找到隱藏文字，所以沒有副本可製作。</translation></message>
     <message><source>Previous results cleared.</source><translation>已清除先前的結果。</translation></message>
     <message><source>The copy named in the details was written but could not be read back, so it was not checked. Delete it and run again.</source><translation>詳細資料列出的副本已寫入，但無法讀回，所以沒有核對。請刪除它，再執行一次。</translation></message>
@@ -988,7 +989,7 @@
     <message><source>This file can't be opened as a PDF.</source><translation>無法把這個檔案當作 PDF 開啟。</translation></message>
     <message><source>Tick "Also remove faint text" first.</source><translation>先勾選「一併移除淡色文字」。</translation></message>
     <message><source>No copy was made: the folder of this file can't be written. Copy the PDF to another folder and check it there.</source><translation>沒有製作副本：這個檔案所在的資料夾無法寫入。把這個 PDF 複製到其他資料夾，再到那裡檢查。</translation></message>
-    <message><source>This PDF couldn't be checked.</source><translation>無法檢查這個 PDF。</translation></message>
+    <message><source>This file couldn't be checked.</source><translation>無法檢查這個檔案。</translation></message>
     <message><source>This PDF needs a password to open, so it can't be checked.</source><translation>這個 PDF 需要密碼才能開啟，無法檢查。</translation></message>
     <message><source>The check took too long and was stopped.</source><translation>檢查花費太久，已停止。</translation></message>
     <message><source>No hidden text found in these checks.</source><translation>這些檢查沒有找到隱藏文字。</translation></message>
@@ -1022,14 +1023,49 @@
     <message><source>Still elsewhere in the copy (%1)</source><translation>仍在副本的其他地方（%1）</translation></message>
     <message><source>Not checked (%1)</source><translation>未檢查（%1）</translation></message>
     <message><source>Part of the result was missing or cut off.</source><translation>檢查結果有一部分遺失或被截斷。</translation></message>
+    <message><source>No hidden characters found in these checks.</source><translation>這些檢查沒有找到隱藏字元。</translation></message>
+    <message><source>Hidden characters found. Places: %1.</source><translation>找到隱藏字元。共 %1 處。</translation></message>
+    <message><source>Characters that can hide data. Places: %1. They also have normal uses.</source><translation>有可用來藏資料的字元，共 %1 處。這類字元也有正常用途。</translation></message>
+    <message><source>Checked again: no hidden characters found in these checks.</source><translation>已再次檢查：這些檢查沒有找到隱藏字元。</translation></message>
+    <message><source>Checked again. Characters that can hide data are still in the copy. Places: %1.</source><translation>已再次檢查。副本中仍有可用來藏資料的字元，共 %1 處。</translation></message>
+    <message><source>Checked as text, not as a PDF.</source><translation>這個檔案是當作文字檢查，不是當作 PDF。</translation></message>
+    <message><source>Only characters were checked. Text in comments or hidden parts is not reported.</source><translation>只檢查了字元。註解或隱藏部分裡的文字不會列出。</translation></message>
+    <message><source>If this is program code, the copy may behave differently.</source><translation>如果這是程式碼，副本的執行結果可能不同。</translation></message>
+    <message><source>⚠ Warning: this can change line breaks, reading order or how a name is written.</source><translation>⚠ 警告：這可能改變換行、閱讀順序或人名的寫法。</translation></message>
+    <message><source>No copy was made: the characters couldn't be removed with a result that passes the check.</source><translation>沒有製作副本：無法移除這些字元並通過檢查。</translation></message>
+    <message><source>Only PDF and Unicode text files can be checked.</source><translation>只能檢查 PDF 與 Unicode 文字檔。</translation></message>
+    <message><source>This file isn't Unicode text, so it can't be checked. Save it as UTF-8 first, for example in Notepad.</source><translation>這個檔案不是 Unicode 文字，無法檢查。先另存為 UTF-8，例如用記事本。</translation></message>
+    <message><source>RTF files can't be checked: they can hide text in ways this check doesn't see.</source><translation>無法檢查 RTF 檔：它能用這個檢查看不到的方式隱藏文字。</translation></message>
+    <message><source>Text larger than 5 MB can't be checked.</source><translation>超過 5 MB 的文字無法檢查。</translation></message>
+    <message><source>Also remove characters that can hide data (%1)</source><translation>一併移除可用來藏資料的字元（%1）</translation></message>
+    <message><source>Tick "Also remove characters that can hide data" first.</source><translation>先勾選「一併移除可用來藏資料的字元」。</translation></message>
+    <message><source>No copy to make: these checks found no characters to remove.</source><translation>這些檢查沒有找到可移除的字元，所以沒有副本可製作。</translation></message>
+    <message><source>Shown in part. Characters in total: %1.</source><translation>只顯示一部分。總字元數：%1。</translation></message>
+    <message><source>%1, %N2 of %N3</source><translation>%1，第 %2 項，共 %3 項</translation></message>
+    <message><source>Line %1: Hidden data, bytes: %2</source><translation>第 %1 行：隱藏資料，位元組數：%2</translation></message>
+    <message><source>Spread through the text</source><translation>分散在全文中</translation></message>
+    <message><source>Hidden (%1)</source><translation>隱藏（%1）</translation></message>
+    <message><source>With normal uses (%1)</source><translation>有正常用途（%1）</translation></message>
+    <message><source>and %1 more</source><translation>還有 %1 項</translation></message>
     <message><source>About the check</source><translation>關於檢查</translation></message>
-    <message><source>The check looks for text that is covered, not drawn, the same colour as its background, too small, outside the page, or without a shape.</source><translation>檢查會尋找被蓋住、未顯示、與背景同色、太小、在頁面之外或沒有字形的文字。</translation></message>
+    <message><source>In PDFs, the check looks for text that is covered, not drawn, the same colour as its background, too small, outside the page, or without a shape.</source><translation>在 PDF 中，檢查會尋找被蓋住、未顯示、與背景同色、太小、在頁面之外或沒有字形的文字。</translation></message>
     <message><source>It also lists faint (very pale) text, text that programs read differently from the page, and searchable text on scans.</source><translation>另外也會列出淡色（顏色極淺）的文字、程式讀到的內容與頁面不同的文字，以及掃描頁的可搜尋文字。</translation></message>
-    <message><source>For example, it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost in a busy picture; faint text drawn as shapes; anything another viewer draws differently.</source><translation>例如，它找不到：顯示一個字母、讀出另一個字母的字型；被改動的閱讀順序；被裁成細條或混在雜亂圖片中的文字；以圖形畫成的淡色文字；其他檢視器會畫得不同的內容。</translation></message>
-    <message><source>"No hidden text found" is about these checks only.</source><translation>「沒有找到隱藏文字」只代表這些檢查的結果。</translation></message>
+    <message><source>For example, in PDFs it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost in a busy picture; faint text drawn as shapes; anything another viewer draws differently.</source><translation>例如，在 PDF 中它找不到：顯示一個字母、讀出另一個字母的字型；被改動的閱讀順序；被裁成細條或混在雜亂圖片中的文字；以圖形畫成的淡色文字；其他檢視器會畫得不同的內容。</translation></message>
+    <message><source>"No hidden text found" and "No hidden characters found" are about these checks only.</source><translation>「沒有找到隱藏文字」和「沒有找到隱藏字元」只代表這些檢查的結果。</translation></message>
     <message><source>A file built to attack the program that reads it could make the check report nothing.</source><translation>刻意攻擊讀檔程式的檔案，可能讓檢查什麼都沒回報。</translation></message>
-    <message><source>The copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.</source><translation>副本會留下空白處，可能看得出原文字的長度；也會保留列出所用字元的字型。</translation></message>
+    <message><source>A PDF copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.</source><translation>PDF 副本會留下空白處，可能看得出原文字的長度；也會保留列出所用字元的字型。</translation></message>
     <message><source>The original file is never changed.</source><translation>原始檔絕不會被更改。</translation></message>
+    <message><source>In text files, the check looks for characters that programs read and you don't see, and shows the text they carry when it can decode it.</source><translation>在文字檔中，檢查會尋找程式讀得到、您卻看不到的字元，能解讀時會顯示它們夾帶的文字。</translation></message>
+    <message><source>"Can hide data" means a character that also has normal uses, for example in Arabic or Khmer text and in Japanese names. The copy keeps it unless you tick the box. Characters from private areas of fonts are always kept.</source><translation>「可用來藏資料」是指也有正常用途的字元，例如用在阿拉伯文或高棉文的一般文字，以及日文人名。除非您勾選方塊，否則副本會保留。字型私用區的字元一律保留。</translation></message>
+    <message><source>For example, in text files it does not find: single hidden characters spread over a text in Persian, Hindi or Thai; look-alike letters; different kinds of spaces; hidden parts of a web page; instructions in plain sight.</source><translation>例如，在文字檔中它找不到：逐一分散在波斯文、印地文或泰文中的隱藏字元；外形相似的字母；不同種類的空格；網頁的隱藏部分；直接寫出來的指示。</translation></message>
+    <message><source>Line %1: Hidden text: %2</source><translation>第 %1 行：隱藏文字：%2</translation></message>
+    <message><source>Line %1: Hidden data: %2</source><translation>第 %1 行：隱藏資料：%2</translation></message>
+    <message><source>Line %1: Changed reading order: %2</source><translation>第 %1 行：改變閱讀順序：%2</translation></message>
+    <message><source>Line %1: Several joiners in a row: %2</source><translation>第 %1 行：連續多個連接字元：%2</translation></message>
+    <message><source>Line %1: Character without a use here: %2</source><translation>第 %1 行：在此沒有用途的字元：%2</translation></message>
+    <message><source>Line %1: Control character: %2</source><translation>第 %1 行：控制字元：%2</translation></message>
+    <message><source>Line %1: Can hide data: %2</source><translation>第 %1 行：可用來藏資料：%2</translation></message>
+    <message><source>Hidden text: %1</source><translation>隱藏文字：%1</translation></message>
     <message><source>Not drawn: %1</source><translation>未顯示：%1</translation></message>
     <message><source>Not drawn: (text can't be listed)</source><translation>未顯示：（無法列出文字）</translation></message>
     <message><source>Covered: %1</source><translation>被蓋住：%1</translation></message>

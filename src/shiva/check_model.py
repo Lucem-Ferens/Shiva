@@ -41,7 +41,7 @@ CUT = "Part of the result was missing or cut off."
 NO_COPY = {PDF_RESTRICTED: "This file restricts editing, so it is checked only. No copy is made.",
            PDF_SIGNED: "This PDF is signed. A copy would break the signature, so none is made.",
            PDF_FORM: "This kind of PDF form can't be copied, so it is checked only."}
-CHECK_FAILED = "This PDF couldn't be checked."
+CHECK_FAILED = "This file couldn't be checked."
 CHECK_CODES = {PDF_PASSWORD: "This PDF needs a password to open, so it can't be checked.",
                PDF_SLOW: "The check took too long and was stopped."}
 COPY_FAILED = ("No copy was made: the hidden text couldn't be removed with a result that passes the check.")
@@ -65,13 +65,13 @@ NOT_FINISHED = "No copy was made: the second check did not finish."
 
 ABOUT_TITLE = "About the check"
 ABOUT = (
-    "The check looks for text that is covered, not drawn, the same colour as its background, too small, outside the page, or without a shape.",
+    "In PDFs, the check looks for text that is covered, not drawn, the same colour as its background, too small, outside the page, or without a shape.",
     "It also lists faint (very pale) text, text that programs read differently from the page, and searchable text on scans.",
-    "For example, it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost "
+    "For example, in PDFs it does not find: a font that shows one letter and reads as another; a changed reading order; text cut to a thin strip or lost "
     "in a busy picture; faint text drawn as shapes; anything another viewer draws differently.",
-    "\"No hidden text found\" is about these checks only.",
+    "\"No hidden text found\" and \"No hidden characters found\" are about these checks only.",
     "A file built to attack the program that reads it could make the check report nothing.",
-    "The copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.",
+    "A PDF copy leaves the empty space, which can show how long a text was, and fonts that list the characters used.",
     "The original file is never changed.")
 
 
@@ -232,6 +232,7 @@ class Row:
     drawn: str | None = None            # what the page shows instead, for replaced text
     boxes: tuple = ()
     finding: bool = True                # False: something that was not checked or only named
+    span: tuple = ()                    # in plain text: the first and the last position
 
 
 @dataclass(frozen=True)
